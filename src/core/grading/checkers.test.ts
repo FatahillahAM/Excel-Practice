@@ -18,6 +18,7 @@ import {
   valueMatches,
   type AnswerCell,
 } from "./checkers";
+import { normalizeFormula } from "./formula";
 import { REASON_TEMPLATES, reasonText } from "./reasons";
 import type { CellReading, TableReading } from "./workbook-reading";
 
@@ -226,6 +227,35 @@ describe("uses_reference", () => {
       ok: false,
       reason: { kind: "wrong_reference", ref: "J2" },
     });
+  });
+
+  it("passes a range intersected with a whole column (the space operator, read through normalizeFormula)", () => {
+    const text = normalizeFormula("=SUM($E$2:$E$13 $E:$E)");
+    expect(text).toBe("SUM($E$2:$E$13 $E:$E)");
+    expect(hasReference(text, "$E$2:$E$13", "Data")).toBe(true);
+    const q = question("J2:J13");
+    const check = { name: "uses_reference", ref: "$E$2:$E$13" } as const;
+    expect(usesReference(check, q, [at("J2", f(text, 12))])).toEqual({ ok: true });
+    expect(hasReference(normalizeFormula("=E2:E13 E:E"), "E2:E13", "Data")).toBe(true);
+  });
+
+  it("anyDollar: the row criterion must be referenced, locked or not; typed criteria fail (5.4)", () => {
+    const q = question("J2:J3");
+    const check = { name: "uses_reference", ref: "I2", anyDollar: true } as const;
+    for (const [a, b] of [["COUNTIFS($B$2:$B$13,I2)", "COUNTIFS($B$2:$B$13,I3)"], ["COUNTIFS(B:B,$I2)", "COUNTIFS(B:B,$I3)"]]) {
+      expect(usesReference(check, q, [at("J2", f(a)), at("J3", f(b))]), a).toEqual({ ok: true });
+    }
+    expect(usesReference(check, q, [at("J2", f('COUNTIFS($B$2:$B$13,"Lini 1")')), at("J3", f('COUNTIFS($B$2:$B$13,"Lini 2")'))])).toEqual({
+      ok: false,
+      reason: { kind: "wrong_reference", ref: "J2" },
+    });
+    // Locked to I2 and filled down: J3 still reads I2, not its own row.
+    expect(usesReference(check, q, [at("J2", f("COUNTIFS(B:B,$I$2)")), at("J3", f("COUNTIFS(B:B,$I$2)"))])).toEqual({
+      ok: false,
+      reason: { kind: "wrong_reference", ref: "J3" },
+    });
+    expect(hasReference("=E2*$L$2", "L2", "Data", true)).toBe(true);
+    expect(hasReference("=E2*$L$2", "L2", "Data")).toBe(false);
   });
 
   it("the anchor of an array formula is array_formula: one formula over ranges was not copied", () => {

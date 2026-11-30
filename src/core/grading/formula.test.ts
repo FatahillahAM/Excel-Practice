@@ -26,9 +26,35 @@ describe("normalizeFormula", () => {
     );
   });
 
+  it("keeps one space between two references: the intersection operator (5.4)", () => {
+    expect(normalizeFormula("=SUM($E$2:$E$13 $E:$E)")).toBe("SUM($E$2:$E$13 $E:$E)");
+    expect(normalizeFormula("=sum(e2:e13   e:e)")).toBe("SUM(E2:E13 E:E)");
+    expect(normalizeFormula("=Data!A1 B1")).toBe("DATA!A1 B1");
+    expect(normalizeFormula("=A1:C3 Data!B:B")).toBe("A1:C3 DATA!B:B");
+    expect(normalizeFormula("='Data Produksi'!A1:C3 'Data Produksi'!B2")).toBe("'DATA PRODUKSI'!A1:C3 'DATA PRODUKSI'!B2");
+    expect(normalizeFormula("=SUM((A1:B2) (B1:C3))")).toBe("SUM((A1:B2) (B1:C3))");
+    expect(normalizeFormula("=Target 2:2")).toBe("TARGET 2:2");
+    expect(normalizeFormula("=#REF! A1")).toBe("#REF! A1");
+    expect(normalizeFormula("=SUM(A1:A3 #ref!)")).toBe("SUM(A1:A3 #REF!)");
+    expect(normalizeFormula("=#N/A + A1")).toBe("#N/A+A1");
+    const tokens = tokenize(normalizeFormula("=SUM($E$2:$E$13 $E:$E)"));
+    expect(tokens.filter((t) => t.parts !== undefined).map((t) => t.text)).toEqual(["$E$2:$E$13", "$E:$E"]);
+  });
+
+  it("still drops every other space: after a function name, around operators and commas, inside parentheses", () => {
+    expect(normalizeFormula('=SUMIFS( D:D , B:B ,"A")')).toBe('SUMIFS(D:D,B:B,"A")');
+    expect(normalizeFormula("=SUM (A1:A3)")).toBe("SUM(A1:A3)");
+    expect(normalizeFormula("= A1 * B1 + 2 & C1")).toBe("A1*B1+2&C1");
+    expect(normalizeFormula('=COUNTIFS(B:B, "Line A" , C:C, F2)')).toBe('COUNTIFS(B:B,"Line A",C:C,F2)');
+    expect(normalizeFormula('="Line A" ')).toBe('"Line A"');
+    expect(normalizeFormula("=IF(A1>0, TRUE , FALSE)")).toBe("IF(A1>0,TRUE,FALSE)");
+  });
+
   it("is unchanged by a second pass", () => {
     const once = normalizeFormula('=_xlfn.IFS( l2>30, "besar", TRUE, "kecil")');
     expect(normalizeFormula(once)).toBe(once);
+    const intersection = normalizeFormula("=SUM( $E$2:$E$13  $E:$E )");
+    expect(normalizeFormula(intersection)).toBe(intersection);
   });
 });
 

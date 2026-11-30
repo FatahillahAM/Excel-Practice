@@ -46,18 +46,22 @@ export interface FormulaRefPart {
 /**
  * The form formulas are compared in: no leading `=`; `_xlfn.`, `_xlws.` and
  * `_xlpm.` prefixes dropped; upper case and no whitespace outside string
- * literals. Inside quoted sheet names and brackets letters are upper-cased but
+ * literals, except one space for Excel's intersection operator (whitespace
+ * between two references, `$E$2:$E$13 $E:$E`), which would otherwise merge
+ * them. Inside quoted sheet names and brackets letters are upper-cased but
  * spaces kept, because they are part of the name.
  */
 export function normalizeFormula(text: string): string {
   const body = text.replace(/^[ \t\r\n]*=/, "");
+  const tokens = tokenize(body);
   let out = "";
-  for (const token of tokenize(body)) {
+  tokens.forEach((token, i) => {
     switch (token.kind) {
       case "string":
         out += token.text;
         break;
       case "space":
+        if (isIntersection(tokens[i - 1], tokens[i + 1])) out += " ";
         break;
       case "name":
         out += token.text.replace(FUNCTION_PREFIX_RE, "").toUpperCase();
@@ -65,8 +69,28 @@ export function normalizeFormula(text: string): string {
       default:
         out += token.text.toUpperCase();
     }
-  }
+  });
   return out;
+}
+
+const REFERENCE_KINDS: ReadonlySet<FormulaTokenKind> = new Set(["cells", "columns", "rows", "name", "quoted", "bracket"]);
+
+/** A reference, or `#REF!` (a reference Excel lost). */
+const isReferenceLike = (token: FormulaToken) => REFERENCE_KINDS.has(token.kind) || (token.kind === "error" && token.text.toUpperCase() === "#REF!");
+
+/**
+ * Whether whitespace between `before` and `after` is the intersection
+ * operator: a reference (cells, columns, rows, a name, a quoted sheet name,
+ * a structured reference or `#REF!`) or `)` before it, and a reference or `(` after it.
+ * A name followed by `(` is a function call with a space (`SUM (A1)`), not an
+ * intersection.
+ */
+function isIntersection(before: FormulaToken | undefined, after: FormulaToken | undefined): boolean {
+  if (before === undefined || after === undefined) return false;
+  const left = isReferenceLike(before) || before.text === ")";
+  const right = isReferenceLike(after) || after.text === "(";
+  if (!left || !right) return false;
+  return !(before.kind === "name" && after.text === "(");
 }
 
 /**

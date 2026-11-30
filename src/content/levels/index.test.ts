@@ -38,8 +38,8 @@ describe("level registry", () => {
     expect(canStart(levelProgress(done, levels), levels, "L01-T")).toEqual({ ok: true, practiceAgain: false });
   });
 
-  it("lists Level 1 Fondasi (V1, 3 hints, content version 5) with Practices 1–5 and the Test, then Level 2 Logika (5.3)", () => {
-    expect(levels.map((level) => level.id)).toEqual(["01-fondasi", "02-logika"]);
+  it("lists Level 1 Fondasi (V1, 3 hints, content version 5) with Practices 1–5 and the Test, then Level 2 Logika (5.3) and Level 3 Hitung bersyarat (5.4)", () => {
+    expect(levels.map((level) => level.id)).toEqual(["01-fondasi", "02-logika", "03-hitung-bersyarat"]);
     const [level] = levels;
     expect(level).toMatchObject({ number: 1, name: "Fondasi", phase: "v1", hintQuota: 3, contentVersion: 5 });
     expect(level.items.map((item) => item.id)).toEqual(["L01-P1", "L01-P2", "L01-P3", "L01-P4", "L01-P5", "L01-T"]);
@@ -47,6 +47,9 @@ describe("level registry", () => {
     for (const candidate of levels) expect(levelModuleSchema.safeParse(candidate).success).toBe(true);
     expect(levels[1]).toMatchObject({ number: 2, name: "Logika", phase: "v1", hintQuota: 2, contentVersion: 1 });
     expect(levels[1].items.map((item) => item.id)).toEqual(["L02-P1", "L02-P2", "L02-P3", "L02-P4", "L02-P5", "L02-T"]);
+    expect(levels[2]).toMatchObject({ number: 3, name: "Hitung bersyarat", phase: "v1", hintQuota: 1, contentVersion: 1 });
+    expect(levels[2].items.map((item) => item.id)).toEqual(["L03-P1", "L03-P2", "L03-P3", "L03-P4", "L03-P5", "L03-T"]);
+    expect(levels[2].functions).toEqual(["COUNTIFS", "SUMIFS", "AVERAGEIFS", "MAXIFS", "MINIFS"]);
   });
 
   it("has at least 10 scenarios with unique ids, each passing the level's scenario schema", () => {
@@ -63,7 +66,8 @@ describe("level registry", () => {
     expect(findItem("L01-P5")?.item).toMatchObject({ id: "L01-P5", kind: "practice", number: 5 });
     expect(findItem("L01-P6")).toBeNull();
     expect(findItem("L02-P1")?.level.id).toBe("02-logika");
-    expect(findItem("L03-P1")).toBeNull();
+    expect(findItem("L03-P1")?.level.id).toBe("03-hitung-bersyarat");
+    expect(findItem("L04-P1")).toBeNull();
     expect(findItem("")).toBeNull();
   });
 });

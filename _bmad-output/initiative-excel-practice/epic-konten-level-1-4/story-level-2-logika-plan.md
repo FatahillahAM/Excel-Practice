@@ -3,7 +3,7 @@ title: 'Level 2 Logika dan edge case penilaian'
 type: 'feature'
 ticket: '3'
 created: '2026-11-20'
-status: 'built'
+status: done
 route: 'full'
 route_source: 'auto'
 review: ''
