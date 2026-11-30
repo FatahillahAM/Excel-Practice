@@ -81,6 +81,15 @@ describe("L02 code-built fixtures read as Excel saves them", () => {
   });
 });
 
+/**
+ * A cell holds `expected` as a formula, compared case-insensitively (string
+ * literals included): text answers compare as Excel's `=` does (user, 2026-11-30),
+ * so "Cek Mesin" typed for "Cek mesin" is the README's formula.
+ */
+function expectFormula(cell: { formula: string | null } | undefined, expected: string) {
+  expect(cell?.formula?.toUpperCase() ?? null).toBe(expected.toUpperCase());
+}
+
 /** The Excel 2021 suite of one item: graded, saved as the README asks, and the drift guard. */
 function excelSuite<N extends string>(
   id: string,
@@ -129,19 +138,20 @@ function excelSuite<N extends string>(
 
 excelSuite("L02-P1", l02p1, (readings) => {
   const correct = readings.get("l02-p1-correct")!.sheets.Data;
-  expect(correct.H13.formula).toBe('IF(E13>=$O$2,"Capai","Kurang")');
-  expect(correct.J13.formula).toBe("IF(E13>$O$2,E13-$O$2,0)");
-  expect(correct.K13.formula).toBe('IF(G13>$O$4,"Cek mesin","")');
+  expectFormula(correct.H13, 'IF(E13>=$O$2,"Capai","Kurang")');
+  expectFormula(correct.J13, "IF(E13>$O$2,E13-$O$2,0)");
+  expectFormula(correct.K13, 'IF(G13>$O$4,"Cek mesin","")');
   // The open question of the plan: Excel 2021 saves its own "" result as t="str" with an empty <v>.
-  expect(correct.K2).toEqual({ formula: 'IF(G2>$O$4,"Cek mesin","")', value: null, type: "string" });
+  expectFormula(correct.K2, 'IF(G2>$O$4,"Cek mesin","")');
+  expect(correct.K2).toMatchObject({ value: null, type: "string" });
   expect(readings.get("l02-p1-typed-values")!.sheets.Data.H2.formula).toBeNull();
 });
 
 excelSuite("L02-T", l02t, (readings) => {
   const correct = readings.get("l02-t-correct")!.sheets.Data;
-  expect(correct.I13.formula).toBe('IF(AND(E13>=$O$2,F13<=$O$3),"Lolos","Tahan")');
-  expect(correct.K13.formula).toBe('IFS(F13=0,"A",F13<=$O$3,"B",TRUE,"C")');
-  expect(correct.L13.formula).toBe('IFERROR(E13/F13,"Tanpa Cacat")');
+  expectFormula(correct.I13, 'IF(AND(E13>=$O$2,F13<=$O$3),"Lolos","Tahan")');
+  expectFormula(correct.K13, 'IFS(F13=0,"A",F13<=$O$3,"B",TRUE,"C")');
+  expectFormula(correct.L13, 'IFERROR(E13/F13,"Tanpa Cacat")');
   expect(readings.get("l02-t-typed-values")!.sheets.Data.H2.formula).toBeNull();
-  expect(readings.get("l02-t-wrong-function")!.sheets.Data.L2.formula).toBe('IF(F2=0,"Tanpa Cacat",E2/F2)');
+  expectFormula(readings.get("l02-t-wrong-function")!.sheets.Data.L2, 'IF(F2=0,"Tanpa Cacat",E2/F2)');
 });

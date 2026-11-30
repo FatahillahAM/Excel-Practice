@@ -238,9 +238,12 @@ export const usesReference: Checker<"uses_reference"> = (check, question, cells)
     return expected !== null && hasReference(formula, expected, question.sheet) ? null : { kind: "wrong_reference", ref };
   });
 
+/** Text as compared with a text key: trimmed, lower case. */
+const foldText = (text: string) => text.trim().toLowerCase();
+
 /**
  * Whether a cell's cached value equals the key: a number within
- * `tolerance × max(1, |key|)`, text exactly. A formula Excel has not
+ * `tolerance × max(1, |key|)`, text ignoring case and surrounding whitespace. A formula Excel has not
  * calculated (`null`), an error, or a type other than the key's is not equal.
  */
 export function valueMatches(reading: CellReading, key: ExamCellValue, tolerance: number): boolean {
@@ -248,7 +251,8 @@ export function valueMatches(reading: CellReading, key: ExamCellValue, tolerance
     if (reading.type !== "number" || typeof reading.value !== "number" || !Number.isFinite(reading.value)) return false;
     return Math.abs(reading.value - key) <= tolerance * Math.max(1, Math.abs(key));
   }
-  return reading.type === "string" && reading.value === key;
+  // Text compares as Excel's own `=` does: case-insensitive, surrounding whitespace ignored (user, 2026-11-30).
+  return reading.type === "string" && typeof reading.value === "string" && foldText(reading.value) === foldText(key);
 }
 
 /**

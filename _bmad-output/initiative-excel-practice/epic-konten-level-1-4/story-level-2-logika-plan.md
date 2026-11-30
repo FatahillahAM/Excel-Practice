@@ -3,7 +3,7 @@ title: 'Level 2 Logika dan edge case penilaian'
 type: 'feature'
 ticket: '3'
 created: '2026-11-20'
-status: 'in-progress'
+status: 'built'
 route: 'full'
 route_source: 'auto'
 review: ''
@@ -76,6 +76,7 @@ Depends on 5.1 (Test pattern); independent of 5.2 but built after it, so Code Ma
 
 ## Plan Change Log
 
+- 2026-11-30 (user decision): text answers compare as Excel's own `=` does: `value_equals_key` trims both sides and folds case ("Cek Mesin" equals the key "Cek mesin"); numbers unchanged. The L02 golden "saved as the README asks" checks compare formula text case-insensitively.
 - 2026-11-27 (review): "IF or IFS accepted" is a new any-of check `uses_any_function` (`["IF","IFS"]`, reason `missing_any_function` "Rumus di {ref} belum memakai IF atau IFS.") on L02-P1 Q1–Q4, P3 Q3, P5 Q2 and T Q1/Q4/Q6, so MAX, REPT or arithmetic tricks fail; questions that teach AND, OR, IFS, nested IF or IFERROR require that function.
 - 2026-11-27 (review): an empty text result (`t="str"` with `<v></v>` or no `<v>`) reads as `value: null, type: "string"`; `value_equals_key` passes it where the key is "", else `wrong_value`; `not_calculated` stays for other formulas without a value. The L02-P1 Excel fixture (K2) shows what Excel 2021 writes.
 - 2026-11-27 (review): every generated exam shows every outcome of every question (`drawCovering`, redraws from the same Random; tested over seeds 1–300 × all scenarios); P3 and T split the defect limit over batches with defects so grade B occurs. L02-P1/L02-T seed 7 unchanged; L02-P3 limits and L02-P5 data changed (code-built fixtures only).
@@ -89,7 +90,7 @@ Depends on 5.1 (Test pattern); independent of 5.2 but built after it, so Code Ma
 - Reviews (blind+edge, verification+intent), 2026-11-27: no blocking defects; keys recomputed for 19,800 exams.
 - Fixed: empty `t="str"` result → `wrong_value` unless key is ""; every question's outcomes forced present (`drawCovering`, outcomes test over seeds 1–300 × 11 scenarios); `uses_any_function` IF/IFS (`missing_any_function`); `splitLimit` comment; Test prompt copy uniform; `unknown_function` text mentions Excel 2021.
 - Accepted: exact text comparison (prompts quote the text).
-- Pending (hitl): Excel 2021 fixtures l02-p1-{correct,typed-values}, l02-t-{correct,typed-values,wrong-function}.
+- Done (hitl): Excel 2021 fixtures committed by the user; golden P1 100/75, T 100/85/80; Excel stores "" as t="str" empty <v>. Text compare made case/whitespace-insensitive (user, 2026-11-30). User approved all 5.3 copy.
 
 ## Design Notes
 

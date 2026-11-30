@@ -325,14 +325,19 @@ describe("value_equals_key", () => {
     });
   });
 
-  it("matches numbers within tolerance × max(1, |key|), text exactly", () => {
+  it("matches numbers within tolerance × max(1, |key|), text ignoring case and surrounding whitespace (user, 2026-11-30)", () => {
     expect(valueMatches(typed(1000.0000001), 1000, 1e-9)).toBe(true);
     expect(valueMatches(typed(1000.00001), 1000, 1e-9)).toBe(false);
     expect(valueMatches(typed(0.0000000005), 0, 1e-9)).toBe(true);
     expect(valueMatches(typed(0.000000002), 0, 1e-9)).toBe(false);
     expect(valueMatches(typed("Lini A"), "Lini A", 1e-9)).toBe(true);
-    expect(valueMatches(typed("Lini A "), "Lini A", 1e-9)).toBe(false);
-    expect(valueMatches(typed("lini a"), "Lini A", 1e-9)).toBe(false);
+    expect(valueMatches(typed("Lini A "), "Lini A", 1e-9)).toBe(true);
+    expect(valueMatches(typed("lini a"), "Lini A", 1e-9)).toBe(true);
+    expect(valueMatches(typed("  CEK MESIN\t"), "Cek mesin", 1e-9)).toBe(true);
+    expect(valueMatches(typed("Lini  A"), "Lini A", 1e-9)).toBe(false);
+    expect(valueMatches(typed("Lini B"), "Lini A", 1e-9)).toBe(false);
+    expect(valueMatches(typed(" "), "", 1e-9)).toBe(true);
+    expect(valueMatches(typed("1000"), 1000, 1e-9)).toBe(false);
     expect(valueMatches(typed("5"), 5, 1e-9)).toBe(false);
     expect(valueMatches(formula("=A1", null), 5, 1e-9)).toBe(false);
   });
