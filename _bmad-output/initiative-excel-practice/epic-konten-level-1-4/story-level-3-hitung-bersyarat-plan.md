@@ -3,7 +3,7 @@ title: 'Level 3 Hitung bersyarat dan perbaikan operator spasi'
 type: 'feature'
 ticket: '4'
 created: '2026-11-20'
-status: 'in-progress'
+status: 'built'
 route: 'full'
 route_source: 'auto'
 review: ''
@@ -81,7 +81,7 @@ Depends on 5.3 (module pattern with new reasons, `_xludf.` handling). Code Map m
 
 - Review (combined), 2026-11-30: keys recomputed for all items × scenarios × seeds 1–300; no Microsoft 365-only functions; no materi leak.
 - Fixed: per-row criterion must be a reference (`uses_reference` `anyDollar`, `typed-each-line` golden variant); limit drawn on an existing downtime + `strict` outcome so `>` vs `>=` differ; `#REF!` intersection kept; P2 Q4 keys > 0.
-- Pending (hitl): Excel 2021 fixtures l03-p2-{correct,typed-values}, l03-t-{correct,typed-values,wrong-function}.
+- Done (hitl): agent-prefilled fixtures re-saved by the user in Excel 2021 (calcChain present); golden P2 100/75, T 100/85/85. User approved all 5.4 copy (2026-11-30).
 
 ## Design Notes
 
