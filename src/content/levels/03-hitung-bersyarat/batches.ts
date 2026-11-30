@@ -57,6 +57,8 @@ export const usesFunctions = (...functions: string[]): Check => ({ name: "uses_f
 /** The single-criterion form or the -IFS form, either accepted (plan › Open Questions 1). */
 export const usesAnyOf = (...functions: string[]): Check => ({ name: "uses_any_function", functions });
 export const usesReference = (ref: string): Check => ({ name: "uses_reference", ref });
+/** The row's own criterion cell (`I2` down a lines table), `$` or not: a criterion typed into the formula fails. */
+export const usesCriterion = (ref: string): Check => ({ name: "uses_reference", ref, anyDollar: true });
 
 /** A fresh copy (mutable `shortcuts`) of a constant Tip. */
 export const tipOf = (tip: Tip): Tip => ({ ...tip, shortcuts: [...tip.shortcuts] });
@@ -77,28 +79,20 @@ export function drawBatches(random: Random, scenario: HitungScenario): Batch[] {
 }
 
 /**
- * A downtime limit: a multiple of 5 strictly between two neighbouring distinct
- * downtimes with 25–75 % of the batches above it, else a drawn downtime.
+ * A downtime limit equal to one of the drawn downtimes (above 0 when one
+ * fits), with 25–75 % of the batches strictly above it. At least one batch
+ * sits on the limit, so `>` and `>=` give different answers (`strict`).
  */
-export function splitLimit(random: Random, values: readonly number[], step: number): number {
-  const sorted = [...new Set(values)].sort((a, b) => a - b);
-  if (sorted.length < 2) return sorted[0] ?? 0;
+export function splitLimit(random: Random, values: readonly number[]): number {
+  const distinctValues = [...new Set(values)].sort((a, b) => a - b);
   const n = values.length;
-  const indices = sorted.map((_, i) => i).slice(0, -1);
-  const fair = indices.filter((i) => {
-    const above = values.filter((value) => value > sorted[i]).length;
+  const fair = distinctValues.filter((limit) => {
+    const above = values.filter((value) => value > limit).length;
     return above >= Math.ceil(n * 0.25) && above <= Math.floor(n * 0.75);
   });
-  const order = random.shuffle(fair.length > 0 ? fair : indices);
-  for (const i of order) {
-    const low = sorted[i];
-    const high = sorted[i + 1];
-    const candidate = Math.ceil((low + high) / 2 / step) * step;
-    if (candidate > low && candidate < high) return candidate;
-    const below = Math.floor((low + high) / 2 / step) * step;
-    if (below > low && below < high) return below;
-  }
-  return sorted[order[0]];
+  const positive = fair.filter((limit) => limit > 0);
+  const pool = positive.length > 0 ? positive : fair.length > 0 ? fair : distinctValues;
+  return random.pick(pool);
 }
 
 /** A batch's Data cells A…G, in `DATA_HEADERS` order. */
@@ -196,23 +190,74 @@ export const MAX_COVER_DRAWS = 1000;
  *   batch (no #DIV/0! for AVERAGEIFS, no 0 from MAXIFS/MINIFS that could mean
  *   "no match"; plan › I/O matrix);
  * - `varied`: the keys are not all equal, so one criterion typed into the
- *   formula and copied down cannot give every answer.
+ *   formula and copied down cannot give every answer;
+ * - `strict` (`StrictOutcome`).
  */
-export type Outcome = "positive" | "varied";
+export type Outcome = "positive" | "varied" | StrictOutcome;
+
+/**
+ * `strict`: the key with `>` differs from the key with `>=` in at least one
+ * cell (a batch sits on the limit), so `>=` instead of `>` cannot pass.
+ * `atLeast` recomputes the question's key from the exam's Data with `>=`.
+ */
+export interface StrictOutcome {
+  kind: "strict";
+  atLeast: (exam: GeneratedExam) => Readonly<Record<string, number>>;
+}
 
 /** Per question, every outcome its keys must show. */
 export type Outcomes = readonly (readonly Outcome[])[];
 
-/** Whether `key` shows `outcome`. */
-export function showsOutcome(key: Readonly<Record<string, ExamCellValue>>, outcome: Outcome): boolean {
+/** The name of an outcome, for messages and tests. */
+export const outcomeName = (outcome: Outcome) => (typeof outcome === "string" ? outcome : outcome.kind);
+
+/** Whether `key` (of a question of `exam`) shows `outcome`. */
+export function showsOutcome(key: Readonly<Record<string, ExamCellValue>>, outcome: Outcome, exam?: GeneratedExam): boolean {
   const values = Object.values(key);
   if (outcome === "positive") return values.every((value) => typeof value === "number" && value > 0);
-  return new Set(values).size > 1;
+  if (outcome === "varied") return new Set(values).size > 1;
+  if (exam === undefined) return false;
+  const atLeast = outcome.atLeast(exam);
+  return Object.entries(key).some(([ref, value]) => atLeast[ref] !== value);
 }
 
 /** Whether every question's keys show each of its expected outcomes. */
-export function coversOutcomes(questions: readonly ExamQuestion[], outcomes: Outcomes): boolean {
-  return questions.every((question, i) => (outcomes[i] ?? []).every((outcome) => showsOutcome(question.key, outcome)));
+export function coversOutcomes(exam: GeneratedExam, outcomes: Outcomes): boolean {
+  return exam.questions.every((question, i) => (outcomes[i] ?? []).every((outcome) => showsOutcome(question.key, outcome, exam)));
+}
+
+/** The batches of a generated Data sheet (A2:G…), read back from its cells. */
+export function batchesIn(exam: GeneratedExam): Batch[] {
+  const data = exam.cells[DATA_SHEET];
+  const rows: Batch[] = [];
+  for (let r = 2; data[`A${r}`] !== undefined; r++) {
+    const [code, line, shift, product, units, defects, downtime] = ["A", "B", "C", "D", "E", "F", "G"].map((c) => data[`${c}${r}`]);
+    rows.push({ code, line, shift, product, units, defects, downtime } as Batch);
+  }
+  return rows;
+}
+
+/** The lines table's criteria (I2:I…) of a generated exam. */
+export function linesIn(exam: GeneratedExam): string[] {
+  const data = exam.cells[DATA_SHEET];
+  const lines: string[] = [];
+  for (let r = 2; data[`I${r}`] !== undefined; r++) lines.push(data[`I${r}`] as string);
+  return lines;
+}
+
+/**
+ * `strict` for a per-line question over the downtime limit in O3: the key in
+ * `column` recomputed with `>=`, `aggregate` over the matching batches.
+ */
+export function strictOverLimit(column: string, aggregate: (matching: Batch[]) => number): StrictOutcome {
+  return {
+    kind: "strict",
+    atLeast: (exam) => {
+      const limit = exam.cells[DATA_SHEET].O3 as number;
+      const batches = batchesIn(exam);
+      return tableKey(column, linesIn(exam), (line) => aggregate(batches.filter((b) => b.line === line && b.downtime >= limit)));
+    },
+  };
 }
 
 /**
@@ -222,6 +267,6 @@ export function coversOutcomes(questions: readonly ExamQuestion[], outcomes: Out
  */
 export function drawCovering(outcomes: Outcomes, build: () => GeneratedExam): GeneratedExam {
   let exam = build();
-  for (let draw = 1; draw < MAX_COVER_DRAWS && !coversOutcomes(exam.questions, outcomes); draw++) exam = build();
+  for (let draw = 1; draw < MAX_COVER_DRAWS && !coversOutcomes(exam, outcomes); draw++) exam = build();
   return exam;
 }

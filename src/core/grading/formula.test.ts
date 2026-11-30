@@ -34,6 +34,9 @@ describe("normalizeFormula", () => {
     expect(normalizeFormula("='Data Produksi'!A1:C3 'Data Produksi'!B2")).toBe("'DATA PRODUKSI'!A1:C3 'DATA PRODUKSI'!B2");
     expect(normalizeFormula("=SUM((A1:B2) (B1:C3))")).toBe("SUM((A1:B2) (B1:C3))");
     expect(normalizeFormula("=Target 2:2")).toBe("TARGET 2:2");
+    expect(normalizeFormula("=#REF! A1")).toBe("#REF! A1");
+    expect(normalizeFormula("=SUM(A1:A3 #ref!)")).toBe("SUM(A1:A3 #REF!)");
+    expect(normalizeFormula("=#N/A + A1")).toBe("#N/A+A1");
     const tokens = tokenize(normalizeFormula("=SUM($E$2:$E$13 $E:$E)"));
     expect(tokens.filter((t) => t.parts !== undefined).map((t) => t.text)).toEqual(["$E$2:$E$13", "$E:$E"]);
   });

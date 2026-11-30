@@ -14,6 +14,7 @@ import {
   tableKey,
   tipOf,
   usesFunctions,
+  usesCriterion,
   usesReference,
   type Outcomes,
 } from "./batches";
@@ -108,7 +109,7 @@ function build(random: Random, scenario: HitungScenario): GeneratedExam {
       points: 25,
       sheet: DATA_SHEET,
       range: `J2:J${end}`,
-      checks: [...BASE_CHECKS, usesFunctions("MAXIFS")],
+      checks: [...BASE_CHECKS, usesFunctions("MAXIFS"), usesCriterion("I2")],
       key: tableKey("J", lines, (line) => maxOr0(pick(batches, (b) => b.line === line, (b) => b.units))),
       hints: [
         "Nilai terbesar, tapi hanya dari baris lini itu: MAXIFS, bukan MAX.",
@@ -123,7 +124,7 @@ function build(random: Random, scenario: HitungScenario): GeneratedExam {
       points: 25,
       sheet: DATA_SHEET,
       range: `K2:K${end}`,
-      checks: [...BASE_CHECKS, usesFunctions("MINIFS")],
+      checks: [...BASE_CHECKS, usesFunctions("MINIFS"), usesCriterion("I2")],
       key: tableKey("K", lines, (line) => minOr0(pick(batches, (b) => b.line === line, (b) => b.units))),
       hints: [
         "Kebalikan soal 1: nilai terkecil bersyarat.",
@@ -139,7 +140,7 @@ function build(random: Random, scenario: HitungScenario): GeneratedExam {
       points: 25,
       sheet: DATA_SHEET,
       range: `L2:L${end}`,
-      checks: [...BASE_CHECKS, usesFunctions("MAXIFS"), usesReference("$O$2")],
+      checks: [...BASE_CHECKS, usesFunctions("MAXIFS"), usesReference("$O$2"), usesCriterion("I2")],
       key: tableKey("L", lines, (line) => maxOr0(pick(batches, (b) => b.line === line && b.shift === shift, (b) => b.downtime))),
       hints: [
         "Kolom yang dicari sekarang downtime, dengan dua syarat: lini dan shift.",
@@ -155,7 +156,7 @@ function build(random: Random, scenario: HitungScenario): GeneratedExam {
       points: 25,
       sheet: DATA_SHEET,
       range: `M2:M${end}`,
-      checks: [...BASE_CHECKS, usesFunctions("MINIFS"), usesReference("$O$3")],
+      checks: [...BASE_CHECKS, usesFunctions("MINIFS"), usesReference("$O$3"), usesCriterion("I2")],
       key: tableKey("M", lines, (line) => minOr0(pick(batches, (b) => b.line === line && b.product === product, (b) => b.units))),
       hints: [
         "Terkecil dengan dua syarat: lini dan produk.",

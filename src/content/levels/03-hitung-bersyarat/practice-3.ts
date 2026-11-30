@@ -13,10 +13,12 @@ import {
   examOf,
   pick,
   splitLimit,
+  strictOverLimit,
   tableKey,
   tipOf,
   usesAnyOf,
   usesFunctions,
+  usesCriterion,
   usesReference,
   type Outcomes,
 } from "./batches";
@@ -67,7 +69,7 @@ export const P3_TIPS = {
 export const P3_OUTCOMES: Outcomes = [
   ["positive", "varied"],
   ["positive", "varied"],
-  ["positive", "varied"],
+  ["positive", "varied", strictOverLimit("L", (matching) => (matching.length === 0 ? 0 : average(matching.map((b) => b.units))))],
 ];
 
 function generate(seed: number, scenario: HitungScenario): GeneratedExam {
@@ -83,7 +85,7 @@ function build(random: Random, scenario: HitungScenario): GeneratedExam {
   const lines = scenario.lines;
   // The shift that leaves the most lines a batch, so no average is #DIV/0!.
   const shift = bestOf(random, scenario.shifts, (s) => linesWith(lines, batches, (b) => b.shift === s));
-  const limit = splitLimit(random, batches.map((b) => b.downtime), 5);
+  const limit = splitLimit(random, batches.map((b) => b.downtime));
   const end = lines.length + 1;
   const copied = (column: string) => `Rumus di ${column}2 harus tetap benar saat disalin ke bawah sampai ${column}${end}.`;
 
@@ -99,7 +101,7 @@ function build(random: Random, scenario: HitungScenario): GeneratedExam {
       points: 30,
       sheet: DATA_SHEET,
       range: `J2:J${end}`,
-      checks: [...BASE_CHECKS, usesAnyOf("AVERAGEIF", "AVERAGEIFS")],
+      checks: [...BASE_CHECKS, usesAnyOf("AVERAGEIF", "AVERAGEIFS"), usesCriterion("I2")],
       key: tableKey("J", lines, (line) => averageOr0(pick(batches, (b) => b.line === line, (b) => b.units))),
       hints: [
         "Rata-rata hanya dari baris lini itu: AVERAGEIFS.",
@@ -115,7 +117,7 @@ function build(random: Random, scenario: HitungScenario): GeneratedExam {
       points: 35,
       sheet: DATA_SHEET,
       range: `K2:K${end}`,
-      checks: [...BASE_CHECKS, usesFunctions("AVERAGEIFS"), usesReference("$O$2")],
+      checks: [...BASE_CHECKS, usesFunctions("AVERAGEIFS"), usesReference("$O$2"), usesCriterion("I2")],
       key: tableKey("K", lines, (line) => averageOr0(pick(batches, (b) => b.line === line && b.shift === shift, (b) => b.units))),
       hints: [
         "Tambah syarat shift sebagai pasangan kedua.",
@@ -131,7 +133,7 @@ function build(random: Random, scenario: HitungScenario): GeneratedExam {
       points: 35,
       sheet: DATA_SHEET,
       range: `L2:L${end}`,
-      checks: [...BASE_CHECKS, usesFunctions("AVERAGEIFS"), usesReference("$O$3")],
+      checks: [...BASE_CHECKS, usesFunctions("AVERAGEIFS"), usesReference("$O$3"), usesCriterion("I2")],
       key: tableKey("L", lines, (line) => averageOr0(pick(batches, (b) => b.line === line && b.downtime > limit, (b) => b.units))),
       hints: [
         "Syarat kedua membandingkan downtime dengan batas: perlu operator lebih dari.",

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { showsOutcome, type Outcomes } from "./batches";
+import { batchesIn, linesIn, outcomeName, showsOutcome, type Outcomes } from "./batches";
 import { hitungBersyarat } from ".";
 import { P1_OUTCOMES } from "./practice-1";
 import { P2_OUTCOMES } from "./practice-2";
@@ -24,17 +24,43 @@ describe("L03 outcome coverage: every expected outcome of every question in ever
     const outcomes = OUTCOMES[id];
     for (const scenario of scenarios) {
       for (const seed of SEEDS) {
-        const { questions } = item.generate(seed, scenario);
-        expect(questions).toHaveLength(outcomes.length);
-        questions.forEach((question, i) => {
-          for (const outcome of outcomes[i]) expect(showsOutcome(question.key, outcome), `${id} ${scenario.id} seed ${seed} Q${question.number}: ${outcome}`).toBe(true);
+        const exam = item.generate(seed, scenario);
+        expect(exam.questions).toHaveLength(outcomes.length);
+        exam.questions.forEach((question, i) => {
+          for (const outcome of outcomes[i]) {
+            expect(showsOutcome(question.key, outcome, exam), `${id} ${scenario.id} seed ${seed} Q${question.number}: ${outcomeName(outcome)}`).toBe(true);
+          }
         });
+      }
+    }
+  }, 120_000);
+
+  // Independent of the items' own `atLeast`: the > key differs from the >= key, recomputed from Data.
+  it.each<[string, number, (units: number[]) => number]>([
+    ["L03-P1", 3, (units) => units.length],
+    ["L03-P3", 3, (units) => (units.length === 0 ? 0 : units.reduce((a, b) => a + b, 0) / units.length)],
+    ["L03-T", 2, (units) => units.length],
+  ])("%s Q%i: > and >= the downtime limit give different keys, seeds 1–300 × every scenario", (id, number, aggregate) => {
+    const item = hitungBersyarat.items.find((candidate) => candidate.id === id)!;
+    expect(OUTCOMES[id][number - 1].map(outcomeName)).toContain("strict");
+    for (const scenario of scenarios) {
+      for (const seed of SEEDS) {
+        const exam = item.generate(seed, scenario);
+        const limit = exam.cells.Data.O3 as number;
+        const batches = batchesIn(exam);
+        const key = Object.values(exam.questions[number - 1].key);
+        const strict = linesIn(exam).map((line) => aggregate(batches.filter((b) => b.line === line && b.downtime > limit).map((b) => b.units)));
+        const atLeast = linesIn(exam).map((line) => aggregate(batches.filter((b) => b.line === line && b.downtime >= limit).map((b) => b.units)));
+        expect(key).toEqual(strict);
+        expect(atLeast, `${id} ${scenario.id} seed ${seed}`).not.toEqual(strict);
+        expect(batches.some((b) => b.downtime === limit)).toBe(true);
       }
     }
   }, 120_000);
 
   it("asks every question for varied keys, and every AVERAGEIFS / MAXIFS / MINIFS question for keys above 0", () => {
     for (const outcomes of Object.values(OUTCOMES)) for (const question of outcomes) expect(question).toContain("varied");
+    expect(P2_OUTCOMES[3]).toEqual(["positive", "varied"]);
     expect(P3_OUTCOMES.every((q) => q.includes("positive"))).toBe(true);
     expect(P4_OUTCOMES.every((q) => q.includes("positive"))).toBe(true);
     expect(P5_OUTCOMES[2]).toEqual(["positive", "varied"]);

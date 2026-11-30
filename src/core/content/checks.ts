@@ -29,7 +29,9 @@ export const FUNCTION_NAME_RE = /^[A-Z][A-Z0-9]*(\.[A-Z0-9]+)*$/;
  *   range's top-left cell; for the other cells the checker shifts it as Excel's
  *   fill does (`$` parts stay fixed). `ref` itself has no sheet; in the
  *   student's formula the reference may carry the question's own sheet prefix
- *   (`Data!$L$2`, `'Data'!$L$2`), never another sheet's.
+ *   (`Data!$L$2`, `'Data'!$L$2`), never another sheet's. With `anyDollar`,
+ *   `$` is ignored on both sides (`I2`, `$I2`, `I$2`, `$I$2` all match the
+ *   shifted `I3` as `I3`): the reference itself is required, its locking is not.
  * - `is_table`: the question's sheet has an Excel Table over exactly `ref`
  *   (header row included) with its header row on and `headers` as its column
  *   names, in order. Only the structure: not its name, style, AutoFilter or
@@ -53,7 +55,9 @@ export const CHECKERS = {
   uses_any_function: z
     .object({ name: z.literal("uses_any_function"), functions: z.array(z.string().regex(FUNCTION_NAME_RE)).min(2) })
     .strict(),
-  uses_reference: z.object({ name: z.literal("uses_reference"), ref: z.string().regex(REFERENCE_RE) }).strict(),
+  uses_reference: z
+    .object({ name: z.literal("uses_reference"), ref: z.string().regex(REFERENCE_RE), anyDollar: z.literal(true).optional() })
+    .strict(),
   is_table: z
     .object({
       name: z.literal("is_table"),

@@ -75,8 +75,13 @@ Depends on 5.3 (module pattern with new reasons, `_xludf.` handling). Code Map m
 ## Plan Change Log
 
 - 2026-11-30 (implementation): outcome coverage for L03 uses `positive` (every key > 0: no #DIV/0!, no "no match" 0 from MAXIFS/MINIFS) and `varied` (keys not all equal) instead of L02's per-branch text outcomes, since every L03 answer is a number. Per-line/per-product criteria cells (`I2`, `Q2`) are not `uses_reference`-checked, so `$I2` filled down is not refused; `varied` makes a typed criterion copied down fail on value. Parameter cells (`$O$2`, `$O$3`) and the P5 grid's `$I2`/`J$1` are required, so typed shift/product/limit criteria get `wrong_reference`. Test has 6 questions (MAX_QUESTIONS), not 6–8.
+- 2026-11-30 (review): the row-criterion deviation is resolved: `uses_reference` gained `anyDollar` (ignores `$`, still shifted per cell), and every per-line/per-product question requires `I2`/`Q2` with it, so criteria typed per cell get `wrong_reference`. `splitLimit` now picks a drawn downtime (25–75 % above), and P1 Q3, P3 Q3 and T Q2 carry a `strict` outcome (the `>` key differs from the `>=` key). `normalizeFormula` treats `#REF!` as a reference for the intersection space. P2 Q4 is `positive` (product chosen to give every line downtime); seed-7 P2 data changed (19 batches, O2 Siang, O3 Wadah 2 L), L03-T O3 is now 16; README updated, expected scores unchanged.
 
 ## Review Triage Log
+
+- Review (combined), 2026-11-30: keys recomputed for all items × scenarios × seeds 1–300; no Microsoft 365-only functions; no materi leak.
+- Fixed: per-row criterion must be a reference (`uses_reference` `anyDollar`, `typed-each-line` golden variant); limit drawn on an existing downtime + `strict` outcome so `>` vs `>=` differ; `#REF!` intersection kept; P2 Q4 keys > 0.
+- Pending (hitl): Excel 2021 fixtures l03-p2-{correct,typed-values}, l03-t-{correct,typed-values,wrong-function}.
 
 ## Design Notes
 

@@ -2,6 +2,8 @@ import { DATA_SHEET, type ExamQuestion, type GeneratedExam, type LevelItem, type
 import { createRandom, type Random } from "@/core/content/random";
 import {
   BASE_CHECKS,
+  bestOf,
+  linesWith,
   LINE_HEADER,
   PARAM_LABELS,
   dataCells,
@@ -14,6 +16,7 @@ import {
   tipOf,
   usesAnyOf,
   usesFunctions,
+  usesCriterion,
   usesReference,
   type Outcomes,
 } from "./batches";
@@ -71,7 +74,7 @@ export const P2_TIPS = {
 } as const satisfies Record<string, Tip>;
 
 /** Every outcome each question's keys must show in every exam (`showsOutcome`). */
-export const P2_OUTCOMES: Outcomes = [["positive", "varied"], ["varied"], ["varied"], ["varied"]];
+export const P2_OUTCOMES: Outcomes = [["positive", "varied"], ["varied"], ["varied"], ["positive", "varied"]];
 
 function generate(seed: number, scenario: HitungScenario): GeneratedExam {
   const random = createRandom(seed);
@@ -81,8 +84,9 @@ function generate(seed: number, scenario: HitungScenario): GeneratedExam {
 function build(random: Random, scenario: HitungScenario): GeneratedExam {
   const batches = drawBatches(random, scenario);
   const shift = random.pick([...new Set(batches.map((b) => b.shift))]);
-  const product = random.pick([...new Set(batches.map((b) => b.product))]);
   const lines = scenario.lines;
+  // The product that leaves the most lines a batch with downtime, so every key of Q4 can be above 0.
+  const product = bestOf(random, scenario.products.map((p) => p.name), (p) => linesWith(lines, batches, (b) => b.product === p && b.downtime > 0));
   const end = lines.length + 1;
   const copied = (column: string) => `Rumus di ${column}2 harus tetap benar saat disalin ke bawah sampai ${column}${end}.`;
 
@@ -98,7 +102,7 @@ function build(random: Random, scenario: HitungScenario): GeneratedExam {
       points: 25,
       sheet: DATA_SHEET,
       range: `J2:J${end}`,
-      checks: [...BASE_CHECKS, usesAnyOf("SUMIF", "SUMIFS")],
+      checks: [...BASE_CHECKS, usesAnyOf("SUMIF", "SUMIFS"), usesCriterion("I2")],
       key: tableKey("J", lines, (line) => sum(pick(batches, (b) => b.line === line, (b) => b.units))),
       hints: [
         "Yang dijumlah kolom Unit Diproduksi, tapi hanya baris lini itu: penjumlahan bersyarat, tugas SUMIFS.",
@@ -113,7 +117,7 @@ function build(random: Random, scenario: HitungScenario): GeneratedExam {
       points: 25,
       sheet: DATA_SHEET,
       range: `K2:K${end}`,
-      checks: [...BASE_CHECKS, usesAnyOf("SUMIF", "SUMIFS")],
+      checks: [...BASE_CHECKS, usesAnyOf("SUMIF", "SUMIFS"), usesCriterion("I2")],
       key: tableKey("K", lines, (line) => sum(pick(batches, (b) => b.line === line, (b) => b.defects))),
       hints: [
         "Polanya sama dengan soal 1; hanya kolom yang dijumlah yang berbeda.",
@@ -129,7 +133,7 @@ function build(random: Random, scenario: HitungScenario): GeneratedExam {
       points: 25,
       sheet: DATA_SHEET,
       range: `L2:L${end}`,
-      checks: [...BASE_CHECKS, usesFunctions("SUMIFS"), usesReference("$O$2")],
+      checks: [...BASE_CHECKS, usesFunctions("SUMIFS"), usesReference("$O$2"), usesCriterion("I2")],
       key: tableKey("L", lines, (line) => sum(pick(batches, (b) => b.line === line && b.shift === shift, (b) => b.units))),
       hints: [
         "Dua syarat: lini dan shift. SUMIFS menerima keduanya sebagai dua pasangan.",
@@ -145,7 +149,7 @@ function build(random: Random, scenario: HitungScenario): GeneratedExam {
       points: 25,
       sheet: DATA_SHEET,
       range: `M2:M${end}`,
-      checks: [...BASE_CHECKS, usesFunctions("SUMIFS"), usesReference("$O$3")],
+      checks: [...BASE_CHECKS, usesFunctions("SUMIFS"), usesReference("$O$3"), usesCriterion("I2")],
       key: tableKey("M", lines, (line) => sum(pick(batches, (b) => b.line === line && b.product === product, (b) => b.downtime))),
       hints: [
         "Yang dijumlah sekarang downtime, dengan syarat lini dan produk.",

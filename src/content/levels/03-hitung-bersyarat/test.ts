@@ -12,11 +12,13 @@ import {
   examOf,
   pick,
   splitLimit,
+  strictOverLimit,
   sum,
   tableKey,
   tipOf,
   usesAnyOf,
   usesFunctions,
+  usesCriterion,
   usesReference,
   type Outcomes,
 } from "./batches";
@@ -64,7 +66,7 @@ export const TEST_TIPS = {
 } as const;
 
 /** Every outcome each question's keys must show in every exam (`showsOutcome`). */
-export const TEST_OUTCOMES: Outcomes = [["varied"], ["varied"], ["varied"], ["positive", "varied"], ["positive", "varied"], ["varied"]];
+export const TEST_OUTCOMES: Outcomes = [["varied"], ["varied", strictOverLimit("K", (matching) => matching.length)], ["varied"], ["positive", "varied"], ["positive", "varied"], ["varied"]];
 
 function generate(seed: number, scenario: HitungScenario): GeneratedExam {
   const random = createRandom(seed);
@@ -74,7 +76,7 @@ function generate(seed: number, scenario: HitungScenario): GeneratedExam {
 function build(random: Random, scenario: HitungScenario): GeneratedExam {
   const batches = drawBatches(random, scenario);
   const shift = random.pick([...new Set(batches.map((b) => b.shift))]);
-  const limit = splitLimit(random, batches.map((b) => b.downtime), 5);
+  const limit = splitLimit(random, batches.map((b) => b.downtime));
   const lines = scenario.lines;
   const products = scenario.products.map((p) => p.name);
   const lineEnd = lines.length + 1;
@@ -100,7 +102,7 @@ function build(random: Random, scenario: HitungScenario): GeneratedExam {
       points: 15,
       sheet: DATA_SHEET,
       range: `J2:J${lineEnd}`,
-      checks: [...BASE_CHECKS, usesAnyOf("COUNTIF", "COUNTIFS")],
+      checks: [...BASE_CHECKS, usesAnyOf("COUNTIF", "COUNTIFS"), usesCriterion("I2")],
       key: tableKey("J", lines, (line) => batches.filter((b) => b.line === line).length),
       hints: [
         "Banyaknya baris, bukan jumlah unit: COUNTIFS.",
@@ -116,7 +118,7 @@ function build(random: Random, scenario: HitungScenario): GeneratedExam {
       points: 20,
       sheet: DATA_SHEET,
       range: `K2:K${lineEnd}`,
-      checks: [...BASE_CHECKS, usesFunctions("COUNTIFS"), usesReference("$O$3")],
+      checks: [...BASE_CHECKS, usesFunctions("COUNTIFS"), usesReference("$O$3"), usesCriterion("I2")],
       key: tableKey("K", lines, (line) => batches.filter((b) => b.line === line && b.downtime > limit).length),
       hints: [
         "Dua syarat: lini, dan downtime lebih dari batas.",
@@ -132,7 +134,7 @@ function build(random: Random, scenario: HitungScenario): GeneratedExam {
       points: 15,
       sheet: DATA_SHEET,
       range: `L2:L${lineEnd}`,
-      checks: [...BASE_CHECKS, usesFunctions("SUMIFS"), usesReference("$O$2")],
+      checks: [...BASE_CHECKS, usesFunctions("SUMIFS"), usesReference("$O$2"), usesCriterion("I2")],
       key: tableKey("L", lines, (line) => sum(pick(batches, (b) => b.line === line && b.shift === shift, (b) => b.units))),
       hints: [
         "Penjumlahan dengan dua syarat: lini dan shift.",
@@ -147,7 +149,7 @@ function build(random: Random, scenario: HitungScenario): GeneratedExam {
       points: 15,
       sheet: DATA_SHEET,
       range: `M2:M${lineEnd}`,
-      checks: [...BASE_CHECKS, usesFunctions("MAXIFS")],
+      checks: [...BASE_CHECKS, usesFunctions("MAXIFS"), usesCriterion("I2")],
       key: tableKey("M", lines, (line) => Math.max(0, ...pick(batches, (b) => b.line === line, (b) => b.units))),
       hints: [
         "Nilai terbesar per lini: MAXIFS, bukan MAX.",
@@ -162,7 +164,7 @@ function build(random: Random, scenario: HitungScenario): GeneratedExam {
       points: 20,
       sheet: DATA_SHEET,
       range: `R2:R${productEnd}`,
-      checks: [...BASE_CHECKS, usesAnyOf("AVERAGEIF", "AVERAGEIFS")],
+      checks: [...BASE_CHECKS, usesAnyOf("AVERAGEIF", "AVERAGEIFS"), usesCriterion("Q2")],
       key: tableKey("R", products, (product) => {
         const units = pick(batches, (b) => b.product === product, (b) => b.units);
         return units.length === 0 ? 0 : average(units);
@@ -180,7 +182,7 @@ function build(random: Random, scenario: HitungScenario): GeneratedExam {
       points: 15,
       sheet: DATA_SHEET,
       range: `S2:S${productEnd}`,
-      checks: [...BASE_CHECKS, usesAnyOf("SUMIF", "SUMIFS")],
+      checks: [...BASE_CHECKS, usesAnyOf("SUMIF", "SUMIFS"), usesCriterion("Q2")],
       key: tableKey("S", products, (product) => sum(pick(batches, (b) => b.product === product, (b) => b.defects))),
       hints: [
         "Penjumlahan bersyarat per produk.",

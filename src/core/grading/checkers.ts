@@ -208,12 +208,14 @@ function sheetNameOf(token: FormulaToken | undefined): string | null {
  * parts, same range), with no sheet prefix or with `sheet`'s own
  * (case-insensitive, quoted or not). Another sheet, an external workbook
  * (`[1]Data!`), a 3D reference (`Data:Data2!`), a deleted sheet
- * (`#REF!$L$2`) or a spill reference (`$L$2#`) does not count.
+ * (`#REF!$L$2`) or a spill reference (`$L$2#`) does not count. With
+ * `anyDollar`, `$` parts are ignored on both sides.
  */
-export function hasReference(formula: string, expected: string, sheet: string): boolean {
+export function hasReference(formula: string, expected: string, sheet: string, anyDollar = false): boolean {
   const tokens = solidTokens(formula);
+  const form = (text: string) => (anyDollar ? text.replace(/\$/g, "") : text).toUpperCase();
   return tokens.some((token, i) => {
-    if (token.kind !== "cells" || token.text.toUpperCase() !== expected.toUpperCase()) return false;
+    if (token.kind !== "cells" || form(token.text) !== form(expected)) return false;
     if (tokens[i + 1]?.text === "#") return false;
     if (tokens[i - 1]?.kind === "error") return false;
     if (tokens[i - 1]?.text !== "!") return true;
@@ -235,7 +237,7 @@ export const usesReference: Checker<"uses_reference"> = (check, question, cells)
   everyFormula(question, cells, (formula, reading, ref) => {
     if (reading.array === true) return { kind: "array_formula", ref };
     const expected = shiftedReference(check.ref, question.range, ref);
-    return expected !== null && hasReference(formula, expected, question.sheet) ? null : { kind: "wrong_reference", ref };
+    return expected !== null && hasReference(formula, expected, question.sheet, check.anyDollar === true) ? null : { kind: "wrong_reference", ref };
   });
 
 /** Text as compared with a text key: trimmed, lower case. */

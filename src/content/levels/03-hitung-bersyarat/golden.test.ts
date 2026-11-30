@@ -60,17 +60,17 @@ describe("L03 code-built fixtures read as Excel saves them", () => {
   it("L03-P2 correct: the seed-7 keys over the lines table J2:M4", async () => {
     const snapshot = l03p2.FIXTURE.snapshot();
     expect(snapshot.questions.map((q) => q.range)).toEqual(["J2:J4", "K2:K4", "L2:L4", "M2:M4"]);
-    expect(l03p2.FIXTURE.cells().Data).toMatchObject({ I2: "Lini 1", I4: "Lini 3", O2: "Malam", O3: "Gayung" });
+    expect(l03p2.FIXTURE.cells().Data).toMatchObject({ A20: "PSJ-19", I2: "Lini 1", I4: "Lini 3", O2: "Siang", O3: "Wadah 2 L" });
     const data = (await readWorkbook(await l03p2.buildFixture("correct"))).sheets.Data;
-    expect(data.J2).toMatchObject({ formula: "SUMIFS($E$2:$E$13,$B$2:$B$13,I2)", value: 5264 });
-    expect(data.J4).toMatchObject({ formula: "SUMIFS($E$2:$E$13,$B$2:$B$13,I4)", value: 2916 });
-    expect(data.M3).toMatchObject({ value: 21 });
+    expect(data.J2).toMatchObject({ formula: "SUMIFS($E$2:$E$20,$B$2:$B$20,I2)", value: 3595 });
+    expect(data.J4).toMatchObject({ formula: "SUMIFS($E$2:$E$20,$B$2:$B$20,I4)", value: 12659 });
+    expect(data.M3).toMatchObject({ value: 61 });
   });
 
   it("L03-P2 intersection: the space operator is read as one space between the two references (5.4)", async () => {
     const data = (await readWorkbook(await l03p2.buildFixture("intersection"))).sheets.Data;
-    expect(data.L2.formula).toBe("SUMIFS($E$2:$E$13 $E:$E,$B$2:$B$13,I2,$C$2:$C$13,$O$2 $O:$O)");
-    expect(data.L3.formula).toBe("SUMIFS($E$2:$E$13 $E:$E,$B$2:$B$13,I3,$C$2:$C$13,$O$2 $O:$O)");
+    expect(data.L2.formula).toBe("SUMIFS($E$2:$E$20 $E:$E,$B$2:$B$20,I2,$C$2:$C$20,$O$2 $O:$O)");
+    expect(data.L3.formula).toBe("SUMIFS($E$2:$E$20 $E:$E,$B$2:$B$20,I3,$C$2:$C$20,$O$2 $O:$O)");
   });
 
   it("L03-T correct: MAXIFS with its _xlfn. prefix dropped, the products table in R2:S5", async () => {
@@ -138,10 +138,10 @@ function excelSuite<N extends string>(
 
 excelSuite("L03-P2", l03p2, (readings) => {
   const correct = readings.get("l03-p2-correct")!.sheets.Data;
-  expectFormula(correct.J4, "SUMIFS($E$2:$E$13,$B$2:$B$13,I4)");
-  expectFormula(correct.K4, "SUMIFS($F$2:$F$13,$B$2:$B$13,I4)");
-  expectFormula(correct.L4, "SUMIFS($E$2:$E$13,$B$2:$B$13,I4,$C$2:$C$13,$O$2)");
-  expectFormula(correct.M4, "SUMIFS($G$2:$G$13,$B$2:$B$13,I4,$D$2:$D$13,$O$3)");
+  expectFormula(correct.J4, "SUMIFS($E$2:$E$20,$B$2:$B$20,I4)");
+  expectFormula(correct.K4, "SUMIFS($F$2:$F$20,$B$2:$B$20,I4)");
+  expectFormula(correct.L4, "SUMIFS($E$2:$E$20,$B$2:$B$20,I4,$C$2:$C$20,$O$2)");
+  expectFormula(correct.M4, "SUMIFS($G$2:$G$20,$B$2:$B$20,I4,$D$2:$D$20,$O$3)");
   expect(readings.get("l03-p2-typed-values")!.sheets.Data.K2.formula).toBeNull();
 });
 

@@ -17,6 +17,7 @@ import {
   tipOf,
   usesAnyOf,
   usesFunctions,
+  usesCriterion,
   usesReference,
   type Outcomes,
 } from "./batches";
@@ -116,7 +117,7 @@ function build(random: Random, scenario: HitungScenario): GeneratedExam {
       points: 30,
       sheet: DATA_SHEET,
       range: `R2:R${productEnd}`,
-      checks: [...BASE_CHECKS, usesFunctions("SUMIFS"), usesReference("$O$2")],
+      checks: [...BASE_CHECKS, usesFunctions("SUMIFS"), usesReference("$O$2"), usesCriterion("Q2")],
       key: tableKey("R", products, (product) => sum(pick(batches, (b) => b.product === product && b.shift === shift, (b) => b.units))),
       hints: [
         "Kriteria pertama sekarang produk, bukan lini; kriteria kedua shift yang dipantau.",
@@ -133,7 +134,7 @@ function build(random: Random, scenario: HitungScenario): GeneratedExam {
       points: 30,
       sheet: DATA_SHEET,
       range: `S2:S${productEnd}`,
-      checks: [...BASE_CHECKS, usesAnyOf("AVERAGEIF", "AVERAGEIFS")],
+      checks: [...BASE_CHECKS, usesAnyOf("AVERAGEIF", "AVERAGEIFS"), usesCriterion("Q2")],
       key: tableKey("S", products, (product) => {
         const units = pick(batches, (b) => b.product === product, (b) => b.units);
         return units.length === 0 ? 0 : average(units);

@@ -75,17 +75,20 @@ export function normalizeFormula(text: string): string {
 
 const REFERENCE_KINDS: ReadonlySet<FormulaTokenKind> = new Set(["cells", "columns", "rows", "name", "quoted", "bracket"]);
 
+/** A reference, or `#REF!` (a reference Excel lost). */
+const isReferenceLike = (token: FormulaToken) => REFERENCE_KINDS.has(token.kind) || (token.kind === "error" && token.text.toUpperCase() === "#REF!");
+
 /**
  * Whether whitespace between `before` and `after` is the intersection
- * operator: a reference (cells, columns, rows, a name, a quoted sheet name or
- * a structured reference) or `)` before it, and a reference or `(` after it.
+ * operator: a reference (cells, columns, rows, a name, a quoted sheet name,
+ * a structured reference or `#REF!`) or `)` before it, and a reference or `(` after it.
  * A name followed by `(` is a function call with a space (`SUM (A1)`), not an
  * intersection.
  */
 function isIntersection(before: FormulaToken | undefined, after: FormulaToken | undefined): boolean {
   if (before === undefined || after === undefined) return false;
-  const left = REFERENCE_KINDS.has(before.kind) || before.text === ")";
-  const right = REFERENCE_KINDS.has(after.kind) || after.text === "(";
+  const left = isReferenceLike(before) || before.text === ")";
+  const right = isReferenceLike(after) || after.text === "(";
   if (!left || !right) return false;
   return !(before.kind === "name" && after.text === "(");
 }

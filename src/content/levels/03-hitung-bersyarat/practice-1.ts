@@ -9,10 +9,12 @@ import {
   drawCovering,
   examOf,
   splitLimit,
+  strictOverLimit,
   tableKey,
   tipOf,
   usesAnyOf,
   usesFunctions,
+  usesCriterion,
   usesReference,
   type Outcomes,
 } from "./batches";
@@ -66,7 +68,7 @@ export const P1_TIPS = {
 } as const satisfies Record<string, Tip>;
 
 /** Every outcome each question's keys must show in every exam (`showsOutcome`). */
-export const P1_OUTCOMES: Outcomes = [["varied"], ["varied"], ["varied"]];
+export const P1_OUTCOMES: Outcomes = [["varied"], ["varied"], ["varied", strictOverLimit("L", (matching) => matching.length)]];
 
 function generate(seed: number, scenario: HitungScenario): GeneratedExam {
   const random = createRandom(seed);
@@ -76,7 +78,7 @@ function generate(seed: number, scenario: HitungScenario): GeneratedExam {
 function build(random: Random, scenario: HitungScenario): GeneratedExam {
   const batches = drawBatches(random, scenario);
   const shift = random.pick([...new Set(batches.map((b) => b.shift))]);
-  const limit = splitLimit(random, batches.map((b) => b.downtime), 5);
+  const limit = splitLimit(random, batches.map((b) => b.downtime));
   const lines = scenario.lines;
   const end = lines.length + 1;
   const copied = (column: string) => `Rumus di ${column}2 harus tetap benar saat disalin ke bawah sampai ${column}${end}.`;
@@ -94,7 +96,7 @@ function build(random: Random, scenario: HitungScenario): GeneratedExam {
       points: 30,
       sheet: DATA_SHEET,
       range: `J2:J${end}`,
-      checks: [...BASE_CHECKS, usesAnyOf("COUNTIF", "COUNTIFS")],
+      checks: [...BASE_CHECKS, usesAnyOf("COUNTIF", "COUNTIFS"), usesCriterion("I2")],
       key: tableKey("J", lines, count((line) => (b) => b.line === line)),
       hints: [
         "Yang dicari adalah banyaknya baris data, bukan jumlah unitnya. Itu tugas COUNTIFS.",
@@ -110,7 +112,7 @@ function build(random: Random, scenario: HitungScenario): GeneratedExam {
       points: 35,
       sheet: DATA_SHEET,
       range: `K2:K${end}`,
-      checks: [...BASE_CHECKS, usesFunctions("COUNTIFS"), usesReference("$O$2")],
+      checks: [...BASE_CHECKS, usesFunctions("COUNTIFS"), usesReference("$O$2"), usesCriterion("I2")],
       key: tableKey("K", lines, count((line) => (b) => b.line === line && b.shift === shift)),
       hints: [
         "Dua syarat sekaligus: lininya cocok dan shift-nya shift yang dipantau. Tiap syarat satu pasangan di COUNTIFS.",
@@ -126,7 +128,7 @@ function build(random: Random, scenario: HitungScenario): GeneratedExam {
       points: 35,
       sheet: DATA_SHEET,
       range: `L2:L${end}`,
-      checks: [...BASE_CHECKS, usesFunctions("COUNTIFS"), usesReference("$O$3")],
+      checks: [...BASE_CHECKS, usesFunctions("COUNTIFS"), usesReference("$O$3"), usesCriterion("I2")],
       key: tableKey("L", lines, count((line) => (b) => b.line === line && b.downtime > limit)),
       hints: [
         "Syarat kedua bukan sama dengan, tapi lebih dari: kriterianya perlu operator.",

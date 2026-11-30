@@ -10,7 +10,7 @@ import { RIGHT, fixtureToken, itemFixture, wrong, type Cells, type ExpectedGrade
 /**
  * Test only: the golden fixtures of L03-T. Seed 7, `plastik-sinar-jaya`:
  * 12 batches (Data A1:G13), lines in I2:I4, products in Q2:Q5, O2 = Malam,
- * O3 = 35. Expected: J2 `=COUNTIFS($B$2:$B$13,I2)`, K2
+ * O3 = 16. Expected: J2 `=COUNTIFS($B$2:$B$13,I2)`, K2
  * `=COUNTIFS($B$2:$B$13,I2,$G$2:$G$13,">"&$O$3)`, L2
  * `=SUMIFS($E$2:$E$13,$B$2:$B$13,I2,$C$2:$C$13,$O$2)`, M2
  * `=MAXIFS($E$2:$E$13,$B$2:$B$13,I2)`, R2 `=AVERAGEIFS($E$2:$E$13,$D$2:$D$13,Q2)`,

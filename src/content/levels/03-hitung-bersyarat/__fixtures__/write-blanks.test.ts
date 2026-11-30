@@ -36,7 +36,7 @@ describe("L03 blank fixtures for Excel", () => {
     const reading = await readWorkbook(await BLANKS[name as keyof typeof BLANKS]());
     expect(reading.sheets.Data.A1).toMatchObject({ value: "Kode Batch" });
     expect(reading.sheets.Data.I2).toMatchObject({ value: "Lini 1" });
-    expect(reading.sheets.Data.O2).toMatchObject({ value: "Malam" });
+    expect(reading.sheets.Data.O2).toMatchObject({ value: name === "l03-p2-blank.xlsm" ? "Siang" : "Malam" });
     expect(reading.sheets.Data.J2).toBeUndefined();
   });
 
