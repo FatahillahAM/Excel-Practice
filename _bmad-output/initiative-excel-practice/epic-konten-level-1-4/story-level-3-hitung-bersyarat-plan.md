@@ -74,6 +74,8 @@ Depends on 5.3 (module pattern with new reasons, `_xludf.` handling). Code Map m
 
 ## Plan Change Log
 
+- 2026-11-30 (implementation): outcome coverage for L03 uses `positive` (every key > 0: no #DIV/0!, no "no match" 0 from MAXIFS/MINIFS) and `varied` (keys not all equal) instead of L02's per-branch text outcomes, since every L03 answer is a number. Per-line/per-product criteria cells (`I2`, `Q2`) are not `uses_reference`-checked, so `$I2` filled down is not refused; `varied` makes a typed criterion copied down fail on value. Parameter cells (`$O$2`, `$O$3`) and the P5 grid's `$I2`/`J$1` are required, so typed shift/product/limit criteria get `wrong_reference`. Test has 6 questions (MAX_QUESTIONS), not 6–8.
+
 ## Review Triage Log
 
 ## Design Notes
