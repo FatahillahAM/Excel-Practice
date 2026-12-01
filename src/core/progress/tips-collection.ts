@@ -1,4 +1,5 @@
 import type { Result, Tip } from "@/core/grading/result";
+import { plainText } from "@/core/content/rich-text";
 
 /** One stored attempt whose Result already passed `resultSchema`; given newest first (`started_at desc, id desc`, the database's order). */
 export interface TipSourceRow {
@@ -42,9 +43,9 @@ export function tipsCollection(rows: readonly TipSourceRow[], levelOf: (itemId: 
   return out;
 }
 
-/** Search form: marks stripped (NFD), inner whitespace collapsed, trimmed, lower case in `id-ID`. */
+/** Search form: Excel-term backticks dropped (`plainText`), marks stripped (NFD), inner whitespace collapsed, trimmed, lower case in `id-ID`. */
 function normalize(text: string): string {
-  return text.normalize("NFD").replace(/\p{M}+/gu, "").replace(/\s+/g, " ").trim().toLocaleLowerCase("id-ID");
+  return plainText(text).normalize("NFD").replace(/\p{M}+/gu, "").replace(/\s+/g, " ").trim().toLocaleLowerCase("id-ID");
 }
 
 /** Level filter AND search (title, body, any shortcut; see `normalize`). */

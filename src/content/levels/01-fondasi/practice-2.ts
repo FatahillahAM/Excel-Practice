@@ -73,7 +73,7 @@ export const P2_TIPS = {
     id: "l01-autosum-cepat",
     title: "Ringkasan cepat dengan AutoSum",
     body:
-      "Klik sel kosong di bawah atau di samping angka lalu tekan Alt+= untuk menulis SUM otomatis. " +
+      "Klik sel kosong di bawah atau di samping angka lalu tekan Alt+= untuk menulis `SUM` otomatis. " +
       "Panah kecil di tombol AutoSum (Home → Editing) juga punya Max, Min, Average, dan Count Numbers.",
     shortcuts: ["Alt+="],
   },
@@ -107,7 +107,7 @@ function generate(seed: number, scenario: FondasiScenario): GeneratedExam {
       hints: [
         "Excel Table dibuat dari data yang judul kolomnya ada di baris pertama. Kolom kosong di sebelah kanan data menjadi batasnya, jadi tidak perlu memblok semuanya.",
         "Klik satu sel di dalam data lalu buat Table dari tab Insert atau dengan shortcut. Pastikan pilihan bahwa data punya header dicentang supaya baris 1 tidak berubah jadi Column1, Column2, dan seterusnya.",
-        "Setelah Table jadi, tulis SUM di K2 atas seluruh isi kolom Unit Diproduksi, tanpa judul kolomnya. Memblok kolom itu dengan mouse membuat Excel menulis nama kolom Table.",
+        "Setelah Table jadi, tulis `SUM` di `K2` atas seluruh isi kolom Unit Diproduksi, tanpa judul kolomnya. Memblok kolom itu dengan mouse membuat Excel menulis nama kolom Table.",
       ],
       tip: tipOf(P2_TIPS.table),
     },
@@ -122,7 +122,7 @@ function generate(seed: number, scenario: FondasiScenario): GeneratedExam {
       hints: [
         "Totalnya diambil dari satu kolom saja: Unit Cacat.",
         "Jangan ketik angkanya: kalau data berubah, totalnya harus ikut berubah.",
-        `SUM menerima satu range. Pakai isi kolom Unit Cacat dari baris 2 sampai baris ${last}, atau nama kolomnya di Table.`,
+        `\`SUM\` menerima satu range. Pakai isi kolom Unit Cacat dari baris 2 sampai baris ${last}, atau nama kolomnya di Table.`,
       ],
       tip: tipOf(P2_TIPS.totalRow),
     },
@@ -136,7 +136,7 @@ function generate(seed: number, scenario: FondasiScenario): GeneratedExam {
       key: { K4: n },
       hints: [
         "Setiap batch punya satu Kode Batch, jadi jumlah batch sama dengan jumlah sel Kode Batch yang terisi.",
-        "COUNTA menghitung sel yang tidak kosong, termasuk teks. COUNT hanya menghitung angka, jadi tidak cocok untuk kode.",
+        "`COUNTA` menghitung sel yang tidak kosong, termasuk teks. `COUNT` hanya menghitung angka, jadi tidak cocok untuk kode.",
         "Kalau judul kolom ikut terhitung, hasilnya kelebihan satu. Pakai isi kolom saja, atau nama kolom Table yang memang tanpa judul.",
       ],
       tip: tipOf(P2_TIPS.columnName),
@@ -152,7 +152,7 @@ function generate(seed: number, scenario: FondasiScenario): GeneratedExam {
       hints: [
         "Angka tertinggi cukup dicari dari satu kolom: Unit Diproduksi.",
         "Jangan ketik angkanya: kalau data berubah, hasilnya harus ikut berubah.",
-        "MAX menerima satu range atau satu kolom Table. Rumus ini tidak disalin, jadi $ tidak wajib.",
+        "`MAX` menerima satu range atau satu kolom Table. Rumus ini tidak disalin, jadi $ tidak wajib.",
       ],
       tip: tipOf(P2_TIPS.autosum),
     },
@@ -202,9 +202,9 @@ export const P2_MATERI: readonly MateriCard[] = [
   },
   {
     id: "l01-p2-sum-counta-max",
-    title: "SUM, COUNTA, dan MAX pada kolom Table",
+    title: "`SUM`, `COUNTA`, dan `MAX` pada kolom Table",
     concept:
-      "SUM menjumlahkan angka, COUNTA menghitung sel yang terisi (teks juga dihitung), MAX mengambil nilai terbesar. Ketiganya bisa langsung diberi satu kolom Table.",
+      "`SUM` menjumlahkan angka, `COUNTA` menghitung sel yang terisi (teks juga dihitung), `MAX` mengambil nilai terbesar. Ketiganya bisa langsung diberi satu kolom Table.",
     example: { formula: "=MAX(Table1[Suhu Oven])", note: "suhu oven tertinggi dari semua baris Table." },
     steps: [
       "Klik sel di luar Table untuk hasilnya.",
@@ -217,8 +217,8 @@ export const P2_MATERI: readonly MateriCard[] = [
     id: "l01-p2-autosum",
     title: "AutoSum dengan [[Alt+=]]",
     concept:
-      "AutoSum menulis rumus SUM sendiri untuk angka di atas sel aktif. Cek dulu range yang ditebak Excel sebelum [[Enter]].",
-    example: { formula: "=SUM(D2:D8)", note: "hasil AutoSum di D9: total D2 sampai D8." },
+      "AutoSum menulis rumus `SUM` sendiri untuk angka di atas sel aktif. Cek dulu range yang ditebak Excel sebelum [[Enter]].",
+    example: { formula: "=SUM(D2:D8)", note: "hasil AutoSum di `D9`: total `D2` sampai `D8`." },
     steps: [
       "Klik sel kosong tepat di bawah kolom angka.",
       "Tekan [[Alt+=]].",

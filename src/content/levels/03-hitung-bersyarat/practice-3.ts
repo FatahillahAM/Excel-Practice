@@ -41,10 +41,10 @@ export const P3_HEADERS = { all: "Rata-rata Unit", shift: "Rata-rata Unit Shift 
 export const P3_TIPS = {
   averageifs: {
     id: "l03-averageifs-rata-rata-bersyarat",
-    title: "AVERAGEIFS: rata-rata baris yang cocok saja",
+    title: "`AVERAGEIFS`: rata-rata baris yang cocok saja",
     body:
-      "AVERAGEIFS menjumlah baris yang cocok lalu membaginya dengan banyak baris itu. Bila tidak ada satu baris pun yang cocok, hasilnya #DIV/0!; " +
-      "cek dulu banyak barisnya dengan COUNTIFS. Ketik =AVERAGEIFS( lalu Ctrl+A untuk melihat argumennya.",
+      "`AVERAGEIFS` menjumlah baris yang cocok lalu membaginya dengan banyak baris itu. Bila tidak ada satu baris pun yang cocok, hasilnya `#DIV/0!`; " +
+      "cek dulu banyak barisnya dengan `COUNTIFS`. Ketik `=AVERAGEIFS(` lalu Ctrl+A untuk melihat argumennya.",
     shortcuts: ["Ctrl+A"],
   },
   decimals: {
@@ -52,7 +52,7 @@ export const P3_TIPS = {
     title: "Desimal panjang? Atur tampilannya, jangan dibulatkan",
     body:
       "Hasil rata-rata sering berdesimal panjang. Ctrl+1 membuka Format Cells untuk mengatur jumlah desimal yang tampil; nilainya tetap utuh. " +
-      "ROUND mengubah nilainya dan bisa membuat jawaban berbeda dari kunci.",
+      "`ROUND` mengubah nilainya dan bisa membuat jawaban berbeda dari kunci.",
     shortcuts: ["Ctrl+1"],
   },
   limit: {
@@ -104,7 +104,7 @@ function build(random: Random, scenario: HitungScenario): GeneratedExam {
       checks: [...BASE_CHECKS, usesAnyOf("AVERAGEIF", "AVERAGEIFS"), usesCriterion("I2")],
       key: tableKey("J", lines, (line) => averageOr0(pick(batches, (b) => b.line === line, (b) => b.units))),
       hints: [
-        "Rata-rata hanya dari baris lini itu: AVERAGEIFS.",
+        "Rata-rata hanya dari baris lini itu: `AVERAGEIFS`.",
         "Argumen pertama kolom yang dirata-rata, sesudahnya kolom Lini dan nama lini di tabel rekap.",
         "Kunci rentang data dengan F4; jangan bulatkan hasilnya.",
       ],
@@ -161,7 +161,7 @@ export const P3_MATERI: readonly MateriCard[] = [
     id: "l03-p3-div0",
     title: "Kenapa muncul `#DIV/0!`?",
     concept: "Bila tidak ada baris yang cocok, tidak ada yang bisa dibagi dan `AVERAGEIFS` memberi `#DIV/0!`. Cek kriterianya dengan `COUNTIFS` di sel lain.",
-    example: { formula: "=COUNTIFS(B3:B90,X1)", note: "0 berarti kriteria di X1 tidak cocok dengan baris mana pun, misalnya salah eja." },
+    example: { formula: "=COUNTIFS(B3:B90,X1)", note: "0 berarti kriteria di `X1` tidak cocok dengan baris mana pun, misalnya salah eja." },
     steps: ["Tulis `COUNTIFS` dengan kriteria yang sama di sel kosong.", "Hasil 0 → periksa ejaan atau spasi di sel kriteria."],
     shortcuts: [],
   },
@@ -169,7 +169,7 @@ export const P3_MATERI: readonly MateriCard[] = [
     id: "l03-p3-format",
     title: "Atur desimal tanpa mengubah nilai",
     concept: "Rata-rata sering berdesimal panjang. Ubah tampilannya lewat Format Cells; nilai di sel tetap utuh.",
-    example: { formula: '=AVERAGEIFS(F3:F90,C3:C90,">="&Y1)', note: "rata-rata suhu oven dari baris yang tekanannya minimal angka di Y1." },
+    example: { formula: '=AVERAGEIFS(F3:F90,C3:C90,">="&Y1)', note: "rata-rata suhu oven dari baris yang tekanannya minimal angka di `Y1`." },
     steps: ["Pilih sel hasil → [[Ctrl+1]] → Number.", "Atur Decimal places → OK."],
     shortcuts: ["Ctrl+1"],
   },

@@ -52,6 +52,7 @@ Konten Level 1–4 sebagai modul plug-in. Bukan: mesin, penilaian, atau UI (epic
 
 ## Notes
 
+- Decision: 5.4 selesai — Production dicek user (L03 Practice dimainkan; catatan baris data ditambahkan via PR #41); disetujui semua teks 5.4 (user, 2026-12-01).
 - Decision: 5.4 — semua teks disetujui (nama level "Hitung bersyarat", Tip, Materi, soal); fixture Excel L03 disiapkan agent dengan rumus terisi, user hanya membuka di Excel 2021, Ctrl+Alt+F9, Save (user, 2026-11-30).
 - Decision: 5.3 selesai — Production dicek user (L02-P1 graded); disetujui semua teks 5.3, IF/IFS any-of, dan perbandingan teks tanpa membedakan huruf besar-kecil/spasi ujung (user, 2026-11-30).
 - Decision: 5.7 selesai — Production dicek user; disetujui teks "Materi · N kartu", "Materi Practice N", keterangan panel, "Pintasan"/"Tutup"; contoh P1/P5 dipindah agar tidak membocorkan jawaban, P4 tetap (user, 2026-11-27).

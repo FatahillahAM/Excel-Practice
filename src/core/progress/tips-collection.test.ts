@@ -69,6 +69,11 @@ describe("filterTips / tipLevels", () => {
     { tip: tip("lain", "Lain"), levelNumber: null },
   ];
 
+  it("search ignores the Excel-term backticks (5.5)", () => {
+    const marked: CollectedTip[] = [{ tip: tip("x", "`XLOOKUP` sekaligus"), levelNumber: 4 }, ...tips];
+    expect(ids(filterTips(marked, { level: "all", query: "xlookup sekaligus" }))).toEqual(["x"]);
+  });
+
   it("filters by level; 'all' keeps every card", () => {
     expect(ids(filterTips(tips, { level: 1, query: "" }))).toEqual(["l01-isi-rumus-sekaligus", "l01-kunci-sel-f4"]);
     expect(filterTips(tips, { level: "all", query: "" })).toHaveLength(4);

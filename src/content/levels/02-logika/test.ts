@@ -69,7 +69,7 @@ function build(random: Random, scenario: LogikaScenario): GeneratedExam {
       checks: [...BASE_CHECKS, usesIfOrIfs, usesReference("$O$2")],
       key: columnKey("H", batches, (b) => (b.units >= target ? TEXT.reached : TEXT.short)),
       hints: [
-        "Satu syarat, dua hasil teks: itu bentuk dasar IF.",
+        "Satu syarat, dua hasil teks: itu bentuk dasar `IF`.",
         "Minimal sama dengan ditulis >=, dan kedua hasilnya teks dalam tanda kutip.",
         "Target ada di satu sel; kunci dengan F4 sebelum menyalin rumus.",
       ],
@@ -86,8 +86,8 @@ function build(random: Random, scenario: LogikaScenario): GeneratedExam {
       checks: [...BASE_CHECKS, usesFunctions("AND"), usesReference("$O$2"), usesReference("$O$3")],
       key: columnKey("I", batches, (b) => (b.units >= target && b.defects <= defectLimit ? P2_TEXT.pass : P2_TEXT.hold)),
       hints: [
-        "Dua syarat harus benar bersamaan, jadi keduanya masuk ke AND.",
-        "AND menjadi syarat IF. Paling banyak berarti <=.",
+        "Dua syarat harus benar bersamaan, jadi keduanya masuk ke `AND`.",
+        "`AND` menjadi syarat `IF`. Paling banyak berarti <=.",
         "Kunci sel target dan sel batas cacat dengan F4.",
       ],
       tip: tipOf(TEST_TIPS.and),
@@ -103,8 +103,8 @@ function build(random: Random, scenario: LogikaScenario): GeneratedExam {
       checks: [...BASE_CHECKS, usesFunctions("OR"), usesReference("$O$3"), usesReference("$O$4")],
       key: columnKey("J", batches, (b) => (b.defects > defectLimit || b.downtime > downtimeLimit ? P2_TEXT.yes : P2_TEXT.no)),
       hints: [
-        "Cukup salah satu masalah terjadi, jadi syaratnya OR.",
-        "OR berisi dua perbandingan dengan tanda >, lalu menjadi syarat IF.",
+        "Cukup salah satu masalah terjadi, jadi syaratnya `OR`.",
+        "`OR` berisi dua perbandingan dengan tanda >, lalu menjadi syarat `IF`.",
         "Kedua batas ada di sel tetap di kolom O; kunci dengan F4.",
       ],
       tip: tipOf(TEST_TIPS.or),
@@ -121,7 +121,7 @@ function build(random: Random, scenario: LogikaScenario): GeneratedExam {
       key: columnKey("K", batches, (b) => (b.defects === 0 ? P3_TEXT.a : b.defects <= defectLimit ? P3_TEXT.b : P3_TEXT.c)),
       hints: [
         "Tiga hasil dari satu kolom: cek cacat nol lebih dulu, baru batas cacat.",
-        "Dengan IFS, hasil terakhir diberi syarat TRUE; dengan IF bertingkat, IF kedua ada di bagian hasil salah.",
+        "Dengan `IFS`, hasil terakhir diberi syarat `TRUE`; dengan `IF` bertingkat, `IF` kedua ada di bagian hasil salah.",
         "Batas cacat dikunci dengan F4; angka nol boleh ditulis langsung.",
       ],
       tip: tipOf(TEST_TIPS.order),
@@ -136,8 +136,8 @@ function build(random: Random, scenario: LogikaScenario): GeneratedExam {
       checks: [...BASE_CHECKS, usesFunctions("IFERROR")],
       key: columnKey("L", batches, (b) => (b.defects === 0 ? P4_TEXT.noDefect : b.units / b.defects)),
       hints: [
-        "Pembagian dengan cacat nol menghasilkan #DIV/0!.",
-        "IFERROR membungkus pembagiannya; bagian keduanya teks pengganti dalam tanda kutip.",
+        "Pembagian dengan cacat nol menghasilkan `#DIV/0!`.",
+        "`IFERROR` membungkus pembagiannya; bagian keduanya teks pengganti dalam tanda kutip.",
         "Tidak ada sel tetap di soal ini. Salin ke bawah setelah baris pertama benar.",
       ],
       tip: tipOf(TEST_TIPS.iferror),

@@ -41,10 +41,10 @@ export const P2_HEADERS = { units: "Total Unit", defects: "Total Cacat", shift: 
 export const P2_TIPS = {
   order: {
     id: "l03-sumifs-rentang-jumlah-dulu",
-    title: "SUMIFS: kolom yang dijumlah ditulis paling depan",
+    title: "`SUMIFS`: kolom yang dijumlah ditulis paling depan",
     body:
-      "Beda dengan SUMIF, argumen pertama SUMIFS adalah kolom yang dijumlah, baru sesudahnya pasangan rentang kriteria dan kriteria. " +
-      "Semua rentang harus sama tinggi; kalau tidak, hasilnya #VALUE!. Lupa urutannya? Shift+F3 membuka Insert Function.",
+      "Beda dengan `SUMIF`, argumen pertama `SUMIFS` adalah kolom yang dijumlah, baru sesudahnya pasangan rentang kriteria dan kriteria. " +
+      "Semua rentang harus sama tinggi; kalau tidak, hasilnya `#VALUE!`. Lupa urutannya? Shift+F3 membuka Insert Function.",
     shortcuts: ["Shift+F3"],
   },
   check: {
@@ -59,7 +59,7 @@ export const P2_TIPS = {
     id: "l03-dua-kriteria-sumifs",
     title: "Syarat tambahan, pasangan tambahan",
     body:
-      "Setiap syarat baru di SUMIFS adalah satu pasangan baru: rentang kriteria lalu kriterianya. " +
+      "Setiap syarat baru di `SUMIFS` adalah satu pasangan baru: rentang kriteria lalu kriterianya. " +
       "Kriteria dari sel parameter dikunci supaya tidak bergeser saat rumus disalin.",
     shortcuts: ["F4"],
   },
@@ -105,8 +105,8 @@ function build(random: Random, scenario: HitungScenario): GeneratedExam {
       checks: [...BASE_CHECKS, usesAnyOf("SUMIF", "SUMIFS"), usesCriterion("I2")],
       key: tableKey("J", lines, (line) => sum(pick(batches, (b) => b.line === line, (b) => b.units))),
       hints: [
-        "Yang dijumlah kolom Unit Diproduksi, tapi hanya baris lini itu: penjumlahan bersyarat, tugas SUMIFS.",
-        "Argumen pertama SUMIFS kolom yang dijumlah; sesudahnya kolom Lini dan nama lini di tabel rekap.",
+        "Yang dijumlah kolom Unit Diproduksi, tapi hanya baris lini itu: penjumlahan bersyarat, tugas `SUMIFS`.",
+        "Argumen pertama `SUMIFS` kolom yang dijumlah; sesudahnya kolom Lini dan nama lini di tabel rekap.",
         "Semua rentang data dikunci dengan F4; sel nama lini dibiarkan bebas supaya ikut turun.",
       ],
       tip: tipOf(P2_TIPS.order),
@@ -136,7 +136,7 @@ function build(random: Random, scenario: HitungScenario): GeneratedExam {
       checks: [...BASE_CHECKS, usesFunctions("SUMIFS"), usesReference("$O$2"), usesCriterion("I2")],
       key: tableKey("L", lines, (line) => sum(pick(batches, (b) => b.line === line && b.shift === shift, (b) => b.units))),
       hints: [
-        "Dua syarat: lini dan shift. SUMIFS menerima keduanya sebagai dua pasangan.",
+        "Dua syarat: lini dan shift. `SUMIFS` menerima keduanya sebagai dua pasangan.",
         "Pasangan kedua memakai kolom Shift dan sel shift yang dipantau, bukan nama shift yang diketik.",
         "Sel shift yang dipantau dikunci dengan F4 supaya tetap sama di setiap baris rekap.",
       ],
@@ -177,7 +177,7 @@ export const P2_MATERI: readonly MateriCard[] = [
     id: "l03-p2-sumif-vs-sumifs",
     title: "`SUMIF` atau `SUMIFS`?",
     concept: "`SUMIF` hanya untuk satu syarat dan kolom jumlahnya di belakang. `SUMIFS` bisa satu atau banyak syarat, jadi lebih aman dibiasakan.",
-    example: { formula: "=SUMIFS(H4:H80,C4:C80,W1,D4:D80,W2)", note: "jam lembur bagian di W1 pada bulan di W2." },
+    example: { formula: "=SUMIFS(H4:H80,C4:C80,W1,D4:D80,W2)", note: "jam lembur bagian di `W1` pada bulan di `W2`." },
     steps: ["Tiap syarat tambahan: `,` rentang kriteria `,` kriteria.", "Cek urutan argumen di kotak Function Arguments: ketik `=SUMIFS(` → [[Ctrl+A]]."],
     shortcuts: ["Ctrl+A"],
   },
@@ -185,7 +185,7 @@ export const P2_MATERI: readonly MateriCard[] = [
     id: "l03-p2-salin-rekap",
     title: "Satu rumus untuk seluruh tabel rekap",
     concept: "Rentang data dikunci dengan `$` supaya tidak bergeser, sel kriteria di tabel rekap dibiarkan bebas supaya ikut turun.",
-    example: { formula: "=SUMIFS($K$4:$K$80,$A$4:$A$80,V3)", note: "V3 berisi jenis bahan bakar; disalin ke bawah menjadi V4, V5, dan seterusnya." },
+    example: { formula: "=SUMIFS($K$4:$K$80,$A$4:$A$80,V3)", note: "`V3` berisi jenis bahan bakar; disalin ke bawah menjadi `V4`, `V5`, dan seterusnya." },
     steps: ["Klik tiap rentang di rumus → [[F4]].", "Blok rumus sampai baris terakhir tabel rekap → [[Ctrl+D]]."],
     shortcuts: ["F4", "Ctrl+D"],
   },

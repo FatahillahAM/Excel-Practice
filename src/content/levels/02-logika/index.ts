@@ -12,13 +12,14 @@ import { levelTest } from "./test";
  * IFERROR, mixed) with their Materi, and the Test (`L02-T`). Hint quota 2
  * (epic decision: L1–L4 = 3/2/1/0).
  * contentVersion 1 (5.3): first release.
+ * contentVersion 2 (5.5): Excel terms in hints and Tips marked with backticks (`<code lang="en">`).
  */
 export const logika = defineLevelModule({
   id: "02-logika",
   number: 2,
   name: "Logika",
   phase: "v1",
-  contentVersion: 1,
+  contentVersion: 2,
   functions: ["IF", "IFS", "AND", "OR", "IFERROR"],
   hintQuota: 2,
   scenarios,

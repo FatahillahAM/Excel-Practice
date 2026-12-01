@@ -6,16 +6,20 @@ export function PageTitle({
   className,
   id,
   tabIndex,
+  describedBy,
 }: {
   children: React.ReactNode;
   className?: string;
   id?: string;
   tabIndex?: number;
+  /** `aria-describedby`: the id of a line that belongs to the title (Results' V1-end line). */
+  describedBy?: string;
 }) {
   return (
     <h1
       id={id}
       tabIndex={tabIndex}
+      aria-describedby={describedBy}
       className={cn(
         "text-[32px] leading-[1.1] font-[850] tracking-[-0.025em]",
         // A programmatic focus target, not a control: no focus ring.

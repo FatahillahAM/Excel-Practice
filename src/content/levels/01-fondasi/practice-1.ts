@@ -65,8 +65,8 @@ export const TIPS = {
     id: "l01-kunci-sel-f4",
     title: "Kunci sel dengan F4",
     body:
-      "Saat mengetik atau mengedit rumus, taruh kursor di referensi sel lalu tekan F4: A1 menjadi $A$1. " +
-      "Tekan lagi untuk berganti A$1, $A1, lalu kembali A1. Di laptop, mungkin perlu Fn+F4.",
+      "Saat mengetik atau mengedit rumus, taruh kursor di referensi sel lalu tekan F4: `A1` menjadi `$A$1`. " +
+      "Tekan lagi untuk berganti `A$1`, `$A1`, lalu kembali `A1`. Di laptop, mungkin perlu Fn+F4.",
     shortcuts: ["F4"],
   },
   percent: {
@@ -81,7 +81,7 @@ export const TIPS = {
     id: "l01-referensi-campuran",
     title: "Satu rumus untuk tabel dua arah",
     body:
-      "Di tabel yang dibaca dari judul kiri dan judul atas, kunci kolom untuk judul kiri ($A2) dan baris untuk judul atas (B$1). " +
+      "Di tabel yang dibaca dari judul kiri dan judul atas, kunci kolom untuk judul kiri (`$A2`) dan baris untuk judul atas (`B$1`). " +
       "Tulis rumus di sel pojok kiri atas, blok baris pertama lalu Ctrl+R, kemudian blok seluruh tabel lalu Ctrl+D.",
     shortcuts: ["F4", "Ctrl+R", "Ctrl+D"],
   },
@@ -163,7 +163,7 @@ function generate(seed: number, scenario: FondasiScenario): GeneratedExam {
       hints: [
         "Total Biaya cukup dihitung dari dua kolom di baris yang sama: Unit Diproduksi dan Biaya per Unit.",
         "Rumus dimulai dengan = dan merujuk sel di baris yang sama, bukan angka yang diketik.",
-        `Kedua referensi memang harus ikut bergeser per baris, jadi tidak perlu tanda $. Setelah H2 benar, blok H2:H${last} lalu tekan Ctrl+D.`,
+        `Kedua referensi memang harus ikut bergeser per baris, jadi tidak perlu tanda $. Setelah \`H2\` benar, blok \`H2:H${last}\` lalu tekan Ctrl+D.`,
       ],
       tip: tipOf(TIPS.fill),
     },
@@ -178,9 +178,9 @@ function generate(seed: number, scenario: FondasiScenario): GeneratedExam {
       checks: [...BASE_CHECKS, { name: "uses_reference", ref: "$L$2" }],
       key: columnKey("I", (row) => row.units * rate),
       hints: [
-        "Tarif overhead hanya ada di satu sel, L2. Kalau rumus disalin ke bawah, referensi biasa ikut bergeser jadi L3, L4, dan seterusnya, padahal tarifnya cuma ada di L2.",
+        "Tarif overhead hanya ada di satu sel, `L2`. Kalau rumus disalin ke bawah, referensi biasa ikut bergeser jadi `L3`, `L4`, dan seterusnya, padahal tarifnya cuma ada di `L2`.",
         "Tanda $ mengunci referensi: $ di depan huruf mengunci kolom, $ di depan angka mengunci baris. Referensi yang dikunci tidak bergeser saat disalin.",
-        "Di rumus I2, klik referensi tarif overhead lalu tekan F4 sampai kolom dan barisnya sama-sama terkunci. Unit Diproduksi dibiarkan tanpa $ karena harus ikut turun per baris.",
+        "Di rumus `I2`, klik referensi tarif overhead lalu tekan F4 sampai kolom dan barisnya sama-sama terkunci. Unit Diproduksi dibiarkan tanpa $ karena harus ikut turun per baris.",
       ],
       tip: tipOf(TIPS.lock),
     },
@@ -196,8 +196,8 @@ function generate(seed: number, scenario: FondasiScenario): GeneratedExam {
       key: columnKey("J", (row) => row.units / totalUnits),
       hints: [
         "Porsi = unit batch itu dibagi total unit semua batch. Pembilangnya berubah per baris, penyebutnya selalu total yang sama.",
-        "Saat rumus disalin ke bawah, range di dalam SUM ikut bergeser kalau tidak dikunci, jadi total di baris bawah tidak lagi mencakup semua batch.",
-        `Di dalam SUM, blok range E2:E${last} lalu tekan F4 sekali supaya awal dan akhir range sama-sama terkunci. Unit batch di pembilang tetap tanpa $.`,
+        "Saat rumus disalin ke bawah, range di dalam `SUM` ikut bergeser kalau tidak dikunci, jadi total di baris bawah tidak lagi mencakup semua batch.",
+        `Di dalam \`SUM\`, blok range \`E2:E${last}\` lalu tekan F4 sekali supaya awal dan akhir range sama-sama terkunci. Unit batch di pembilang tetap tanpa $.`,
       ],
       tip: tipOf(TIPS.percent),
     },
@@ -213,10 +213,10 @@ function generate(seed: number, scenario: FondasiScenario): GeneratedExam {
       checks: [...BASE_CHECKS, { name: "uses_reference", ref: "$N2" }, { name: "uses_reference", ref: "O$1" }],
       key: gridKey,
       hints: [
-        `Setiap sel di O2:R${gridLast} memakai dua angka: Biaya Dasar di kolom N pada baris yang sama, dan persentase kenaikan di baris 1 pada kolom yang sama.`,
+        `Setiap sel di \`O2:R${gridLast}\` memakai dua angka: Biaya Dasar di kolom N pada baris yang sama, dan persentase kenaikan di baris 1 pada kolom yang sama.`,
         "Saat disalin ke kanan, rujukan ke kolom N tidak boleh pindah kolom; saat disalin ke bawah, rujukan ke baris 1 tidak boleh pindah baris. Ini referensi campuran: hanya satu bagian yang dikunci.",
-        "Tekan F4 berulang untuk berganti bentuk referensi: A1 → $A$1 → A$1 → $A1. Untuk Biaya Dasar kunci kolomnya saja, untuk persentase kunci barisnya saja. " +
-          `Setelah O2 benar, blok O2:R2 lalu Ctrl+R, kemudian blok O2:R${gridLast} lalu Ctrl+D.`,
+        "Tekan F4 berulang untuk berganti bentuk referensi: `A1` → `$A$1` → `A$1` → `$A1`. Untuk Biaya Dasar kunci kolomnya saja, untuk persentase kunci barisnya saja. " +
+          `Setelah \`O2\` benar, blok \`O2:R2\` lalu Ctrl+R, kemudian blok \`O2:R${gridLast}\` lalu Ctrl+D.`,
       ],
       tip: tipOf(TIPS.mixed),
     },
@@ -243,7 +243,7 @@ export const MATERI: readonly MateriCard[] = [
     title: "Rumus dimulai dengan `=`",
     concept: "Rumus menghitung dari sel lain, jadi hasilnya ikut berubah kalau datanya ganti.",
     example: { formula: "=C2*D2", note: "Unit Diproduksi × Biaya per Unit." },
-    steps: ["Klik sel hasil → ketik `=`.", "Klik C2 → ketik `*` → klik D2 → [[Enter]].", "Jangan ketik angkanya manual."],
+    steps: ["Klik sel hasil → ketik `=`.", "Klik `C2` → ketik `*` → klik `D2` → [[Enter]].", "Jangan ketik angkanya manual."],
     shortcuts: ["Enter"],
   },
   {
@@ -251,7 +251,7 @@ export const MATERI: readonly MateriCard[] = [
     title: "Referensi relatif vs absolut (`$`)",
     concept:
       "Saat rumus di-copy ke bawah, `C2` ikut bergeser jadi `C3`, `C4`. Sel yang harus tetap (misal tarif di `$K$2`) dikunci pakai `$`.",
-    example: { formula: "=C2*$K$2", note: "C2 bergeser saat di-copy, $K$2 tetap." },
+    example: { formula: "=C2*$K$2", note: "`C2` bergeser saat di-copy, `$K$2` tetap." },
     steps: ["Ketik rumus → taruh kursor di `K2`.", "Tekan [[F4]] sampai jadi `$K$2` (laptop: [[Fn+F4]])."],
     shortcuts: ["F4", "Fn+F4"],
   },
@@ -259,9 +259,9 @@ export const MATERI: readonly MateriCard[] = [
     id: "l01-p1-porsi-sum",
     title: "Porsi dari total dengan `SUM`",
     concept: "Porsi = nilai satu baris ÷ total semua baris; range total dikunci supaya tidak bergeser.",
-    example: { formula: "=D3/SUM($D$2:$D$10)", note: "nilai baris 3 dibagi total D2:D10 yang dikunci." },
+    example: { formula: "=D3/SUM($D$2:$D$10)", note: "nilai baris 3 dibagi total `D2:D10` yang dikunci." },
     steps: [
-      "Ketik `=D3/SUM(` → blok D2:D10 → [[F4]] → `)` → [[Enter]].",
+      "Ketik `=D3/SUM(` → blok `D2:D10` → [[F4]] → `)` → [[Enter]].",
       "`Home > Percent Style` ([[Ctrl+Shift+%]]).",
     ],
     shortcuts: ["F4", "Ctrl+Shift+%"],

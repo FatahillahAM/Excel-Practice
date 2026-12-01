@@ -105,7 +105,7 @@ function build(random: Random, scenario: HitungScenario): GeneratedExam {
       checks: [...BASE_CHECKS, usesAnyOf("COUNTIF", "COUNTIFS"), usesCriterion("I2")],
       key: tableKey("J", lines, (line) => batches.filter((b) => b.line === line).length),
       hints: [
-        "Banyaknya baris, bukan jumlah unit: COUNTIFS.",
+        "Banyaknya baris, bukan jumlah unit: `COUNTIFS`.",
         "Rentang kriteria kolom Lini di data, kriterianya nama lini di tabel rekap.",
         "Kunci rentang data dengan F4; nama lini dibiarkan ikut turun.",
       ],
@@ -152,7 +152,7 @@ function build(random: Random, scenario: HitungScenario): GeneratedExam {
       checks: [...BASE_CHECKS, usesFunctions("MAXIFS"), usesCriterion("I2")],
       key: tableKey("M", lines, (line) => Math.max(0, ...pick(batches, (b) => b.line === line, (b) => b.units))),
       hints: [
-        "Nilai terbesar per lini: MAXIFS, bukan MAX.",
+        "Nilai terbesar per lini: `MAXIFS`, bukan `MAX`.",
         "Kolom yang dicari nilainya paling depan, lalu kolom Lini dan nama lini.",
         "Kunci rentang data dengan F4.",
       ],

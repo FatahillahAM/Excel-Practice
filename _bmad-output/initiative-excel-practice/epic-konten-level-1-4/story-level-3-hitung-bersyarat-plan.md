@@ -3,7 +3,7 @@ title: 'Level 3 Hitung bersyarat dan perbaikan operator spasi'
 type: 'feature'
 ticket: '4'
 created: '2026-11-20'
-status: 'built'
+status: done
 route: 'full'
 route_source: 'auto'
 review: ''

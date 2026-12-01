@@ -173,7 +173,7 @@ export const P5_MATERI: readonly MateriCard[] = [
     id: "l03-p5-kolom-penuh",
     title: "Rentang terbatas atau kolom penuh",
     concept: "Rentang data boleh ditulis terbatas (`$C$5:$C$90`) atau satu kolom penuh (`C:C`). Kolom penuh tidak perlu dikunci barisnya dan ikut mencakup data baru.",
-    example: { formula: '=COUNTIFS(C:C,"Lembur",F:F,W1)', note: "banyak catatan lembur untuk bagian di W1." },
+    example: { formula: '=COUNTIFS(C:C,"Lembur",F:F,W1)', note: "banyak catatan lembur untuk bagian di `W1`." },
     steps: ["Klik huruf kolom di atas sheet untuk memilih kolom penuh saat menulis rumus.", "Pastikan judul kolom tidak ikut cocok dengan kriteria."],
     shortcuts: [],
   },

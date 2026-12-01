@@ -1,5 +1,6 @@
 import type { LevelItemKind } from "@/core/content/level-module";
 import { PASS_SCORE, isPassingScore, type Result } from "@/core/grading/result";
+import { V1_LAST_LEVEL } from "@/core/progress/level-progress";
 
 /**
  * What the Results screen says about a stored `Result`, as plain text (CAP-5):
@@ -31,6 +32,19 @@ export function resultsOutcome({ item, itemId, result }: { item: OutcomeItem; it
   if (known === null) return { variant, heading: `${itemId} — ${score}` };
   if (known.kind === "practice") return { variant, heading: `Practice ${known.number} — ${score}` };
   return { variant, heading: passed ? `Test passed — ${score}` : `Test not passed — ${score}, needs ${PASS_SCORE}` };
+}
+
+/** EXPERIENCE.md › Level Callout: the line after Level 4's Test passes (V1 ends; Level 5 stays Under Construction). */
+export const V1_END_LINE = "Level 4 complete — Level 5 is coming soon";
+
+/**
+ * The V1-end line under the Results heading (5.5): `V1_END_LINE` for a passed
+ * Test of the last V1 level (`V1_LAST_LEVEL`), else `null`. Nothing opens:
+ * the gate is unchanged, so Level 5 stays Under Construction.
+ */
+export function v1EndLine({ item, level, result }: { item: OutcomeItem; level: { number: number } | null; result: Pick<Result, "score"> }): string | null {
+  const known = knownItem(item);
+  return known?.kind === "test" && level?.number === V1_LAST_LEVEL && isPassingScore(result.score) ? V1_END_LINE : null;
 }
 
 type Deducted = Pick<Result, "hintsUsed" | "pointsEarned" | "score">;

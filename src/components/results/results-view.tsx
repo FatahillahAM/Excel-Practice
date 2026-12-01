@@ -5,12 +5,14 @@ import type { Result } from "@/core/grading/result";
 import { formatElapsed } from "@/core/services/attempts/elapsed";
 import { cn } from "@/lib/utils";
 import { FireEffect, FireTint } from "./fire-effect";
-import { deductionParts, knownItem, levelLabelLead, resultsMotion, resultsOutcome } from "./outcome";
+import { deductionParts, knownItem, levelLabelLead, resultsMotion, resultsOutcome, v1EndLine } from "./outcome";
 import { ResultsDetails } from "./results-details";
 import { ResultsFocus } from "./results-focus";
 import { ScoreBadge } from "./score-badge";
 
 export const RESULTS_HEADING_ID = "results-heading";
+/** The V1-end line under the heading, which describes it (`aria-describedby`). */
+export const V1_END_ID = "results-v1-end";
 
 /**
  * The ≥ 80 Outcome panel (mockup, P2): a `glow-soft` radial tint behind the
@@ -43,13 +45,15 @@ export interface ResultsViewProps {
  * gated by `resultsMotion` and played by CSS: the badge turn, the scroll
  * scene below, and for a Test passed the Fire Effect behind the badge. A
  * score ≥ 80 tints the panel (`PASS_PANEL`); `newRecord` adds the
- * "New record" badge beside the time.
+ * "New record" badge beside the time. A passed Test of Level 4 adds the
+ * V1-end line (`v1EndLine`) under the heading.
  */
 export function ResultsView({ itemId, item, level, result, durationSeconds, newRecord = false, mode }: ResultsViewProps) {
   const { variant, heading } = resultsOutcome({ item, itemId, result });
   const deduction = deductionParts(result);
   const known = knownItem(item);
   const motion = resultsMotion({ variant, kind: known?.kind ?? null, mode });
+  const v1End = v1EndLine({ item, level, result });
 
   return (
     <div data-slot="results" data-variant={variant} data-mode={mode} data-kind={known?.kind ?? "unknown"} className="mx-auto flex w-full max-w-[880px] flex-col gap-7">
@@ -88,9 +92,14 @@ export function ResultsView({ itemId, item, level, result, durationSeconds, newR
               itemId
             )}
           </p>
-          <PageTitle id={RESULTS_HEADING_ID} tabIndex={-1} className="[overflow-wrap:anywhere]">
+          <PageTitle id={RESULTS_HEADING_ID} tabIndex={-1} describedBy={v1End !== null ? V1_END_ID : undefined} className="[overflow-wrap:anywhere]">
             {heading}
           </PageTitle>
+          {v1End !== null ? (
+            <p id={V1_END_ID} data-slot="v1-end" className="font-bold text-primary">
+              {v1End}
+            </p>
+          ) : null}
           <div className="flex flex-wrap items-baseline justify-center gap-x-[18px] gap-y-2.5 sm:justify-start">
             <p data-slot="correct-count">
               <span className="font-mono text-[26px] font-extrabold tracking-[-0.04em] text-success tabular-nums">{result.correctCount}</span>{" "}

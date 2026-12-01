@@ -51,15 +51,15 @@ export const P3_TIPS = {
     id: "l01-sort-rumus",
     title: "Urutkan tanpa mengubah data asli",
     body:
-      "SORT dan SORTBY menampilkan salinan yang sudah urut, jadi data asli tetap di tempatnya. " +
-      "Kalau muncul #SPILL!, ada sel terisi di area hasil: kosongkan dulu. Sort manual yang terlanjur mengacak tabel bisa dibatalkan dengan Ctrl+Z.",
+      "`SORT` dan `SORTBY` menampilkan salinan yang sudah urut, jadi data asli tetap di tempatnya. " +
+      "Kalau muncul `#SPILL!`, ada sel terisi di area hasil: kosongkan dulu. Sort manual yang terlanjur mengacak tabel bisa dibatalkan dengan Ctrl+Z.",
     shortcuts: ["Ctrl+Z"],
   },
   sortby: {
     id: "l01-sortby-kunci",
-    title: "SORTBY: urutkan kolom berdasarkan kolom lain",
+    title: "`SORTBY`: urutkan kolom berdasarkan kolom lain",
     body:
-      "SORTBY berguna saat kolom yang ditampilkan berbeda dari kolom kunci urutannya, misalnya kode batch diurutkan dari jumlah unitnya. " +
+      "`SORTBY` berguna saat kolom yang ditampilkan berbeda dari kolom kunci urutannya, misalnya kode batch diurutkan dari jumlah unitnya. " +
       "Argumen urutan 1 berarti terkecil dulu, -1 berarti terbesar dulu. Klik sel hasil lalu Ctrl+[ untuk melompat ke sel yang dirujuk rumusnya.",
     shortcuts: ["Ctrl+["],
   },
@@ -107,8 +107,8 @@ function generate(seed: number, scenario: FondasiScenario): GeneratedExam {
       checks: spillChecks("SORT"),
       key: columnKey("I", descending.map((batch) => batch.units)),
       hints: [
-        "Cukup satu rumus di I2: hasilnya mengisi sel di bawahnya sendiri, jadi I3 dan seterusnya harus dibiarkan kosong.",
-        "SORT butuh range yang mau diurutkan, nomor kolom kunci di dalam range itu, dan arah urutan. Range yang hanya satu kolom berarti nomor kolomnya 1.",
+        "Cukup satu rumus di `I2`: hasilnya mengisi sel di bawahnya sendiri, jadi `I3` dan seterusnya harus dibiarkan kosong.",
+        "`SORT` butuh range yang mau diurutkan, nomor kolom kunci di dalam range itu, dan arah urutan. Range yang hanya satu kolom berarti nomor kolomnya 1.",
         "Untuk urutan dari terbesar, isi argumen arah dengan angka negatif satu. Rangenya isi kolom Unit Diproduksi tanpa judul kolom.",
       ],
       tip: tipOf(P3_TIPS.sort),
@@ -125,7 +125,7 @@ function generate(seed: number, scenario: FondasiScenario): GeneratedExam {
       key: columnKey("K", descending.map((batch) => batch.code)),
       hints: [
         "Yang ditampilkan Kode Batch, tetapi urutannya ditentukan kolom lain: Unit Diproduksi.",
-        "SORTBY menerima range yang ditampilkan, lalu range kunci urutan dan arahnya. Kedua range harus sama panjang dan mulai di baris yang sama.",
+        "`SORTBY` menerima range yang ditampilkan, lalu range kunci urutan dan arahnya. Kedua range harus sama panjang dan mulai di baris yang sama.",
         "Pakai isi kolom Kode Batch sebagai range pertama dan isi kolom Unit Diproduksi sebagai kunci, dengan arah terbesar dulu.",
       ],
       tip: tipOf(P3_TIPS.sortby),
@@ -141,9 +141,9 @@ function generate(seed: number, scenario: FondasiScenario): GeneratedExam {
       checks: spillChecks("SORT"),
       key: tableKey,
       hints: [
-        "SORT bisa mengurutkan banyak kolom sekaligus: setiap baris tetap utuh, hanya urutannya yang berubah.",
+        "`SORT` bisa mengurutkan banyak kolom sekaligus: setiap baris tetap utuh, hanya urutannya yang berubah.",
         "Nomor kolom kunci dihitung dari kolom pertama range yang diurutkan, bukan dari kolom A sheet. Hitung di urutan ke berapa Unit Diproduksi berada.",
-        "Arah urutan terkecil dulu adalah 1, sama dengan bawaan SORT. Rangenya seluruh isi data tanpa baris judul.",
+        "Arah urutan terkecil dulu adalah 1, sama dengan bawaan `SORT`. Rangenya seluruh isi data tanpa baris judul.",
       ],
       tip: tipOf(P3_TIPS.manual),
     },
@@ -167,10 +167,10 @@ function generate(seed: number, scenario: FondasiScenario): GeneratedExam {
 export const P3_MATERI: readonly MateriCard[] = [
   {
     id: "l01-p3-sort",
-    title: "SORT: urut naik atau turun",
+    title: "`SORT`: urut naik atau turun",
     concept:
-      "SORT menampilkan salinan data yang sudah urut; data aslinya tidak berubah. Argumen ketiga `1` berarti naik (kecil ke besar), `-1` turun (besar ke kecil). Kalau range-nya beberapa kolom, argumen kedua memilih kolom kuncinya.",
-    example: { formula: "=SORT(C2:C9,1,1)", note: "isi C2:C9 dari yang terkecil ke yang terbesar." },
+      "`SORT` menampilkan salinan data yang sudah urut; data aslinya tidak berubah. Argumen ketiga `1` berarti naik (kecil ke besar), `-1` turun (besar ke kecil). Kalau range-nya beberapa kolom, argumen kedua memilih kolom kuncinya.",
+    example: { formula: "=SORT(C2:C9,1,1)", note: "isi `C2:C9` dari yang terkecil ke yang terbesar." },
     steps: [
       "Klik satu sel kosong untuk hasilnya.",
       "Ketik `=SORT(` → blok range yang mau diurutkan.",
@@ -180,9 +180,9 @@ export const P3_MATERI: readonly MateriCard[] = [
   },
   {
     id: "l01-p3-sortby",
-    title: "SORTBY: urut berdasarkan kolom lain",
+    title: "`SORTBY`: urut berdasarkan kolom lain",
     concept:
-      "SORTBY menampilkan satu kolom, tapi urutannya diambil dari kolom lain. Misalnya nama operator diurutkan dari jam kerjanya.",
+      "`SORTBY` menampilkan satu kolom, tapi urutannya diambil dari kolom lain. Misalnya nama operator diurutkan dari jam kerjanya.",
     example: { formula: "=SORTBY(B2:B9,D2:D9,1)", note: "operator di kolom B, urut dari jam kerja di kolom D yang paling sedikit." },
     steps: [
       "Ketik `=SORTBY(` → blok kolom yang mau ditampilkan.",
@@ -195,8 +195,8 @@ export const P3_MATERI: readonly MateriCard[] = [
     id: "l01-p3-spill",
     title: "Spill: cukup satu sel",
     concept:
-      "Rumus SORT dan SORTBY mengisi banyak sel sekaligus dari satu sel (spill). Sel di bawahnya jangan diisi: kalau terhalang, muncul `#SPILL!`.",
-    example: { formula: "=SORT(F2:F7,1,-1)", note: "ditulis di H2 saja; H3 sampai H7 terisi sendiri." },
+      "Rumus `SORT` dan `SORTBY` mengisi banyak sel sekaligus dari satu sel (spill). Sel di bawahnya jangan diisi: kalau terhalang, muncul `#SPILL!`.",
+    example: { formula: "=SORT(F2:F7,1,-1)", note: "ditulis di `H2` saja; `H3` sampai `H7` terisi sendiri." },
     steps: [
       "Tulis rumus hanya di sel paling atas.",
       "Kalau muncul `#SPILL!`, klik selnya untuk melihat sel yang menghalangi.",

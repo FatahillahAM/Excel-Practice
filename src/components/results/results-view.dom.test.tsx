@@ -16,10 +16,11 @@ import {
   TEST_88,
   V1_NO_TIPS,
   V1_NO_TIPS_80,
+  buildResult,
 } from "@/core/grading/__fixtures__/results";
 import { resultSchema, type Result } from "@/core/grading/result";
 import { ResultsFocus } from "./results-focus";
-import { SCROLL_SETTLE_MS } from "./results-details";
+import { SCROLL_SETTLE_MS, tipCards } from "./results-details";
 import { ResultsView, type ResultsViewProps } from "./results-view";
 import { TipsCard } from "./tips-card";
 
@@ -97,8 +98,14 @@ describe("ResultsView variants", () => {
     expect(rows()).toHaveLength(2);
     expect(rows()[0].textContent).toContain("✗ Soal 2");
     expect(rows()[1].textContent).toContain("✗ Soal 3");
-    const reason = within(rows()[0]).getByText(PRACTICE_64.questions[1].reasonText!);
+    const reason = rows()[0].querySelector("p")!;
+    expect(reason.textContent).toBe(PRACTICE_64.questions[1].reasonText);
     expect(reason.getAttribute("lang")).toBe("id");
+    // 5.5: the reason's cell and function are Excel terms, `<code lang="en">`.
+    expect(Array.from(rows()[1].querySelectorAll("p code"), (code) => [code.textContent, code.getAttribute("lang")])).toEqual([
+      ["J2", "en"],
+      ["SUM", "en"],
+    ]);
     expect(within(rows()[0]).getByText("✗").getAttribute("aria-hidden")).toBe("true");
     expect(within(rows()[0]).getByRole("link", { name: /See tip/ }).getAttribute("href")).toBe("#tip-2");
     expect(within(rows()[1]).getByRole("link", { name: /See tip/ }).getAttribute("href")).toBe("#tip-3");
@@ -471,6 +478,83 @@ describe("Tips Carousel", () => {
     const link = within(rows()[0]).getByRole("link", { name: /See tip/ });
     expect(link.className).toContain("min-h-6");
     expect(link.className).toContain("min-w-6");
+  });
+});
+
+describe("one Tips Card per Tip id (5.5)", () => {
+  // Soal 2 and Soal 4 carry the same Tip: one card, naming both, at the place of its first question.
+  const shared = buildResult({ wrong: [2, 4] });
+  const duplicated: Result = { ...shared, questions: shared.questions.map((q) => (q.number === 4 ? { ...q, tip: shared.questions[1].tip } : q)) };
+
+  it("shows the shared Tip once, in first-appearance order, with each question's status", () => {
+    view(duplicated);
+    expect(cards().map((card) => card.id)).toEqual(["tip-1", "tip-2", "tip-3"]);
+    expect(position().textContent).toBe("Tip 1 of 3");
+    const both = cards()[1];
+    expect(Array.from(both.querySelectorAll('[data-slot="tip-question"]'), (entry) => entry.textContent)).toEqual(["✗ Soal 2 · Wrong", "✗ Soal 4 · Wrong"]);
+    expect(cards()[0].querySelectorAll('[data-slot="tip-question"]')).toHaveLength(1);
+    const list = within(both).getByRole("list", { name: "Soal" });
+    expect(list.tagName).toBe("UL");
+    expect(within(list).getAllByRole("listitem")).toHaveLength(2);
+  });
+
+  it("points See tip of both questions at the one card", () => {
+    view(duplicated);
+    expect(within(rows()[0]).getByRole("link", { name: /See tip/ }).getAttribute("href")).toBe("#tip-2");
+    expect(within(rows()[1]).getByRole("link", { name: /See tip/ }).getAttribute("href")).toBe("#tip-2");
+    fireEvent.click(within(rows()[1]).getByRole("link", { name: /See tip/ }), { button: 0 });
+    expect(position().textContent).toBe("Tip 2 of 3");
+  });
+
+  it("tipCards groups by id and keeps one card per question otherwise", () => {
+    expect(tipCards(duplicated.questions).map((card) => [card.tip.id, card.questions.map((q) => q.number)])).toEqual([
+      ["l01-isi-rumus-sekaligus", [1]],
+      ["l01-kunci-sel-f4", [2, 4]],
+      ["l01-format-persen", [3]],
+    ]);
+    expect(tipCards(PRACTICE_85.questions)).toHaveLength(4);
+    expect(tipCards(V1_NO_TIPS.questions)).toEqual([]);
+  });
+});
+
+describe("Excel terms in Tips (5.5)", () => {
+  it("renders backtick terms as <code lang=\"en\"> and never raw HTML", () => {
+    render(<TipsCard tip={{ id: "x", title: "`XLOOKUP`: cari", body: "Tutup `VLOOKUP` dengan `FALSE`. <b>x</b>", shortcuts: [] }} levelNumber={4} />);
+    const codes = Array.from(document.querySelectorAll("code"), (code) => [code.textContent, code.getAttribute("lang")]);
+    expect(codes).toEqual([
+      ["XLOOKUP", "en"],
+      ["VLOOKUP", "en"],
+      ["FALSE", "en"],
+    ]);
+    expect(document.querySelector("b")).toBeNull();
+    expect(screen.getByRole("heading", { level: 3 }).textContent).toBe("XLOOKUP: cari");
+  });
+});
+
+describe("the end of V1 on Results (5.5)", () => {
+  const L4 = { number: 4, name: "Cari data" };
+  const T = { kind: "test", number: 6 } as const;
+
+  it("a passed Test of Level 4 says Level 4 complete — Level 5 is coming soon", () => {
+    view(TEST_88, { itemId: "L04-T", item: T, level: L4 });
+    expect(slot("v1-end")!.textContent).toBe("Level 4 complete — Level 5 is coming soon");
+    expect(heading().getAttribute("aria-describedby")).toBe(slot("v1-end")!.id);
+    expect(slot("v1-end")!.id).toBe("results-v1-end");
+    expect(heading().textContent).toBe("Test passed — 88/100");
+  });
+
+  it("not below 80, not for a practice of Level 4, not for another level's Test", () => {
+    view(TEST_72, { itemId: "L04-T", item: T, level: L4 });
+    expect(slot("v1-end")).toBeNull();
+    expect(heading().hasAttribute("aria-describedby")).toBe(false);
+  });
+
+  it.each([
+    ["a Level 4 practice", { itemId: "L04-P1", item: { kind: "practice", number: 1 } as const, level: L4 }],
+    ["the Level 3 Test", { itemId: "L03-T", item: T, level: { number: 3, name: "Hitung bersyarat" } }],
+  ])("no line for %s", (_name, props) => {
+    view(TEST_88, props);
+    expect(slot("v1-end")).toBeNull();
   });
 });
 

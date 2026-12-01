@@ -6,6 +6,7 @@ import {
   generatedExamSchema,
   INSTRUCTIONS_CELLS,
   ITEM_ID_RE,
+  LOAD_CHECK_SEED,
   itemLabel,
   levelModuleSchema,
   SNAPSHOT_VERSION,
@@ -15,6 +16,7 @@ import {
   type LevelItem,
   type LevelModule,
 } from "@/core/content/level-module";
+import { unwrappedExcelTerms } from "@/core/content/rich-text";
 import { canStart, levelProgress, type GradedAttempt } from "@/core/progress";
 import { assertTipsAgreeAcrossLevels, findItem, levels } from "./index";
 import { fondasi } from "./01-fondasi";
@@ -38,18 +40,38 @@ describe("level registry", () => {
     expect(canStart(levelProgress(done, levels), levels, "L01-T")).toEqual({ ok: true, practiceAgain: false });
   });
 
-  it("lists Level 1 Fondasi (V1, 3 hints, content version 5) with Practices 1–5 and the Test, then Level 2 Logika (5.3) and Level 3 Hitung bersyarat (5.4)", () => {
-    expect(levels.map((level) => level.id)).toEqual(["01-fondasi", "02-logika", "03-hitung-bersyarat"]);
+  it("lists Level 1 Fondasi (V1, 3 hints, content version 6) with Practices 1–5 and the Test, then Level 2 Logika (5.3), Level 3 Hitung bersyarat (5.4) and Level 4 Cari data (5.5)", () => {
+    expect(levels.map((level) => level.id)).toEqual(["01-fondasi", "02-logika", "03-hitung-bersyarat", "04-cari-data"]);
     const [level] = levels;
-    expect(level).toMatchObject({ number: 1, name: "Fondasi", phase: "v1", hintQuota: 3, contentVersion: 5 });
+    expect(level).toMatchObject({ number: 1, name: "Fondasi", phase: "v1", hintQuota: 3, contentVersion: 6 });
     expect(level.items.map((item) => item.id)).toEqual(["L01-P1", "L01-P2", "L01-P3", "L01-P4", "L01-P5", "L01-T"]);
     expect(level.functions).toEqual(["$ references", "Excel Table (Ctrl+T)", "Sort & Filter"]);
     for (const candidate of levels) expect(levelModuleSchema.safeParse(candidate).success).toBe(true);
-    expect(levels[1]).toMatchObject({ number: 2, name: "Logika", phase: "v1", hintQuota: 2, contentVersion: 1 });
+    expect(levels[1]).toMatchObject({ number: 2, name: "Logika", phase: "v1", hintQuota: 2, contentVersion: 2 });
     expect(levels[1].items.map((item) => item.id)).toEqual(["L02-P1", "L02-P2", "L02-P3", "L02-P4", "L02-P5", "L02-T"]);
-    expect(levels[2]).toMatchObject({ number: 3, name: "Hitung bersyarat", phase: "v1", hintQuota: 1, contentVersion: 2 });
+    expect(levels[2]).toMatchObject({ number: 3, name: "Hitung bersyarat", phase: "v1", hintQuota: 1, contentVersion: 3 });
     expect(levels[2].items.map((item) => item.id)).toEqual(["L03-P1", "L03-P2", "L03-P3", "L03-P4", "L03-P5", "L03-T"]);
     expect(levels[2].functions).toEqual(["COUNTIFS", "SUMIFS", "AVERAGEIFS", "MAXIFS", "MINIFS"]);
+    expect(levels[3]).toMatchObject({ number: 4, name: "Cari data", phase: "v1", hintQuota: 0, contentVersion: 1 });
+    expect(levels[3].items.map((item) => item.id)).toEqual(["L04-P1", "L04-P2", "L04-P3", "L04-P4", "L04-P5", "L04-T"]);
+    expect(levels[3].functions).toEqual(["VLOOKUP", "XLOOKUP", "INDEX", "MATCH"]);
+  });
+
+  it("writes every Excel term of every hint, Tip and Materi card between backticks (5.5 content lint)", () => {
+    for (const level of levels) {
+      for (const item of level.items) {
+        for (const card of item.materi ?? []) {
+          for (const text of [card.title, card.concept, card.example.note, ...card.steps]) expect(unwrappedExcelTerms(text), `${item.id} ${card.id}: ${text}`).toEqual([]);
+        }
+        for (const scenario of level.scenarios) {
+          for (const question of item.generate(LOAD_CHECK_SEED, scenario).questions) {
+            for (const text of [...question.hints, question.tip.title, question.tip.body]) {
+              expect(unwrappedExcelTerms(text), `${item.id} ${scenario.id} Q${question.number}: ${text}`).toEqual([]);
+            }
+          }
+        }
+      }
+    }
   });
 
   it("has at least 10 scenarios with unique ids, each passing the level's scenario schema", () => {
@@ -67,7 +89,8 @@ describe("level registry", () => {
     expect(findItem("L01-P6")).toBeNull();
     expect(findItem("L02-P1")?.level.id).toBe("02-logika");
     expect(findItem("L03-P1")?.level.id).toBe("03-hitung-bersyarat");
-    expect(findItem("L04-P1")).toBeNull();
+    expect(findItem("L04-T")?.level.id).toBe("04-cari-data");
+    expect(findItem("L05-P1")).toBeNull();
     expect(findItem("")).toBeNull();
   });
 });

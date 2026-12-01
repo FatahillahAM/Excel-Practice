@@ -25,7 +25,7 @@ vi.mock("./retry-actions", () => ({ retryGrading: mocks.retryGrading }));
 import type { HintState } from "@/core/services/attempts";
 import { hintMessages } from "@/messages/id";
 import { ExamStatus, POLL_MS } from "./exam-status";
-import { HintPanel, hintNotices } from "./hint-panel";
+import { HintPanel, RevealedHintList, hintNotices } from "./hint-panel";
 
 const ID = "0b9e0d6c-3f1a-4c2e-9d55-8a7b6c5d4e3f";
 const text = (question: number, index: number) => `Petunjuk ${index + 1} untuk soal ${question}.`;
@@ -516,5 +516,15 @@ describe("ExamStatus hint state", () => {
     await vi.waitFor(() => expect(mocks.router.refresh).toHaveBeenCalledTimes(1));
     rerender(exam(withReveals(1)));
     expect(screen.getAllByRole("listitem")).toHaveLength(1);
+  });
+});
+
+describe("revealed hint markup (5.5)", () => {
+  it("renders a backtick Excel term as code[lang=en], without the backticks", () => {
+    render(<RevealedHintList revealed={[{ question: 2, index: 0, text: "Pakai `SUMIFS` untuk dua syarat." }]} />);
+    const code = document.querySelector('[data-hint] code[lang="en"]');
+    expect(code?.textContent).toBe("SUMIFS");
+    expect(document.querySelector("[data-hint] p")?.textContent).toBe("Pakai SUMIFS untuk dua syarat.");
+    expect(document.querySelector("[data-hint]")?.textContent).not.toContain("`");
   });
 });

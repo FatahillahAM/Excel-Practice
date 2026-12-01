@@ -43,10 +43,10 @@ export const P1_HEADERS = { count: "Jumlah Batch", shift: "Batch Shift Dipantau"
 export const P1_TIPS = {
   countifs: {
     id: "l03-countifs-hitung-baris",
-    title: "COUNTIFS menghitung baris yang cocok",
+    title: "`COUNTIFS` menghitung baris yang cocok",
     body:
-      "COUNTIFS bekerja berpasangan: rentang kriteria, lalu kriterianya. Tambah satu pasangan lagi untuk syarat kedua; sebuah baris dihitung hanya bila semua pasangan cocok. " +
-      "Ketik =COUNTIFS( lalu tekan Ctrl+A untuk membuka kotak Function Arguments.",
+      "`COUNTIFS` bekerja berpasangan: rentang kriteria, lalu kriterianya. Tambah satu pasangan lagi untuk syarat kedua; sebuah baris dihitung hanya bila semua pasangan cocok. " +
+      "Ketik `=COUNTIFS(` lalu tekan Ctrl+A untuk membuka kotak Function Arguments.",
     shortcuts: ["Ctrl+A"],
   },
   lock: {
@@ -99,7 +99,7 @@ function build(random: Random, scenario: HitungScenario): GeneratedExam {
       checks: [...BASE_CHECKS, usesAnyOf("COUNTIF", "COUNTIFS"), usesCriterion("I2")],
       key: tableKey("J", lines, count((line) => (b) => b.line === line)),
       hints: [
-        "Yang dicari adalah banyaknya baris data, bukan jumlah unitnya. Itu tugas COUNTIFS.",
+        "Yang dicari adalah banyaknya baris data, bukan jumlah unitnya. Itu tugas `COUNTIFS`.",
         "Pasangan pertama: kolom Lini di data sebagai rentang kriteria, lalu nama lini di tabel rekap sebagai kriterianya.",
         "Rentang data dikunci dengan F4 supaya tidak bergeser saat disalin; sel nama lini dibiarkan bebas.",
       ],
@@ -115,7 +115,7 @@ function build(random: Random, scenario: HitungScenario): GeneratedExam {
       checks: [...BASE_CHECKS, usesFunctions("COUNTIFS"), usesReference("$O$2"), usesCriterion("I2")],
       key: tableKey("K", lines, count((line) => (b) => b.line === line && b.shift === shift)),
       hints: [
-        "Dua syarat sekaligus: lininya cocok dan shift-nya shift yang dipantau. Tiap syarat satu pasangan di COUNTIFS.",
+        "Dua syarat sekaligus: lininya cocok dan shift-nya shift yang dipantau. Tiap syarat satu pasangan di `COUNTIFS`.",
         "Pasangan kedua memakai kolom Shift di data dan sel shift yang dipantau. Jangan ketik nama shift-nya.",
         "Sel shift yang dipantau tidak boleh bergeser saat rumus disalin: kunci dengan F4, sama seperti rentang data.",
       ],
@@ -164,7 +164,7 @@ export const P1_MATERI: readonly MateriCard[] = [
     id: "l03-p1-dua-syarat",
     title: "Dua syarat, dua pasangan",
     concept: "Tambah pasangan rentang–kriteria untuk tiap syarat baru. Baris dihitung hanya bila semua syarat cocok. Kriteria boleh diambil dari sel.",
-    example: { formula: "=COUNTIFS(A5:A60,R1,D5:D60,R2)", note: "baris dengan gudang sama dengan R1 dan pemasok sama dengan R2." },
+    example: { formula: "=COUNTIFS(A5:A60,R1,D5:D60,R2)", note: "baris dengan gudang sama dengan `R1` dan pemasok sama dengan `R2`." },
     steps: ["Setelah pasangan pertama, ketik `,` lalu pasangan kedua.", "Klik sel kriteria di rumus → [[F4]] bila rumus akan disalin."],
     shortcuts: ["F4"],
   },
@@ -172,7 +172,7 @@ export const P1_MATERI: readonly MateriCard[] = [
     id: "l03-p1-operator",
     title: "Kriteria lebih dari / kurang dari",
     concept: "Untuk perbandingan, tulis operatornya sebagai teks dalam kutip lalu sambung ke sel batas dengan `&`.",
-    example: { formula: '=COUNTIFS(D5:D60,"<"&T1)', note: "baris dengan stok kurang dari angka di T1." },
+    example: { formula: '=COUNTIFS(D5:D60,"<"&T1)', note: "baris dengan stok kurang dari angka di `T1`." },
     steps: ["Ketik operator di dalam kutip, misalnya `\"<\"`.", "Ketik `&` lalu klik sel batasnya → [[Enter]]."],
     shortcuts: ["Enter"],
   },

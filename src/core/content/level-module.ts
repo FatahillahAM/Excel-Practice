@@ -46,7 +46,10 @@ export interface ExamQuestion {
   checks: z.infer<typeof checkSchema>[];
   /** The expected value of every cell of `range`, and of no other cell. */
   key: Readonly<Record<string, ExamCellValue>>;
-  /** 1–`MAX_HINTS_PER_QUESTION` hints in Indonesian, from nudge to method; never a key value or the full formula. */
+  /**
+   * 1–`MAX_HINTS_PER_QUESTION` hints in Indonesian, from nudge to method; never a key value or the full formula.
+   * Excel terms (functions, cells, ranges, error values) between backticks, as in Tip titles and bodies (5.5, `rich-text.ts`).
+   */
   hints: string[];
   /** The question's Tip (CAP-8); one id means one Tip content across the level. */
   tip: Tip;
