@@ -138,7 +138,7 @@ describe("Results page", () => {
     expect(html).toMatch(/<h1[^>]*>Practice 1 — 64\/100<\/h1>/);
     expect(html).toContain('data-variant="calm"');
     expect(html.match(/data-slot="wrong-answer-row"/g)).toHaveLength(2);
-    expect(html).toContain(PRACTICE_64.questions[1].reasonText);
+    expect(html).toContain('Sel <code lang="en" class="rounded-[4px] bg-muted px-1 py-px font-mono text-[0.9em] [overflow-wrap:anywhere]">I3</code> berisi nilai yang diketik, bukan rumus.');
     expect(html).toMatch(/<a [^>]*href="#tip-2"[^>]*>See tip<\/a>/);
     expect(html).toContain('id="tip-2"');
     expect(html).not.toContain("Semua benar!");

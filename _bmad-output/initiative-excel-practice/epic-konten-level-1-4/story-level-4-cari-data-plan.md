@@ -80,6 +80,13 @@ Depends on 5.4 (and transitively 5.1–5.3; backfill touches all modules). Code 
 
 ## Plan Change Log
 
+- 2026-12-01 (implementation): Reasons keep their stored text unchanged (no backticks in `REASON_TEMPLATES`); Results renders the cell, function and error terms of any reason as `<code lang="en">` with `reasonSegments`. Why: wrapping the templates would change every stored and golden `reasonText` (L01–L03 golden reasons must stay as they are) and old Results would differ from new ones.
+- 2026-12-01: Markup is backticks in hints, Tip titles and bodies (Materi already had it); prompts are not marked, because they are written into the Instructions sheet. contentVersion bumped for L01 (6), L02 (2), L03 (3) since their hint and Tip text changed.
+- 2026-12-01: Test L04 has 6 questions (the instruction-line cap, `MAX_QUESTIONS`), not 6–8. Hint quota 0, so each L04 question carries one hint (the snapshot contract needs ≥1) instead of three.
+- 2026-12-01: V1-end copy reuses the approved Level Callout line "Level 4 complete — Level 5 is coming soon" (em dash, already in the level panel and Level Path) on Results, instead of the matrix's "Level 4 complete! Level 5 is coming soon".
+- 2026-12-01: VLOOKUP is accepted only where the question allows any lookup (P5 Q1–Q2, T Q3) or teaches it (P1, T Q1); look-ups by name (look left) accept XLOOKUP or INDEX only. The approximate-match outcome is checked on code look-ups only: codes share a prefix and three digits, so the simulated binary search order equals Excel's; names (spaces, commas) could collate differently.
+- 2026-12-01: P3 "multi-column" is one XLOOKUP copied right over K:L with a mixed reference (`$H2`, `C$2:C$9`), not a spilled multi-column return.
+
 ## Review Triage Log
 
 ## Design Notes

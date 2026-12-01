@@ -50,10 +50,10 @@ const countChecks: Check[] = [...BASE_CHECKS, { name: "uses_functions", function
 export const P4_TIPS = {
   filter: {
     id: "l01-filter-rumus",
-    title: "FILTER: daftar yang ikut berubah",
+    title: "`FILTER`: daftar yang ikut berubah",
     body:
-      "FILTER menampilkan baris yang memenuhi syarat dan langsung berubah kalau isi sel syaratnya diganti. " +
-      "Coba ganti Lini Dipilih: daftar dan jumlahnya ikut menyesuaikan. Kalau tidak ada yang cocok, FILTER menampilkan #CALC!.",
+      "`FILTER` menampilkan baris yang memenuhi syarat dan langsung berubah kalau isi sel syaratnya diganti. " +
+      "Coba ganti Lini Dipilih: daftar dan jumlahnya ikut menyesuaikan. Kalau tidak ada yang cocok, `FILTER` menampilkan `#CALC!`.",
     shortcuts: [],
   },
   autofilter: {
@@ -68,7 +68,7 @@ export const P4_TIPS = {
     id: "l01-status-bar-count",
     title: "Cek jumlah lewat status bar",
     body:
-      "Blok sel hasil lalu lihat Count di status bar bawah: angkanya bisa dipakai untuk mengecek hasil COUNTIF. " +
+      "Blok sel hasil lalu lihat Count di status bar bawah: angkanya bisa dipakai untuk mengecek hasil `COUNTIF`. " +
       "Klik kanan status bar untuk menambah Sum, Average, atau Max.",
     shortcuts: [],
   },
@@ -76,7 +76,7 @@ export const P4_TIPS = {
     id: "l01-syarat-dari-sel",
     title: "Syarat perbandingan dari sebuah sel",
     body:
-      "Di COUNTIF, syarat seperti lebih dari ditulis sebagai teks operator yang digabung dengan sel memakai &. " +
+      "Di `COUNTIF`, syarat seperti lebih dari ditulis sebagai teks operator yang digabung dengan sel memakai &. " +
       "Dengan begitu batasnya cukup diganti di selnya, tanpa mengubah rumus. Ctrl+` menampilkan semua rumus di sheet untuk mengeceknya.",
     shortcuts: ["Ctrl+`"],
   },
@@ -122,9 +122,9 @@ function generate(seed: number, scenario: FondasiScenario): GeneratedExam {
       checks: filterChecks,
       key: listKey("I", ofLine),
       hints: [
-        "Cukup satu rumus di I2. Sel di bawahnya harus kosong supaya hasilnya bisa tumpah.",
-        "FILTER butuh dua hal: range yang ditampilkan, dan syarat berupa perbandingan satu kolom dengan sesuatu. Kedua range harus sama panjang.",
-        "Syaratnya kolom Lini dibandingkan dengan sel N2 memakai tanda sama dengan. Rujuk sel N2, jangan ketik nama lininya.",
+        "Cukup satu rumus di `I2`. Sel di bawahnya harus kosong supaya hasilnya bisa tumpah.",
+        "`FILTER` butuh dua hal: range yang ditampilkan, dan syarat berupa perbandingan satu kolom dengan sesuatu. Kedua range harus sama panjang.",
+        "Syaratnya kolom Lini dibandingkan dengan sel `N2` memakai tanda sama dengan. Rujuk sel `N2`, jangan ketik nama lininya.",
       ],
       tip: tipOf(P4_TIPS.filter),
     },
@@ -141,7 +141,7 @@ function generate(seed: number, scenario: FondasiScenario): GeneratedExam {
       hints: [
         "Bentuknya sama dengan soal 1, hanya syaratnya yang berbeda: kolom Unit Diproduksi dibandingkan dengan batas.",
         "Lebih dari berarti batch yang unitnya sama persis dengan batas tidak ikut tampil.",
-        "Pakai tanda lebih besar antara isi kolom Unit Diproduksi dan sel N3. Urutan hasil FILTER mengikuti urutan baris data.",
+        "Pakai tanda lebih besar antara isi kolom Unit Diproduksi dan sel `N3`. Urutan hasil `FILTER` mengikuti urutan baris data.",
       ],
       tip: tipOf(P4_TIPS.autofilter),
     },
@@ -154,8 +154,8 @@ function generate(seed: number, scenario: FondasiScenario): GeneratedExam {
       checks: countChecks,
       key: { N5: ofLine.length },
       hints: [
-        "COUNTIF menghitung sel dalam satu range yang memenuhi satu syarat.",
-        "Range-nya kolom Lini; syaratnya cukup sel N2, karena COUNTIF membandingkan dengan sama dengan bila tanpa operator.",
+        "`COUNTIF` menghitung sel dalam satu range yang memenuhi satu syarat.",
+        "Range-nya kolom Lini; syaratnya cukup sel `N2`, karena `COUNTIF` membandingkan dengan sama dengan bila tanpa operator.",
         "Hasilnya harus sama dengan jumlah baris yang tampil di soal 1. Kalau berbeda, cek lagi range-nya.",
       ],
       tip: tipOf(P4_TIPS.statusBar),
@@ -169,8 +169,8 @@ function generate(seed: number, scenario: FondasiScenario): GeneratedExam {
       checks: countChecks,
       key: { N6: above.length },
       hints: [
-        "Range-nya kolom Unit Diproduksi; syaratnya lebih dari batas di N3.",
-        "Syarat dengan operator ditulis sebagai teks dalam tanda kutip. Supaya batasnya tetap diambil dari N3, gabungkan teks operator dengan sel N3 memakai &.",
+        "Range-nya kolom Unit Diproduksi; syaratnya lebih dari batas di `N3`.",
+        "Syarat dengan operator ditulis sebagai teks dalam tanda kutip. Supaya batasnya tetap diambil dari `N3`, gabungkan teks operator dengan sel `N3` memakai &.",
         "Hasilnya harus sama dengan jumlah baris yang tampil di soal 2.",
       ],
       tip: tipOf(P4_TIPS.criteria),
@@ -196,23 +196,23 @@ function generate(seed: number, scenario: FondasiScenario): GeneratedExam {
 export const P4_MATERI: readonly MateriCard[] = [
   {
     id: "l01-p4-filter",
-    title: "FILTER dengan satu syarat",
+    title: "`FILTER` dengan satu syarat",
     concept:
-      "FILTER menampilkan baris yang memenuhi syarat saja. Syaratnya perbandingan satu kolom: `=` untuk sama dengan, `>` untuk lebih dari.",
+      "`FILTER` menampilkan baris yang memenuhi syarat saja. Syaratnya perbandingan satu kolom: `=` untuk sama dengan, `>` untuk lebih dari.",
     example: { formula: "=FILTER(A2:A9,D2:D9>50)", note: "kode di kolom A yang nilai kolom D-nya lebih dari 50." },
     steps: [
       "Ketik `=FILTER(` → blok kolom yang mau ditampilkan.",
-      "Ketik `,` → tulis syaratnya, misalnya blok D2:D9 lalu ketik `>50`.",
+      "Ketik `,` → tulis syaratnya, misalnya blok `D2:D9` lalu ketik `>50`.",
       "Ketik `)` → [[Enter]]: hasilnya spill ke bawah.",
     ],
     shortcuts: [],
   },
   {
     id: "l01-p4-countif",
-    title: "COUNTIF untuk teks dan `\">\"&sel`",
+    title: "`COUNTIF` untuk teks dan `\">\"&sel`",
     concept:
-      "COUNTIF menghitung sel yang cocok dengan satu syarat. Syarat teks cukup ditulis dalam tanda kutip, misalnya `=COUNTIF(C2:C9,\"Malam\")`. Syarat perbandingan digabung dengan sel pakai `&`.",
-    example: { formula: "=COUNTIF(F2:F9,\">\"&H1)", note: "berapa nilai di F2:F9 yang lebih dari isi H1." },
+      "`COUNTIF` menghitung sel yang cocok dengan satu syarat. Syarat teks cukup ditulis dalam tanda kutip, misalnya `=COUNTIF(C2:C9,\"Malam\")`. Syarat perbandingan digabung dengan sel pakai `&`.",
+    example: { formula: "=COUNTIF(F2:F9,\">\"&H1)", note: "berapa nilai di `F2:F9` yang lebih dari isi `H1`." },
     steps: [
       "Ketik `=COUNTIF(` → blok range yang mau dihitung → `,`.",
       "Ketik `\">\"&` → klik sel batasnya → `)` → [[Enter]].",
@@ -223,12 +223,12 @@ export const P4_MATERI: readonly MateriCard[] = [
     id: "l01-p4-syarat-dari-sel",
     title: "Syarat diambil dari sel, bukan diketik",
     concept:
-      "Taruh syarat di sel sendiri lalu rujuk selnya, jangan ketik nilainya di rumus. Kalau isi sel syarat diganti, hasil FILTER dan COUNTIF ikut berubah.",
-    example: { formula: "=FILTER(A2:A9,C2:C9=H1)", note: "baris yang shift-nya sama dengan isi H1." },
+      "Taruh syarat di sel sendiri lalu rujuk selnya, jangan ketik nilainya di rumus. Kalau isi sel syarat diganti, hasil `FILTER` dan `COUNTIF` ikut berubah.",
+    example: { formula: "=FILTER(A2:A9,C2:C9=H1)", note: "baris yang shift-nya sama dengan isi `H1`." },
     steps: [
-      "Tulis syarat di sel kosong, misalnya `Malam` di H1.",
-      "Di rumus, klik H1 alih-alih mengetik `\"Malam\"`.",
-      "Uji: ganti isi H1, lalu lihat hasilnya ikut berubah.",
+      "Tulis syarat di sel kosong, misalnya `Malam` di `H1`.",
+      "Di rumus, klik `H1` alih-alih mengetik `\"Malam\"`.",
+      "Uji: ganti isi `H1`, lalu lihat hasilnya ikut berubah.",
     ],
     shortcuts: [],
   },

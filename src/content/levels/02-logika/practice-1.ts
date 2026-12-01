@@ -27,9 +27,9 @@ export const TEXT = { reached: "Capai", short: "Kurang", ng: "NG", ok: "OK", che
 export const P1_TIPS = {
   args: {
     id: "l02-argumen-if-ctrl-a",
-    title: "Isi argumen IF lewat kotak dialog",
+    title: "Isi argumen `IF` lewat kotak dialog",
     body:
-      "Ketik =IF( lalu tekan Ctrl+A: kotak Function Arguments terbuka dengan isian Logical_test, Value_if_true dan Value_if_false, lengkap dengan hasil sementaranya. " +
+      "Ketik `=IF(` lalu tekan Ctrl+A: kotak Function Arguments terbuka dengan isian Logical_test, Value_if_true dan Value_if_false, lengkap dengan hasil sementaranya. " +
       "Lupa nama fungsinya? Shift+F3 membuka Insert Function.",
     shortcuts: ["Ctrl+A", "Shift+F3"],
   },
@@ -37,13 +37,13 @@ export const P1_TIPS = {
     id: "l02-teks-dalam-kutip",
     title: "Teks di dalam rumus selalu pakai tanda kutip",
     body:
-      "Hasil berupa teks ditulis di antara tanda kutip ganda, sedangkan angka dan referensi sel tidak. Tanpa kutip, Excel mengira teks itu nama dan hasilnya #NAME?. " +
+      "Hasil berupa teks ditulis di antara tanda kutip ganda, sedangkan angka dan referensi sel tidak. Tanpa kutip, Excel mengira teks itu nama dan hasilnya `#NAME?`. " +
       "Tekan F2 untuk mengedit rumus langsung di sel dan cek pasangan kutipnya.",
     shortcuts: ["F2"],
   },
   calc: {
     id: "l02-hitung-di-dalam-if",
-    title: "IF bisa mengembalikan hasil hitungan",
+    title: "`IF` bisa mengembalikan hasil hitungan",
     body:
       "Value_if_true dan Value_if_false tidak harus teks: isinya boleh angka atau rumus kecil seperti selisih dua sel. " +
       "Setelah rumus di baris pertama benar, blok sampai baris terakhir lalu Ctrl+D.",
@@ -92,7 +92,7 @@ function build(random: Random, scenario: LogikaScenario): GeneratedExam {
       checks: [...BASE_CHECKS, usesIfOrIfs, usesReference("$O$2")],
       key: columnKey("H", batches, (b) => (b.units >= target ? TEXT.reached : TEXT.short)),
       hints: [
-        "IF punya tiga bagian: syarat yang dicek, hasil bila syarat benar, dan hasil bila syarat salah. Di sini syaratnya membandingkan Unit Diproduksi dengan target.",
+        "`IF` punya tiga bagian: syarat yang dicek, hasil bila syarat benar, dan hasil bila syarat salah. Di sini syaratnya membandingkan Unit Diproduksi dengan target.",
         "Minimal sama dengan ditulis >=. Kedua hasilnya teks, jadi masing-masing ditulis di antara tanda kutip.",
         "Target hanya ada di satu sel, jadi kunci referensinya dengan F4 supaya tidak bergeser saat rumus disalin. Unit Diproduksi dibiarkan tanpa $ supaya ikut turun per baris.",
       ],
@@ -126,7 +126,7 @@ function build(random: Random, scenario: LogikaScenario): GeneratedExam {
       checks: [...BASE_CHECKS, usesIfOrIfs, usesReference("$O$2")],
       key: columnKey("J", batches, (b) => (b.units > target ? b.units - target : 0)),
       hints: [
-        "Hasil IF tidak harus teks. Bila syarat benar, hasilnya pengurangan: Unit Diproduksi dikurangi target.",
+        "Hasil `IF` tidak harus teks. Bila syarat benar, hasilnya pengurangan: Unit Diproduksi dikurangi target.",
         "Bila syarat salah, hasilnya angka nol, ditulis tanpa tanda kutip supaya tetap angka.",
         "Target dipakai dua kali di rumus ini, di syarat dan di pengurangan; kunci keduanya dengan F4.",
       ],
@@ -160,7 +160,7 @@ export const P1_MATERI: readonly MateriCard[] = [
     id: "l02-p1-if-tiga-bagian",
     title: "`IF`: syarat, hasil benar, hasil salah",
     concept: "`IF` mengecek satu syarat lalu memilih salah satu dari dua hasil. Syaratnya perbandingan seperti `>`, `<`, `>=`, `<=`, `=` atau `<>`.",
-    example: { formula: '=IF(C3<180,"Dingin","Siap")', note: 'suhu oven di C3 di bawah 180 → "Dingin", selain itu "Siap".' },
+    example: { formula: '=IF(C3<180,"Dingin","Siap")', note: 'suhu oven di `C3` di bawah 180 → "Dingin", selain itu "Siap".' },
     steps: ["Klik sel hasil → ketik `=IF(`.", "Tulis syarat → `,` → hasil benar → `,` → hasil salah → `)` → [[Enter]].", "Teks hasil selalu di antara tanda kutip."],
     shortcuts: ["Enter"],
   },
@@ -168,7 +168,7 @@ export const P1_MATERI: readonly MateriCard[] = [
     id: "l02-p1-if-batas-terkunci",
     title: "Batas di satu sel, dikunci `$`",
     concept: "Simpan batas di satu sel lalu rujuk sel itu, jangan ketik angkanya di rumus. Sel batas dikunci supaya tidak bergeser saat rumus di-copy ke bawah.",
-    example: { formula: '=IF(D5>$B$1,"Tinggi","Normal")', note: "tekanan di D5 dibandingkan batas di B1 yang dikunci." },
+    example: { formula: '=IF(D5>$B$1,"Tinggi","Normal")', note: "tekanan di `D5` dibandingkan batas di `B1` yang dikunci." },
     steps: ["Saat mengetik rumus, taruh kursor di sel batas → [[F4]] (laptop: [[Fn+F4]]).", "Isi baris pertama → blok sampai bawah → [[Ctrl+D]]."],
     shortcuts: ["F4", "Ctrl+D"],
   },

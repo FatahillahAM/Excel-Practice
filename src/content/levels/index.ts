@@ -3,6 +3,7 @@ import { CURRICULUM } from "@/core/progress/level-progress";
 import { fondasi } from "./01-fondasi";
 import { logika } from "./02-logika";
 import { hitungBersyarat } from "./03-hitung-bersyarat";
+import { cariData } from "./04-cari-data";
 
 /**
  * Throws when one Tip id has different content in two levels (the Tips
@@ -31,7 +32,7 @@ export function assertTipsAgreeAcrossLevels(modules: readonly LevelModule[]): vo
  * The level registry (AD-2): the only list of levels. The Level Map, gates
  * and Start read it; engine code never branches on a level id.
  */
-export const levels: readonly LevelModule[] = [fondasi, logika, hitungBersyarat];
+export const levels: readonly LevelModule[] = [fondasi, logika, hitungBersyarat, cariData];
 assertTipsAgreeAcrossLevels(levels);
 
 export interface FoundItem {

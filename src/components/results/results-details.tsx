@@ -3,6 +3,7 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type Ref } from "react";
 import type { QuestionResult } from "@/core/grading/result";
+import { ReasonText } from "@/components/ui/rich-text";
 import { resultsMessages } from "@/messages/id";
 import { TipsCard } from "./tips-card";
 import { usePlayOnce } from "./use-play-once";
@@ -20,6 +21,33 @@ const NAV_BUTTON =
 type TippedQuestion = QuestionResult & { tip: NonNullable<QuestionResult["tip"]> };
 const hasTip = (question: QuestionResult): question is TippedQuestion => question.tip != null;
 
+/** One Tips Card: a Tip and every question that carries it (5.5: one card per Tip id). */
+export interface TipCardEntry {
+  tip: TippedQuestion["tip"];
+  questions: { number: number; correct: boolean }[];
+}
+
+/**
+ * The Tips Cards of a Result: one per Tip id, in the order each id first
+ * appears, listing every question that carries it (two questions with the
+ * same Tip show one card, "Soal 2" and "Soal 4" on it).
+ */
+export function tipCards(questions: readonly QuestionResult[]): TipCardEntry[] {
+  const cards = new Map<string, TipCardEntry>();
+  for (const question of questions.filter(hasTip)) {
+    const card = cards.get(question.tip.id);
+    if (card) card.questions.push({ number: question.number, correct: question.correct });
+    else cards.set(question.tip.id, { tip: question.tip, questions: [{ number: question.number, correct: question.correct }] });
+  }
+  return [...cards.values()];
+}
+
+/** The anchor of the card that carries `questionNumber`'s Tip: the card's first question. */
+function cardAnchor(cards: readonly TipCardEntry[], questionNumber: number): string {
+  const card = cards.find((entry) => entry.questions.some((q) => q.number === questionNumber));
+  return tipAnchor(card?.questions[0].number ?? questionNumber);
+}
+
 interface CarouselHandle {
   /** Shows and focuses the card of that question; `false` when it has none. */
   showQuestion: (questionNumber: number) => boolean;
@@ -27,8 +55,8 @@ interface CarouselHandle {
 
 /**
  * Below the Outcome panel (EXPERIENCE.md › Results): the Wrong Answer Rows (or
- * "Semua benar!"), then the Tips Carousel with one Tips Card per question
- * that has a Tip. Rendered from the stored `Result`'s questions only.
+ * "Semua benar!"), then the Tips Carousel with one Tips Card per Tip id
+ * (`tipCards`). Reasons show their cells and functions as `<code lang="en">`. Rendered from the stored `Result`'s questions only.
  */
 export function ResultsDetails({
   questions,
@@ -52,7 +80,7 @@ export function ResultsDetails({
   const answersLift = play && below.answers ? "lift" : undefined;
   const tipsLift = play && below.tips ? "lift" : undefined;
   const wrong = questions.filter((question) => !question.correct);
-  const tipped = questions.filter(hasTip);
+  const cards = tipCards(questions);
   const carousel = useRef<CarouselHandle>(null);
 
   function seeTip(event: MouseEvent<HTMLAnchorElement>, questionNumber: number) {
@@ -85,11 +113,11 @@ export function ResultsDetails({
                   <span aria-hidden="true">✗</span> <span lang="id">{resultsMessages.question(question.number)}</span>
                 </span>
                 <p lang="id" className="text-foreground [overflow-wrap:anywhere]">
-                  {question.reasonText}
+                  {question.reasonText === null ? null : <ReasonText text={question.reasonText} />}
                 </p>
                 {hasTip(question) ? (
                   <a
-                    href={`#${tipAnchor(question.number)}`}
+                    href={`#${cardAnchor(cards, question.number)}`}
                     onClick={(event) => seeTip(event, question.number)}
                     aria-label={`See tip, ${resultsMessages.question(question.number)}`}
                     className="col-start-2 inline-flex min-h-6 min-w-6 items-center justify-self-start text-[13px] font-bold whitespace-nowrap text-primary underline-offset-4 hover:underline sm:col-start-3"
@@ -103,9 +131,9 @@ export function ResultsDetails({
         </section>
       )}
 
-      {tipped.length > 0 ? (
+      {cards.length > 0 ? (
         // Keyed on its cards: another list of Tips starts again at the first card.
-        <TipsCarousel key={tipped.map((question) => question.number).join(",")} ref={carousel} tipped={tipped} levelNumber={levelNumber} lift={tipsLift} sectionRef={tipsRef} />
+        <TipsCarousel key={cards.map((card) => card.questions[0].number).join(",")} ref={carousel} cards={cards} levelNumber={levelNumber} lift={tipsLift} sectionRef={tipsRef} />
       ) : null}
     </>
   );
@@ -120,19 +148,19 @@ export function ResultsDetails({
  * is CSS (`scroll-smooth`), so the global reduced-motion rule turns it off.
  */
 function TipsCarousel({
-  tipped,
+  cards,
   levelNumber,
   lift,
   sectionRef,
   ref,
 }: {
-  tipped: readonly TippedQuestion[];
+  cards: readonly TipCardEntry[];
   levelNumber: number | null;
   lift: "lift" | undefined;
   sectionRef: Ref<HTMLElement>;
   ref: Ref<CarouselHandle>;
 }) {
-  const count = tipped.length;
+  const count = cards.length;
   const [index, setIndex] = useState(0);
   const indexRef = useRef(0);
   const trackRef = useRef<HTMLDivElement>(null);
@@ -179,7 +207,7 @@ function TipsCarousel({
 
   useImperativeHandle(ref, () => ({
     showQuestion(questionNumber) {
-      const target = tipped.findIndex((question) => question.number === questionNumber);
+      const target = cards.findIndex((card) => card.questions.some((question) => question.number === questionNumber));
       const track = trackRef.current;
       if (target < 0 || !track) return false;
       track.scrollIntoView({ block: "nearest" });
@@ -265,9 +293,9 @@ function TipsCarousel({
           onKeyDown={onKeyDown}
           className="relative flex snap-x snap-mandatory gap-3.5 overflow-x-auto scroll-smooth rounded-lg py-0.5 pr-12 pl-0.5 [scrollbar-width:none] focus-visible:outline-offset-0"
         >
-          {tipped.map((question, i) => (
+          {cards.map((card, i) => (
             <div
-              key={question.number}
+              key={card.tip.id}
               ref={(node) => {
                 slideRefs.current[i] = node;
               }}
@@ -281,10 +309,9 @@ function TipsCarousel({
               className="w-[272px] max-w-[82vw] flex-none snap-start scroll-ml-0.5 rounded-lg focus-visible:-outline-offset-2"
             >
               <TipsCard
-                id={tipAnchor(question.number)}
-                tip={question.tip}
-                questionNumber={question.number}
-                correct={question.correct}
+                id={tipAnchor(card.questions[0].number)}
+                tip={card.tip}
+                questions={card.questions}
                 levelNumber={levelNumber}
                 className={i === index ? "border-primary" : undefined}
               />

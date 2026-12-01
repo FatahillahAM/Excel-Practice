@@ -166,7 +166,7 @@ function generate(seed: number, scenario: FondasiScenario): GeneratedExam {
       hints: [
         "Unit Baik cukup dihitung dari dua kolom di baris yang sama: Unit Diproduksi dan Unit Cacat.",
         "Rumus dimulai dengan = dan merujuk sel di baris yang sama, bukan angka yang diketik.",
-        `Kedua referensi harus ikut bergeser per baris, jadi tidak perlu tanda $. Setelah I2 benar, blok I2:I${last} lalu tekan Ctrl+D.`,
+        `Kedua referensi harus ikut bergeser per baris, jadi tidak perlu tanda $. Setelah \`I2\` benar, blok \`I2:I${last}\` lalu tekan Ctrl+D.`,
       ],
       tip: tipOf(TEST_TIPS.fill),
     },
@@ -181,9 +181,9 @@ function generate(seed: number, scenario: FondasiScenario): GeneratedExam {
       checks: [...BASE_CHECKS, { name: "uses_reference", ref: "$O$2" }],
       key: columnKey("J", (goodUnits) => goodUnits - target),
       hints: [
-        "Targetnya hanya ada di satu sel, O2. Kalau rumus disalin ke bawah, referensi biasa ikut bergeser ke O3, O4, dan seterusnya, yang bukan target.",
+        "Targetnya hanya ada di satu sel, `O2`. Kalau rumus disalin ke bawah, referensi biasa ikut bergeser ke `O3`, `O4`, dan seterusnya, yang bukan target.",
         "Tanda $ mengunci referensi: $ di depan huruf mengunci kolom, $ di depan angka mengunci baris.",
-        "Di rumus J2, klik referensi target lalu tekan F4 sampai kolom dan barisnya sama-sama terkunci. Unit Baik dibiarkan tanpa $ karena harus ikut turun per baris.",
+        "Di rumus `J2`, klik referensi target lalu tekan F4 sampai kolom dan barisnya sama-sama terkunci. Unit Baik dibiarkan tanpa $ karena harus ikut turun per baris.",
       ],
       tip: tipOf(TEST_TIPS.lock),
     },
@@ -199,8 +199,8 @@ function generate(seed: number, scenario: FondasiScenario): GeneratedExam {
       key: columnKey("K", (goodUnits) => goodUnits / totalGood),
       hints: [
         "Porsi = Unit Baik batch itu dibagi total Unit Baik semua batch. Pembilangnya berubah per baris, penyebutnya selalu total yang sama.",
-        "Kalau range di dalam SUM tidak dikunci, range itu ikut bergeser saat disalin ke bawah, jadi totalnya tidak lagi mencakup semua batch.",
-        `Di dalam SUM, blok range I2:I${last} lalu tekan F4 sekali supaya awal dan akhir range sama-sama terkunci. Unit Baik di pembilang tetap tanpa $.`,
+        "Kalau range di dalam `SUM` tidak dikunci, range itu ikut bergeser saat disalin ke bawah, jadi totalnya tidak lagi mencakup semua batch.",
+        `Di dalam \`SUM\`, blok range \`I2:I${last}\` lalu tekan F4 sekali supaya awal dan akhir range sama-sama terkunci. Unit Baik di pembilang tetap tanpa $.`,
       ],
       tip: tipOf(TEST_TIPS.percent),
     },
@@ -215,9 +215,9 @@ function generate(seed: number, scenario: FondasiScenario): GeneratedExam {
       checks: [...BASE_CHECKS, { name: "uses_functions", functions: ["RANK.EQ"] }, { name: "uses_reference", ref: `$I$2:$I$${last}` }],
       key: columnKey("L", (goodUnits) => rankEq(goodUnits, good)),
       hints: [
-        "RANK.EQ butuh dua hal: angka yang mau dirangking (Unit Baik batch itu) dan daftar semua Unit Baik sebagai pembanding.",
-        "Tanpa argumen ketiga, RANK.EQ memberi peringkat 1 untuk angka terbesar. Batch dengan Unit Baik sama mendapat peringkat yang sama.",
-        `Daftar pembanding harus selalu I2:I${last} di setiap baris: kunci range itu dengan F4. Angka yang dirangking tetap tanpa $ supaya ikut turun.`,
+        "`RANK.EQ` butuh dua hal: angka yang mau dirangking (Unit Baik batch itu) dan daftar semua Unit Baik sebagai pembanding.",
+        "Tanpa argumen ketiga, `RANK.EQ` memberi peringkat 1 untuk angka terbesar. Batch dengan Unit Baik sama mendapat peringkat yang sama.",
+        `Daftar pembanding harus selalu \`I2:I${last}\` di setiap baris: kunci range itu dengan F4. Angka yang dirangking tetap tanpa $ supaya ikut turun.`,
       ],
       tip: tipOf(TEST_TIPS.rank),
     },
@@ -232,10 +232,10 @@ function generate(seed: number, scenario: FondasiScenario): GeneratedExam {
       checks: [...BASE_CHECKS, { name: "uses_reference", ref: "$R2" }, { name: "uses_reference", ref: "S$1" }],
       key: gridKey,
       hints: [
-        `Setiap sel di S2:V${gridLast} memakai Biaya Dasar di kolom R pada baris yang sama dan persentase kenaikan di baris 1 pada kolom yang sama.`,
+        `Setiap sel di \`S2:V${gridLast}\` memakai Biaya Dasar di kolom R pada baris yang sama dan persentase kenaikan di baris 1 pada kolom yang sama.`,
         "Saat disalin ke kanan, rujukan ke kolom R tidak boleh pindah kolom; saat disalin ke bawah, rujukan ke baris 1 tidak boleh pindah baris. Hanya satu bagian tiap referensi yang dikunci.",
-        "Tekan F4 berulang untuk berganti bentuk referensi: A1 → $A$1 → A$1 → $A1. Untuk Biaya Dasar kunci kolomnya saja, untuk persentase kunci barisnya saja. " +
-          `Setelah S2 benar, blok S2:V2 lalu Ctrl+R, kemudian blok S2:V${gridLast} lalu Ctrl+D.`,
+        "Tekan F4 berulang untuk berganti bentuk referensi: `A1` → `$A$1` → `A$1` → `$A1`. Untuk Biaya Dasar kunci kolomnya saja, untuk persentase kunci barisnya saja. " +
+          `Setelah \`S2\` benar, blok \`S2:V2\` lalu Ctrl+R, kemudian blok \`S2:V${gridLast}\` lalu Ctrl+D.`,
       ],
       tip: tipOf(TEST_TIPS.mixed),
     },
@@ -252,7 +252,7 @@ function generate(seed: number, scenario: FondasiScenario): GeneratedExam {
       hints: [
         "Excel Table dibuat dari data yang judul kolomnya ada di baris pertama. Kolom H yang kosong menjadi batas kanannya, jadi Unit Baik dan jawaban lain tidak ikut masuk.",
         "Klik satu sel di dalam data lalu buat Table dari tab Insert atau dengan shortcut, dengan pilihan bahwa data punya header dicentang.",
-        `Untuk angka tertinggi, MAX menerima satu range: Unit Baik di I2:I${last}. Rumus ini tidak disalin, jadi $ tidak wajib.`,
+        `Untuk angka tertinggi, \`MAX\` menerima satu range: Unit Baik di \`I2:I${last}\`. Rumus ini tidak disalin, jadi $ tidak wajib.`,
       ],
       tip: tipOf(TEST_TIPS.table),
     },

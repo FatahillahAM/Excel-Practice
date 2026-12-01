@@ -39,25 +39,25 @@ export const P4_HEADERS = { max: "Unit Tertinggi", min: "Unit Terendah", downtim
 export const P4_TIPS = {
   maxifs: {
     id: "l03-maxifs-minifs",
-    title: "MAXIFS dan MINIFS: terbesar dan terkecil bersyarat",
+    title: "`MAXIFS` dan `MINIFS`: terbesar dan terkecil bersyarat",
     body:
-      "Susunannya sama dengan SUMIFS: kolom yang dicari nilainya dulu, lalu pasangan rentang kriteria dan kriteria. " +
-      "Keduanya ada di Excel 2021; di Excel versi lama yang belum punya, rumusnya tampil #NAME?. Shift+F3 membuka Insert Function bila lupa namanya.",
+      "Susunannya sama dengan `SUMIFS`: kolom yang dicari nilainya dulu, lalu pasangan rentang kriteria dan kriteria. " +
+      "Keduanya ada di Excel 2021; di Excel versi lama yang belum punya, rumusnya tampil `#NAME?`. Shift+F3 membuka Insert Function bila lupa namanya.",
     shortcuts: ["Shift+F3"],
   },
   zero: {
     id: "l03-minifs-tanpa-cocok",
     title: "Tanpa baris cocok, hasilnya 0",
     body:
-      "MAXIFS dan MINIFS memberi 0 bila tidak ada baris yang memenuhi kriteria, bukan error. Angka 0 itu bisa menyesatkan, " +
-      "jadi bila hasilnya mencurigakan, hitung barisnya dengan COUNTIFS. Tekan F2 untuk membuka rumus dan melihat rentang mana yang dirujuk.",
+      "`MAXIFS` dan `MINIFS` memberi 0 bila tidak ada baris yang memenuhi kriteria, bukan error. Angka 0 itu bisa menyesatkan, " +
+      "jadi bila hasilnya mencurigakan, hitung barisnya dengan `COUNTIFS`. Tekan F2 untuk membuka rumus dan melihat rentang mana yang dirujuk.",
     shortcuts: ["F2"],
   },
   more: {
     id: "l03-maxifs-dua-kriteria",
     title: "Tambah syarat tanpa mengganti fungsi",
     body:
-      "MAXIFS menerima beberapa pasangan kriteria sekaligus, jadi tidak perlu rumus array atau MAX bersarang. " +
+      "`MAXIFS` menerima beberapa pasangan kriteria sekaligus, jadi tidak perlu rumus array atau `MAX` bersarang. " +
       "Blok satu bagian rumus di formula bar lalu tekan F9 untuk melihat hasil sementaranya; tekan Esc supaya rumus tidak berubah.",
     shortcuts: ["F9", "Esc"],
   },
@@ -112,7 +112,7 @@ function build(random: Random, scenario: HitungScenario): GeneratedExam {
       checks: [...BASE_CHECKS, usesFunctions("MAXIFS"), usesCriterion("I2")],
       key: tableKey("J", lines, (line) => maxOr0(pick(batches, (b) => b.line === line, (b) => b.units))),
       hints: [
-        "Nilai terbesar, tapi hanya dari baris lini itu: MAXIFS, bukan MAX.",
+        "Nilai terbesar, tapi hanya dari baris lini itu: `MAXIFS`, bukan `MAX`.",
         "Argumen pertama kolom yang dicari nilainya, lalu kolom Lini dan nama lini di tabel rekap.",
         "Kunci rentang data dengan F4; sel nama lini dibiarkan bebas.",
       ],
@@ -128,7 +128,7 @@ function build(random: Random, scenario: HitungScenario): GeneratedExam {
       key: tableKey("K", lines, (line) => minOr0(pick(batches, (b) => b.line === line, (b) => b.units))),
       hints: [
         "Kebalikan soal 1: nilai terkecil bersyarat.",
-        "MINIFS memakai susunan argumen yang sama dengan MAXIFS.",
+        "`MINIFS` memakai susunan argumen yang sama dengan `MAXIFS`.",
         "Hasil 0 berarti tidak ada baris cocok; cek kriterianya bila muncul.",
       ],
       tip: tipOf(P4_TIPS.zero),
@@ -184,7 +184,7 @@ export const P4_MATERI: readonly MateriCard[] = [
     id: "l03-p4-minifs",
     title: "`MINIFS`: nilai terkecil bersyarat",
     concept: "`MINIFS` sama persis dengan `MAXIFS`, hanya mencari yang terkecil. Tanpa baris cocok, keduanya memberi 0, bukan error.",
-    example: { formula: "=MINIFS(G6:G70,C6:C70,Z2,D6:D70,Z3)", note: "harga termurah dari pemasok di Z2 untuk bahan di Z3." },
+    example: { formula: "=MINIFS(G6:G70,C6:C70,Z2,D6:D70,Z3)", note: "harga termurah dari pemasok di `Z2` untuk bahan di `Z3`." },
     steps: ["Tambah pasangan kriteria kedua dengan `,`.", "Hasil 0? Hitung barisnya dengan `COUNTIFS` untuk memastikan ada yang cocok."],
     shortcuts: [],
   },

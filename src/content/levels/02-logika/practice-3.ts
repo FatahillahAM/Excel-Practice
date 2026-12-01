@@ -23,25 +23,25 @@ export const P3_TEXT = { a: "A", b: "B", c: "C", high: "Tinggi", medium: "Sedang
 export const P3_TIPS = {
   nested: {
     id: "l02-if-bertingkat",
-    title: "IF bertingkat: satu IF di dalam IF lain",
+    title: "`IF` bertingkat: satu `IF` di dalam `IF` lain",
     body:
-      "Untuk tiga hasil, IF kedua ditaruh di bagian Value_if_false IF pertama. Hitung tanda kurungnya: setiap IF membuka satu kurung yang harus ditutup di akhir. " +
+      "Untuk tiga hasil, `IF` kedua ditaruh di bagian Value_if_false `IF` pertama. Hitung tanda kurungnya: setiap `IF` membuka satu kurung yang harus ditutup di akhir. " +
       "Alt+Enter di formula bar memecah rumus panjang menjadi beberapa baris tanpa mengubah hasilnya.",
     shortcuts: ["Alt+Enter"],
   },
   ifs: {
     id: "l02-ifs-ditutup-true",
-    title: "IFS: pasangan syarat dan hasil, ditutup TRUE",
+    title: "`IFS`: pasangan syarat dan hasil, ditutup `TRUE`",
     body:
-      "IFS membaca pasangan syarat-hasil dari kiri dan berhenti di syarat pertama yang benar. Tanpa pasangan terakhir dengan syarat TRUE, baris yang tidak cocok dengan syarat mana pun menghasilkan #N/A. " +
-      "Ketik =IFS( lalu Ctrl+Shift+A untuk menuliskan nama argumennya sebagai panduan.",
+      "`IFS` membaca pasangan syarat-hasil dari kiri dan berhenti di syarat pertama yang benar. Tanpa pasangan terakhir dengan syarat `TRUE`, baris yang tidak cocok dengan syarat mana pun menghasilkan `#N/A`. " +
+      "Ketik `=IFS(` lalu Ctrl+Shift+A untuk menuliskan nama argumennya sebagai panduan.",
     shortcuts: ["Ctrl+Shift+A"],
   },
   order: {
     id: "l02-urutan-syarat",
     title: "Syarat paling ketat ditulis paling awal",
     body:
-      "IF bertingkat dan IFS sama-sama berhenti di syarat pertama yang benar. Karena itu syarat yang paling ketat (yang memberi nilai tertinggi) ditaruh paling depan; " +
+      "`IF` bertingkat dan `IFS` sama-sama berhenti di syarat pertama yang benar. Karena itu syarat yang paling ketat (yang memberi nilai tertinggi) ditaruh paling depan; " +
       "kalau syarat longgar ditulis duluan, syarat ketat di belakangnya tidak pernah terbaca.",
     shortcuts: ["F2"],
   },
@@ -89,9 +89,9 @@ function build(random: Random, scenario: LogikaScenario): GeneratedExam {
       checks: [...BASE_CHECKS, usesFunctions("IF"), usesReference("$O$3")],
       key: columnKey("H", batches, (b) => grade(b.defects)),
       hints: [
-        "Ada tiga kemungkinan hasil, sedangkan satu IF hanya memberi dua. Hasil kedua IF pertama diisi dengan IF lain.",
-        "Mulai dari syarat paling ketat: cacat nol. Bila bukan nol, IF kedua mengecek apakah cacatnya masih dalam batas.",
-        "Batas cacat dikunci dengan F4. Pastikan jumlah kurung tutup di akhir sama dengan jumlah IF.",
+        "Ada tiga kemungkinan hasil, sedangkan satu `IF` hanya memberi dua. Hasil kedua `IF` pertama diisi dengan `IF` lain.",
+        "Mulai dari syarat paling ketat: cacat nol. Bila bukan nol, `IF` kedua mengecek apakah cacatnya masih dalam batas.",
+        "Batas cacat dikunci dengan F4. Pastikan jumlah kurung tutup di akhir sama dengan jumlah `IF`.",
       ],
       tip: tipOf(P3_TIPS.nested),
     },
@@ -106,8 +106,8 @@ function build(random: Random, scenario: LogikaScenario): GeneratedExam {
       checks: [...BASE_CHECKS, usesFunctions("IFS"), usesReference("$O$4"), usesReference("$O$5")],
       key: columnKey("I", batches, (b) => category(b.downtime)),
       hints: [
-        "IFS berisi pasangan syarat dan hasil. Pasangan pertama untuk downtime tertinggi, pasangan kedua untuk downtime sedang.",
-        "Untuk hasil \"selain itu\", tambahkan pasangan terakhir dengan syarat TRUE supaya tidak ada baris yang berakhir #N/A.",
+        "`IFS` berisi pasangan syarat dan hasil. Pasangan pertama untuk downtime tertinggi, pasangan kedua untuk downtime sedang.",
+        "Untuk hasil \"selain itu\", tambahkan pasangan terakhir dengan syarat `TRUE` supaya tidak ada baris yang berakhir `#N/A`.",
         "Kedua batas downtime ada di sel tetap; kunci masing-masing dengan F4 sebelum menyalin rumus.",
       ],
       tip: tipOf(P3_TIPS.ifs),
@@ -123,7 +123,7 @@ function build(random: Random, scenario: LogikaScenario): GeneratedExam {
       checks: [...BASE_CHECKS, usesIfOrIfs, usesReference("$O$2"), usesReference("$O$3")],
       key: columnKey("J", batches, (b) => (b.units >= target && b.defects <= defectLimit ? 3 : b.units >= target ? 2 : 1)),
       hints: [
-        "Poin 3 butuh dua syarat sekaligus, jadi syarat pertama memakai AND. Poin 2 cukup satu syarat: targetnya tercapai.",
+        "Poin 3 butuh dua syarat sekaligus, jadi syarat pertama memakai `AND`. Poin 2 cukup satu syarat: targetnya tercapai.",
         "Cek poin 3 lebih dulu. Kalau poin 2 dicek duluan, batch yang layak dapat 3 akan berhenti di 2.",
         "Hasilnya angka, jadi tanpa tanda kutip. Target dan batas cacat dikunci dengan F4.",
       ],
@@ -140,7 +140,7 @@ export const P3_MATERI: readonly MateriCard[] = [
     id: "l02-p3-if-bertingkat",
     title: "`IF` bertingkat untuk tiga hasil",
     concept: "Satu `IF` memberi dua hasil. Untuk tiga hasil, taruh `IF` kedua di bagian hasil salah `IF` pertama.",
-    example: { formula: '=IF(B4>=85,"Mahir",IF(B4>=70,"Cukup","Ulang"))', note: "nilai pelatihan operator di B4 dibagi tiga tingkat." },
+    example: { formula: '=IF(B4>=85,"Mahir",IF(B4>=70,"Cukup","Ulang"))', note: "nilai pelatihan operator di `B4` dibagi tiga tingkat." },
     steps: ["Tulis `IF` pertama sampai koma kedua.", "Ketik `IF(` lagi untuk hasil salah → lengkapi → tutup dua kurung `))`.", "[[Alt+Enter]] di formula bar memecah rumus panjang."],
     shortcuts: ["Alt+Enter"],
   },
@@ -148,7 +148,7 @@ export const P3_MATERI: readonly MateriCard[] = [
     id: "l02-p3-ifs",
     title: "`IFS`: daftar syarat-hasil",
     concept: "`IFS` membaca pasangan syarat-hasil dari kiri dan berhenti di syarat pertama yang benar. Pasangan terakhir `TRUE` menjadi hasil \"selain itu\".",
-    example: { formula: '=IFS(D3>250,"Panas",D3>200,"Hangat",TRUE,"Dingin")', note: "suhu oven di D3 dibagi tiga kategori." },
+    example: { formula: '=IFS(D3>250,"Panas",D3>200,"Hangat",TRUE,"Dingin")', note: "suhu oven di `D3` dibagi tiga kategori." },
     steps: ["Ketik `=IFS(` → syarat 1 `,` hasil 1 `,` syarat 2 `,` hasil 2.", "Akhiri dengan `TRUE,` hasil lainnya `)` → [[Enter]]."],
     shortcuts: ["Ctrl+Shift+A"],
   },

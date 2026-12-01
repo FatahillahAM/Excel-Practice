@@ -25,9 +25,9 @@ export const P4_TEXT = { noDefect: "Tanpa Cacat", check: "Cek", ok: "OK", noDown
 export const P4_TIPS = {
   iferror: {
     id: "l02-iferror-ganti-error",
-    title: "IFERROR mengganti error dengan nilai pilihanmu",
+    title: "`IFERROR` mengganti error dengan nilai pilihanmu",
     body:
-      "IFERROR punya dua bagian: rumus yang mungkin error, lalu nilai pengganti bila errornya muncul. Bila rumusnya tidak error, hasil aslinya yang tampil. " +
+      "`IFERROR` punya dua bagian: rumus yang mungkin error, lalu nilai pengganti bila errornya muncul. Bila rumusnya tidak error, hasil aslinya yang tampil. " +
       "Pengganti boleh teks atau angka.",
     shortcuts: ["F2"],
   },
@@ -35,16 +35,16 @@ export const P4_TIPS = {
     id: "l02-pengganti-angka-nol",
     title: "Pengganti angka supaya kolom tetap bisa dijumlah",
     body:
-      "Pengganti berupa angka (misalnya nol) membuat kolom tetap berisi angka, jadi SUM atau AVERAGE di bawahnya tidak ikut error. " +
+      "Pengganti berupa angka (misalnya nol) membuat kolom tetap berisi angka, jadi `SUM` atau `AVERAGE` di bawahnya tidak ikut error. " +
       "Setelah kolomnya terisi, tekan Ctrl+Shift+! untuk format angka dengan dua desimal.",
     shortcuts: ["Ctrl+Shift+!"],
   },
   outer: {
     id: "l02-iferror-paling-luar",
-    title: "Taruh IFERROR paling luar",
+    title: "Taruh `IFERROR` paling luar",
     body:
-      "Bila error bisa muncul di dalam syarat IF, bungkus seluruh IF dengan IFERROR. Error dari bagian mana pun di dalamnya lalu diganti satu nilai yang sama. " +
-      "Hati-hati: IFERROR juga menyembunyikan salah ketik, jadi cek dulu rumus intinya tanpa IFERROR.",
+      "Bila error bisa muncul di dalam syarat `IF`, bungkus seluruh `IF` dengan `IFERROR`. Error dari bagian mana pun di dalamnya lalu diganti satu nilai yang sama. " +
+      "Hati-hati: `IFERROR` juga menyembunyikan salah ketik, jadi cek dulu rumus intinya tanpa `IFERROR`.",
     shortcuts: ["F9"],
   },
 } as const satisfies Record<string, Tip>;
@@ -85,8 +85,8 @@ function build(random: Random, scenario: LogikaScenario): GeneratedExam {
       checks: [...BASE_CHECKS, usesFunctions("IFERROR")],
       key: columnKey("H", batches, (b) => (b.defects === 0 ? P4_TEXT.noDefect : b.units / b.defects)),
       hints: [
-        "Pembagian dengan nol menghasilkan #DIV/0!. Coba dulu pembagiannya saja dan lihat baris mana yang error.",
-        "IFERROR membungkus pembagian itu. Bagian kedua IFERROR adalah teks pengganti, ditulis dalam tanda kutip.",
+        "Pembagian dengan nol menghasilkan `#DIV/0!`. Coba dulu pembagiannya saja dan lihat baris mana yang error.",
+        "`IFERROR` membungkus pembagian itu. Bagian kedua `IFERROR` adalah teks pengganti, ditulis dalam tanda kutip.",
         "Tidak ada sel tetap di soal ini, jadi tidak perlu $. Setelah baris pertama benar, salin ke bawah dengan Ctrl+D.",
       ],
       tip: tipOf(P4_TIPS.iferror),
@@ -104,7 +104,7 @@ function build(random: Random, scenario: LogikaScenario): GeneratedExam {
       hints: [
         "Yang dibagi Unit Cacat, pembaginya Downtime. Baris dengan downtime nol yang membuat error.",
         "Pengganti di soal ini angka, bukan teks, jadi ditulis tanpa tanda kutip.",
-        "Bungkus pembagiannya dengan IFERROR, lalu salin ke bawah sampai baris terakhir data.",
+        "Bungkus pembagiannya dengan `IFERROR`, lalu salin ke bawah sampai baris terakhir data.",
       ],
       tip: tipOf(P4_TIPS.zero),
     },
@@ -119,9 +119,9 @@ function build(random: Random, scenario: LogikaScenario): GeneratedExam {
       checks: [...BASE_CHECKS, usesFunctions("IFERROR"), usesReference("$O$2")],
       key: columnKey("J", batches, (b) => (b.downtime === 0 ? P4_TEXT.noDowntime : b.defects / b.downtime > ratioLimit ? P4_TEXT.check : P4_TEXT.ok)),
       hints: [
-        "Syarat IF-nya memakai pembagian yang sama dengan soal 2, lalu dibandingkan dengan batas di O2.",
-        "Pada baris tanpa downtime, syarat IF sendiri sudah error. Karena itu IFERROR membungkus seluruh IF, bukan hanya pembagiannya.",
-        "Batas di O2 dikunci dengan F4 supaya tidak bergeser saat disalin.",
+        "Syarat `IF`-nya memakai pembagian yang sama dengan soal 2, lalu dibandingkan dengan batas di `O2`.",
+        "Pada baris tanpa downtime, syarat `IF` sendiri sudah error. Karena itu `IFERROR` membungkus seluruh `IF`, bukan hanya pembagiannya.",
+        "Batas di `O2` dikunci dengan F4 supaya tidak bergeser saat disalin.",
       ],
       tip: tipOf(P4_TIPS.outer),
     },
@@ -136,7 +136,7 @@ export const P4_MATERI: readonly MateriCard[] = [
     id: "l02-p4-div0",
     title: "Kenapa muncul `#DIV/0!`",
     concept: "Pembagian dengan nol atau sel kosong tidak punya hasil, jadi Excel menampilkan `#DIV/0!`. Error ini ikut menular ke rumus lain yang memakai sel itu.",
-    example: { formula: "=C5/D5", note: "error bila jumlah order di D5 masih 0." },
+    example: { formula: "=C5/D5", note: "error bila jumlah order di `D5` masih 0." },
     steps: ["Tulis dulu rumus intinya tanpa pengaman.", "Cari baris yang error: biasanya pembaginya nol."],
     shortcuts: ["Enter"],
   },
@@ -144,7 +144,7 @@ export const P4_MATERI: readonly MateriCard[] = [
     id: "l02-p4-iferror",
     title: "`IFERROR`: rumus, lalu pengganti",
     concept: "`IFERROR` menampilkan hasil rumus bila tidak error, dan nilai pengganti bila error. Pengganti boleh teks dalam kutip atau angka.",
-    example: { formula: '=IFERROR(B3/C3,"Belum ada")', note: "scrap per jam; bila jam di C3 nol → \"Belum ada\"." },
+    example: { formula: '=IFERROR(B3/C3,"Belum ada")', note: "scrap per jam; bila jam di `C3` nol → \"Belum ada\"." },
     steps: ["Ketik `=IFERROR(` → rumus inti → `,` → pengganti → `)`.", "Salin ke bawah dengan [[Ctrl+D]]."],
     shortcuts: ["Ctrl+D"],
   },

@@ -13,13 +13,14 @@ import { levelTest } from "./test";
  * Materi, and the Test (`L03-T`). Hint quota 1 (epic decision: L1–L4 = 3/2/1/0).
  * contentVersion 1 (5.4): first release.
  * contentVersion 2: prompts name the data rows ("Data batch ada di baris 2 sampai …").
+ * contentVersion 3 (5.5): Excel terms in hints and Tips marked with backticks (`<code lang="en">`).
  */
 export const hitungBersyarat = defineLevelModule({
   id: "03-hitung-bersyarat",
   number: 3,
   name: "Hitung bersyarat",
   phase: "v1",
-  contentVersion: 2,
+  contentVersion: 3,
   functions: ["COUNTIFS", "SUMIFS", "AVERAGEIFS", "MAXIFS", "MINIFS"],
   hintQuota: 1,
   scenarios,

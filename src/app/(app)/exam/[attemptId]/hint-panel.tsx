@@ -3,6 +3,7 @@
 import { Lightbulb } from "lucide-react";
 import { unstable_rethrow } from "next/navigation";
 import { useActionState, useEffect, useId, useRef, useState, type FormEvent, type ReactNode, type Ref } from "react";
+import { RichText } from "@/components/ui/rich-text";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 // The hints module alone (not the barrel): keeps the lifecycle schemas out of the client bundle.
 import { hintsLeft, nextHintIndex, questionExhausted, type HintReveal, type HintState } from "@/core/services/attempts/hints";
@@ -75,7 +76,7 @@ export function RevealedHintList({
                 <span>−5</span>
               </div>
               <p lang="id" className="mt-1.5 text-foreground">
-                {reveal.text}
+                <RichText text={reveal.text} />
               </p>
             </div>
           </li>

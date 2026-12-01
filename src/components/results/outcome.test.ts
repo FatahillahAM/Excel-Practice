@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { FLOORED_0, buildResult } from "@/core/grading/__fixtures__/results";
-import { deductionParts, deductionText, knownItem, levelLabel, resultsMotion, resultsOutcome, shortcutKeys, type OutcomeItem } from "./outcome";
+import { V1_END_LINE, deductionParts, deductionText, knownItem, levelLabel, resultsMotion, resultsOutcome, shortcutKeys, v1EndLine, type OutcomeItem } from "./outcome";
 
 const practice = { kind: "practice", number: 1 } as const;
 const test = { kind: "test", number: 1 } as const;
@@ -85,5 +85,18 @@ describe("resultsMotion", () => {
     const motion = resultsMotion({ variant, kind: knownItem(item)?.kind ?? null, mode });
     const moving = mode === "live" && score >= 80;
     expect(motion).toEqual({ turn: moving, scene: moving, fire: moving && item?.kind === "test" });
+  });
+});
+
+describe("v1EndLine (5.5)", () => {
+  const level4 = { number: 4 };
+  it("is the V1-end line for a passed Test of Level 4 only", () => {
+    expect(V1_END_LINE).toBe("Level 4 complete — Level 5 is coming soon");
+    expect(v1EndLine({ item: test, level: level4, result: at(80) })).toBe(V1_END_LINE);
+    expect(v1EndLine({ item: test, level: level4, result: at(79) })).toBeNull();
+    expect(v1EndLine({ item: practice, level: level4, result: at(100) })).toBeNull();
+    expect(v1EndLine({ item: test, level: { number: 3 }, result: at(100) })).toBeNull();
+    expect(v1EndLine({ item: null, level: level4, result: at(100) })).toBeNull();
+    expect(v1EndLine({ item: test, level: null, result: at(100) })).toBeNull();
   });
 });

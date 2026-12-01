@@ -128,9 +128,9 @@ function generate(seed: number, scenario: FondasiScenario): GeneratedExam {
       checks: [...BASE_CHECKS, { name: "uses_reference", ref: "$B2" }, { name: "uses_reference", ref: "C$1" }],
       key: capacityKey,
       hints: [
-        `Setiap sel di C2:F${gridLast} memakai Unit per Jam di kolom B pada baris yang sama, dan jam kerja di baris 1 pada kolom yang sama.`,
+        `Setiap sel di \`C2:F${gridLast}\` memakai Unit per Jam di kolom B pada baris yang sama, dan jam kerja di baris 1 pada kolom yang sama.`,
         "Saat disalin ke kanan, rujukan ke kolom B tidak boleh pindah kolom; saat disalin ke bawah, rujukan ke baris 1 tidak boleh pindah baris. Hanya satu bagian tiap referensi yang dikunci.",
-        "Tekan F4 berulang untuk berganti bentuk referensi: A1 → $A$1 → A$1 → $A1. Untuk Unit per Jam kunci kolomnya saja, untuk jam kerja kunci barisnya saja.",
+        "Tekan F4 berulang untuk berganti bentuk referensi: `A1` → `$A$1` → `A$1` → `$A1`. Untuk Unit per Jam kunci kolomnya saja, untuk jam kerja kunci barisnya saja.",
       ],
       tip: tipOf(P5_TIPS.mixed),
     },
@@ -146,8 +146,8 @@ function generate(seed: number, scenario: FondasiScenario): GeneratedExam {
       key: shareKey,
       hints: [
         "Porsi = kapasitas di sel itu dibagi kapasitas terbesar di kolomnya. Produk dengan kapasitas terbesar mendapat porsi 1.",
-        "Range di dalam MAX harus selalu baris 2 sampai baris terakhir produk, tetapi ikut pindah kolom saat disalin ke kanan supaya tiap jam kerja dibandingkan dengan kolomnya sendiri.",
-        "Di dalam MAX, kunci barisnya saja di kedua ujung range dengan F4; kapasitas di pembilang dibiarkan tanpa $.",
+        "Range di dalam `MAX` harus selalu baris 2 sampai baris terakhir produk, tetapi ikut pindah kolom saat disalin ke kanan supaya tiap jam kerja dibandingkan dengan kolomnya sendiri.",
+        "Di dalam `MAX`, kunci barisnya saja di kedua ujung range dengan F4; kapasitas di pembilang dibiarkan tanpa $.",
       ],
       tip: tipOf(P5_TIPS.mixedRange),
     },
@@ -163,7 +163,7 @@ function generate(seed: number, scenario: FondasiScenario): GeneratedExam {
       key: runningKey,
       hints: [
         "Total berjalan di suatu hari adalah jumlah semua Unit Harian dari hari pertama sampai hari itu.",
-        "Range di dalam SUM selalu mulai dari baris Hari 1, tetapi ujungnya turun satu baris setiap kali rumus disalin ke bawah.",
+        "Range di dalam `SUM` selalu mulai dari baris Hari 1, tetapi ujungnya turun satu baris setiap kali rumus disalin ke bawah.",
         "Kunci awal range dengan F4 sampai kolom dan barisnya terkunci, dan biarkan ujung range tanpa $.",
       ],
       tip: tipOf(P5_TIPS.running),
@@ -194,7 +194,7 @@ export const P5_MATERI: readonly MateriCard[] = [
       "Di tabel dua arah, satu nilai diambil dari baris judul dan satu dari kolom judul. Kunci barisnya saja pada judul atas (`G$4`) dan kolomnya saja pada judul kiri (`$F5`), supaya rumus tetap benar ke segala arah.",
     example: { formula: "=G$4*$F5", note: "tarif di judul atas (baris 4) × jam di judul kiri (kolom F)." },
     steps: [
-      "Ketik rumus di sel kiri-atas tabel (G5).",
+      "Ketik rumus di sel kiri-atas tabel (`G5`).",
       "Taruh kursor di tiap referensi lalu tekan [[F4]] sampai bentuknya `G$4` dan `$F5`.",
       "Blok seluruh tabel → [[Ctrl+D]] lalu [[Ctrl+R]].",
     ],
@@ -202,12 +202,12 @@ export const P5_MATERI: readonly MateriCard[] = [
   },
   {
     id: "l01-p5-bagi-max-baris",
-    title: "Bagi dengan MAX sebaris",
+    title: "Bagi dengan `MAX` sebaris",
     concept:
-      "Untuk membandingkan tiap nilai dengan yang terbesar di barisnya, bagi dengan MAX baris itu. Kunci kolomnya saja, supaya range tetap saat di-copy ke kanan tapi ikut pindah baris saat di-copy ke bawah.",
+      "Untuk membandingkan tiap nilai dengan yang terbesar di barisnya, bagi dengan `MAX` baris itu. Kunci kolomnya saja, supaya range tetap saat di-copy ke kanan tapi ikut pindah baris saat di-copy ke bawah.",
     example: { formula: "=B3/MAX($B3:$F3)", note: "1 berarti nilai terbesar di baris 3; di-copy ke bawah jadi baris 4." },
     steps: [
-      "Ketik `=B3/MAX(` → blok B3:F3.",
+      "Ketik `=B3/MAX(` → blok `B3:F3`.",
       "Tekan [[F4]] sampai jadi `$B3:$F3` → `)` → [[Enter]].",
       "Isi ke kanan dengan [[Ctrl+R]] dan ke bawah dengan [[Ctrl+D]].",
     ],

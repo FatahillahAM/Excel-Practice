@@ -12,13 +12,14 @@ import { levelTest } from "./test";
  * Filter through formulas, mixed references) and the Test (`L01-T`).
  * contentVersion 4 (5.2): P2–P5 added, the Test re-laid out with its Table question.
  * contentVersion 5 (5.7): Materi cards on P1–P5.
+ * contentVersion 6 (5.5): Excel terms in hints and Tips marked with backticks (`<code lang="en">`).
  */
 export const fondasi = defineLevelModule({
   id: "01-fondasi",
   number: 1,
   name: "Fondasi",
   phase: "v1",
-  contentVersion: 5,
+  contentVersion: 6,
   functions: ["$ references", "Excel Table (Ctrl+T)", "Sort & Filter"],
   hintQuota: 3,
   scenarios,

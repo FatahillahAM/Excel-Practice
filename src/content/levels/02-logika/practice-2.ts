@@ -24,18 +24,18 @@ export const P2_TEXT = { pass: "Lolos", hold: "Tahan", yes: "Ya", no: "Tidak", p
 export const P2_TIPS = {
   and: {
     id: "l02-and-semua-syarat",
-    title: "AND: semua syarat harus terpenuhi",
+    title: "`AND`: semua syarat harus terpenuhi",
     body:
-      "AND menghasilkan TRUE hanya bila setiap syarat di dalamnya benar. Untuk mengecek, blok bagian AND di formula bar lalu tekan F9: Excel menampilkan TRUE atau FALSE untuk baris itu. " +
+      "`AND` menghasilkan `TRUE` hanya bila setiap syarat di dalamnya benar. Untuk mengecek, blok bagian `AND` di formula bar lalu tekan F9: Excel menampilkan `TRUE` atau `FALSE` untuk baris itu. " +
       "Tekan Esc supaya rumusnya tidak berubah.",
     shortcuts: ["F9", "Esc"],
   },
   or: {
     id: "l02-or-salah-satu-syarat",
-    title: "OR: cukup satu syarat benar",
+    title: "`OR`: cukup satu syarat benar",
     body:
-      "OR menghasilkan TRUE bila minimal satu syarat benar, dan FALSE hanya bila semuanya salah. " +
-      "AND dan OR sendiri hanya memberi TRUE atau FALSE; bungkus dengan IF untuk mengubahnya menjadi teks yang mudah dibaca.",
+      "`OR` menghasilkan `TRUE` bila minimal satu syarat benar, dan `FALSE` hanya bila semuanya salah. " +
+      "`AND` dan `OR` sendiri hanya memberi `TRUE` atau `FALSE`; bungkus dengan `IF` untuk mengubahnya menjadi teks yang mudah dibaca.",
     shortcuts: ["F2"],
   },
   text: {
@@ -48,9 +48,9 @@ export const P2_TIPS = {
   },
   mix: {
     id: "l02-campur-teks-dan-angka",
-    title: "Satu OR, syarat teks dan angka sekaligus",
+    title: "Satu `OR`, syarat teks dan angka sekaligus",
     body:
-      "Syarat di dalam OR boleh berbeda jenis: satu membandingkan teks, yang lain angka. Pisahkan tiap syarat dengan koma (atau titik koma bila Excel memakai pemisah itu). " +
+      "Syarat di dalam `OR` boleh berbeda jenis: satu membandingkan teks, yang lain angka. Pisahkan tiap syarat dengan koma (atau titik koma bila Excel memakai pemisah itu). " +
       "Setelah rumus di baris pertama benar, klik dua kali kotak kecil di pojok kanan bawah sel untuk menyalinnya sampai baris terakhir data.",
     shortcuts: ["Ctrl+D"],
   },
@@ -95,8 +95,8 @@ function build(random: Random, scenario: LogikaScenario): GeneratedExam {
       checks: [...BASE_CHECKS, usesFunctions("AND"), usesReference("$O$2"), usesReference("$O$3")],
       key: columnKey("H", batches, (b) => (b.units >= target && b.defects <= defectLimit ? P2_TEXT.pass : P2_TEXT.hold)),
       hints: [
-        "Ada dua syarat yang harus benar bersamaan: unitnya mencapai target dan cacatnya tidak lewat batas. Dua syarat sekaligus itu tugas AND.",
-        "AND ditaruh sebagai syarat IF. Paling banyak berarti <=, minimal berarti >=.",
+        "Ada dua syarat yang harus benar bersamaan: unitnya mencapai target dan cacatnya tidak lewat batas. Dua syarat sekaligus itu tugas `AND`.",
+        "`AND` ditaruh sebagai syarat `IF`. Paling banyak berarti <=, minimal berarti >=.",
         "Target dan batas cacat masing-masing ada di satu sel; kunci keduanya dengan F4. Kolom data di baris yang sama tetap tanpa $.",
       ],
       tip: tipOf(P2_TIPS.and),
@@ -113,7 +113,7 @@ function build(random: Random, scenario: LogikaScenario): GeneratedExam {
       key: columnKey("I", batches, (b) => (b.defects > defectLimit || b.downtime > downtimeLimit ? P2_TEXT.yes : P2_TEXT.no)),
       hints: [
         "Batch perlu tindakan cukup bila salah satu masalah terjadi: cacatnya kelewat batas, atau downtime-nya terlalu lama.",
-        "OR berisi dua perbandingan yang dipisah koma, lalu OR itu menjadi syarat IF.",
+        "`OR` berisi dua perbandingan yang dipisah koma, lalu `OR` itu menjadi syarat `IF`.",
         "Kedua batas ada di sel tetap di kolom O; kunci dengan F4 sebelum menyalin.",
       ],
       tip: tipOf(P2_TIPS.or),
@@ -147,7 +147,7 @@ function build(random: Random, scenario: LogikaScenario): GeneratedExam {
       key: columnKey("K", batches, (b) => (b.line === line || b.defects === 0 ? P2_TEXT.take : P2_TEXT.no)),
       hints: [
         "Sampel diambil bila salah satu syarat benar: lininya lini audit, atau batch itu tanpa cacat sama sekali.",
-        "Satu syarat membandingkan teks Lini dengan sel lini audit, satu lagi membandingkan Unit Cacat dengan angka nol. Keduanya masuk ke satu OR.",
+        "Satu syarat membandingkan teks Lini dengan sel lini audit, satu lagi membandingkan Unit Cacat dengan angka nol. Keduanya masuk ke satu `OR`.",
         "Sel lini audit dikunci dengan F4; angka nol boleh ditulis langsung di syarat.",
       ],
       tip: tipOf(P2_TIPS.mix),
@@ -163,7 +163,7 @@ export const P2_MATERI: readonly MateriCard[] = [
     id: "l02-p2-and",
     title: "`AND`: semua syarat benar",
     concept: "`AND` memberi `TRUE` hanya bila setiap syarat di dalamnya benar. Taruh `AND` sebagai syarat `IF` supaya hasilnya teks yang jelas.",
-    example: { formula: '=IF(AND(C4>=20,C4<=25),"Aman","Cek")', note: "suhu gudang di C4 harus di antara 20 dan 25." },
+    example: { formula: '=IF(AND(C4>=20,C4<=25),"Aman","Cek")', note: "suhu gudang di `C4` harus di antara 20 dan 25." },
     steps: ["Ketik `=IF(AND(` → syarat 1 → `,` → syarat 2 → `)`.", "Lanjutkan `,` hasil benar `,` hasil salah `)` → [[Enter]]."],
     shortcuts: ["Enter"],
   },
@@ -171,7 +171,7 @@ export const P2_MATERI: readonly MateriCard[] = [
     id: "l02-p2-or",
     title: "`OR`: cukup satu syarat benar",
     concept: "`OR` memberi `TRUE` bila minimal satu syarat benar, dan `FALSE` hanya bila semuanya salah.",
-    example: { formula: '=IF(OR(D6>70,D6<30),"Atur","Pas")', note: "kelembapan di D6 terlalu tinggi atau terlalu rendah → \"Atur\"." },
+    example: { formula: '=IF(OR(D6>70,D6<30),"Atur","Pas")', note: "kelembapan di `D6` terlalu tinggi atau terlalu rendah → \"Atur\"." },
     steps: ["Blok bagian `OR(...)` di formula bar → [[F9]] untuk melihat `TRUE`/`FALSE`.", "Tekan [[Esc]] supaya rumus tidak berubah."],
     shortcuts: ["F9", "Esc"],
   },
@@ -179,7 +179,7 @@ export const P2_MATERI: readonly MateriCard[] = [
     id: "l02-p2-teks-di-sel",
     title: "Syarat teks merujuk sel",
     concept: "Bandingkan teks dengan sel yang berisi kata kuncinya, jangan diketik di rumus. Ganti isi sel itu, semua hasil ikut berubah.",
-    example: { formula: '=IF(A9=$M$1,"Ya","")', note: "nama gudang di A9 dibandingkan dengan pilihan di M1." },
+    example: { formula: '=IF(A9=$M$1,"Ya","")', note: "nama gudang di `A9` dibandingkan dengan pilihan di `M1`." },
     steps: ["Tulis kata kunci di satu sel.", "Di rumus, klik sel itu → [[F4]] supaya terkunci."],
     shortcuts: ["F4"],
   },

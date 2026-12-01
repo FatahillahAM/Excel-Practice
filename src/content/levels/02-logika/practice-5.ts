@@ -35,7 +35,7 @@ export const P5_TIPS = {
     id: "l02-evaluate-formula",
     title: "Lihat langkah hitung rumus dengan Evaluate Formula",
     body:
-      "Di tab Formulas, Evaluate Formula menjalankan rumus selangkah demi selangkah: syarat AND atau OR berubah menjadi TRUE atau FALSE, lalu IF memilih hasilnya. " +
+      "Di tab Formulas, Evaluate Formula menjalankan rumus selangkah demi selangkah: syarat `AND` atau `OR` berubah menjadi `TRUE` atau `FALSE`, lalu `IF` memilih hasilnya. " +
       "Cara cepat membukanya: Alt lalu M, V.",
     shortcuts: ["F9"],
   },
@@ -43,7 +43,7 @@ export const P5_TIPS = {
     id: "l02-tiga-kategori",
     title: "Tiga kategori dari satu kolom",
     body:
-      "Untuk tiga kategori dari satu angka, IFS dan IF bertingkat sama benarnya. Tulis syarat dari yang paling ketat, dan tutup dengan hasil untuk sisanya. " +
+      "Untuk tiga kategori dari satu angka, `IFS` dan `IF` bertingkat sama benarnya. Tulis syarat dari yang paling ketat, dan tutup dengan hasil untuk sisanya. " +
       "Nol juga angka: syarat lebih dari nol memisahkan baris yang tidak punya downtime.",
     shortcuts: ["Alt+Enter"],
   },
@@ -59,7 +59,7 @@ export const P5_TIPS = {
     id: "l02-rujuk-kolom-hasil",
     title: "Rumus boleh merujuk kolom hasil rumus lain",
     body:
-      "Kolom yang sudah berisi hasil IF bisa dipakai lagi sebagai syarat rumus berikutnya, jadi syarat yang sama tidak perlu ditulis ulang. " +
+      "Kolom yang sudah berisi hasil `IF` bisa dipakai lagi sebagai syarat rumus berikutnya, jadi syarat yang sama tidak perlu ditulis ulang. " +
       "Ctrl+[ memilih sel yang dirujuk rumus aktif, untuk mengecek rumus itu membaca kolom yang benar.",
     shortcuts: ["Ctrl+["],
   },
@@ -102,7 +102,7 @@ function build(random: Random, scenario: LogikaScenario): GeneratedExam {
       key: columnKey("H", batches, (b) => (smooth(b) ? P5_TEXT.smooth : P5_TEXT.disturbed)),
       hints: [
         "Lancar butuh dua syarat benar bersamaan: target tercapai dan downtime tidak lewat batas.",
-        "Dua syarat sekaligus berarti AND di dalam IF. Paling lama berarti <=.",
+        "Dua syarat sekaligus berarti `AND` di dalam `IF`. Paling lama berarti <=.",
         "Target dan batas downtime dikunci dengan F4 sebelum rumus disalin.",
       ],
       tip: tipOf(P5_TIPS.evaluate),
@@ -119,7 +119,7 @@ function build(random: Random, scenario: LogikaScenario): GeneratedExam {
       key: columnKey("I", batches, (b) => (b.downtime > downtimeLimit ? P5_TEXT.high : b.downtime > 0 ? P5_TEXT.low : P5_TEXT.none)),
       hints: [
         "Tiga hasil dari satu kolom Downtime: cek yang paling lama dulu, lalu yang lebih dari nol.",
-        "Dengan IFS, hasil terakhir diberi syarat TRUE. Dengan IF bertingkat, hasil terakhir adalah bagian salah dari IF kedua.",
+        "Dengan `IFS`, hasil terakhir diberi syarat `TRUE`. Dengan `IF` bertingkat, hasil terakhir adalah bagian salah dari `IF` kedua.",
         "Batas downtime dikunci dengan F4; angka nol boleh ditulis langsung.",
       ],
       tip: tipOf(P5_TIPS.conditions),
@@ -137,7 +137,7 @@ function build(random: Random, scenario: LogikaScenario): GeneratedExam {
       hints: [
         "Unit baik adalah Unit Diproduksi dikurangi Unit Cacat. Hasil pengurangan itu yang dibagi downtime.",
         "Tanpa kurung, Excel membagi dulu baru mengurangi. Kurung pengurangannya sebelum dibagi.",
-        "Pembagian dengan downtime nol menghasilkan error; bungkus seluruh pembagian dengan IFERROR dan teks penggantinya.",
+        "Pembagian dengan downtime nol menghasilkan error; bungkus seluruh pembagian dengan `IFERROR` dan teks penggantinya.",
       ],
       tip: tipOf(P5_TIPS.parentheses),
     },
@@ -152,7 +152,7 @@ function build(random: Random, scenario: LogikaScenario): GeneratedExam {
       checks: [...BASE_CHECKS, usesFunctions("OR"), usesReference("$O$3")],
       key: columnKey("K", batches, (b) => (!smooth(b) || b.defects > defectLimit ? P5_TEXT.yes : P5_TEXT.no)),
       hints: [
-        "Cukup salah satu syarat benar: status linenya terganggu, atau cacatnya lewat batas. Itu tugas OR.",
+        "Cukup salah satu syarat benar: status linenya terganggu, atau cacatnya lewat batas. Itu tugas `OR`.",
         "Hasil soal 1 di kolom H bisa dibandingkan langsung dengan teks statusnya, dalam tanda kutip.",
         "Batas cacat dikunci dengan F4; sel kolom H dan Unit Cacat di baris yang sama tidak.",
       ],
@@ -169,7 +169,7 @@ export const P5_MATERI: readonly MateriCard[] = [
     id: "l02-p5-gabung",
     title: "Gabungkan `IF`, `AND`, `OR`",
     concept: "`AND` dan `OR` menjadi syarat `IF`. Pakai `AND` bila semua syarat wajib, `OR` bila cukup satu.",
-    example: { formula: '=IF(OR(K4="Rusak",L4<5),"Pesan","-")', note: "bahan baku di K4 rusak atau stok di L4 di bawah 5 → \"Pesan\"." },
+    example: { formula: '=IF(OR(K4="Rusak",L4<5),"Pesan","-")', note: "bahan baku di `K4` rusak atau stok di `L4` di bawah 5 → \"Pesan\"." },
     steps: ["Tentukan dulu: semua syarat wajib, atau cukup satu?", "Cek bagian syarat dengan [[F9]], lalu [[Esc]]."],
     shortcuts: ["F9", "Esc"],
   },
@@ -177,7 +177,7 @@ export const P5_MATERI: readonly MateriCard[] = [
     id: "l02-p5-kurung",
     title: "Urutan hitung dan kurung",
     concept: "Excel menghitung `*` dan `/` sebelum `+` dan `-`. Kurung memaksa bagian di dalamnya dihitung lebih dulu.",
-    example: { formula: "=(B6+C6)/D6", note: "jumlah dua karton dibagi jam kemas di D6." },
+    example: { formula: "=(B6+C6)/D6", note: "jumlah dua karton dibagi jam kemas di `D6`." },
     steps: ["Tulis bagian yang harus dihitung dulu di dalam kurung.", "Excel mewarnai pasangan kurung saat kamu mengetik."],
     shortcuts: ["F2"],
   },
