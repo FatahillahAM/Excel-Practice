@@ -3,7 +3,7 @@ title: 'Level 4 Cari data, akhir V1, istilah Excel dan aturan Tip dobel'
 type: 'feature'
 ticket: '5'
 created: '2026-11-20'
-status: 'in-progress'
+status: 'built'
 route: 'full'
 route_source: 'auto'
 review: ''
@@ -96,7 +96,7 @@ Depends on 5.4 (and transitively 5.1–5.3; backfill touches all modules). Code 
 - Reviews (content+grading, UI+markup+intent), 2026-12-01: no blocking defects; keys recomputed for 19,800 exams.
 - Fixed: MATCH(-1) covered by a descending approximate mode; P3 Q3 requires `$H2` exactly; tests for Tips search, hint markup, `reasonSegments` allowlist, `richSegments` edge cases; V1-end line linked via `aria-describedby`; Tips Card status as a list.
 - Accepted (documented): IFERROR around XLOOKUP; XLOOKUP search_mode 2; rare approximate MATCH on name lookups.
-- Pending (hitl): Excel 2021 re-save of the prefilled l04-p2-{correct,typed-values}, l04-t-{correct,typed-values,wrong-function}.
+- Done (hitl): prefilled fixtures re-saved by the user in Excel 2021 (calcChain present); golden P2 100/75, T 100/85/80. User approved all 5.5 copy (2026-12-01).
 
 ## Design Notes
 
