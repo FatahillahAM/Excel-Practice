@@ -493,6 +493,9 @@ describe("one Tips Card per Tip id (5.5)", () => {
     const both = cards()[1];
     expect(Array.from(both.querySelectorAll('[data-slot="tip-question"]'), (entry) => entry.textContent)).toEqual(["✗ Soal 2 · Wrong", "✗ Soal 4 · Wrong"]);
     expect(cards()[0].querySelectorAll('[data-slot="tip-question"]')).toHaveLength(1);
+    const list = within(both).getByRole("list", { name: "Soal" });
+    expect(list.tagName).toBe("UL");
+    expect(within(list).getAllByRole("listitem")).toHaveLength(2);
   });
 
   it("points See tip of both questions at the one card", () => {
@@ -535,12 +538,15 @@ describe("the end of V1 on Results (5.5)", () => {
   it("a passed Test of Level 4 says Level 4 complete — Level 5 is coming soon", () => {
     view(TEST_88, { itemId: "L04-T", item: T, level: L4 });
     expect(slot("v1-end")!.textContent).toBe("Level 4 complete — Level 5 is coming soon");
+    expect(heading().getAttribute("aria-describedby")).toBe(slot("v1-end")!.id);
+    expect(slot("v1-end")!.id).toBe("results-v1-end");
     expect(heading().textContent).toBe("Test passed — 88/100");
   });
 
   it("not below 80, not for a practice of Level 4, not for another level's Test", () => {
     view(TEST_72, { itemId: "L04-T", item: T, level: L4 });
     expect(slot("v1-end")).toBeNull();
+    expect(heading().hasAttribute("aria-describedby")).toBe(false);
   });
 
   it.each([

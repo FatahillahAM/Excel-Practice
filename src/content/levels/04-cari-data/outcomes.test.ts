@@ -32,6 +32,18 @@ function approximateRow(codes: readonly string[], x: string): number {
   return high - 1;
 }
 
+/** Independent of `approximateIndex`: MATCH(…,-1)'s binary search over a range assumed sorted descending. */
+function descendingRow(codes: readonly string[], x: string): number {
+  let low = 1;
+  let high = codes.length;
+  while (low <= high) {
+    const middle = Math.floor((low + high) / 2);
+    if (codes[middle - 1].toUpperCase().localeCompare(x.toUpperCase(), "en") >= 0) low = middle + 1;
+    else high = middle - 1;
+  }
+  return high - 1;
+}
+
 describe("L04 outcome coverage: every expected outcome of every question in every exam", () => {
   it.each(cariData.items.map((item) => [item.id, item] as const))("%s, seeds 1–300 × every scenario", (id, item) => {
     const outcomes = OUTCOMES[id];
@@ -82,6 +94,11 @@ describe("L04 outcome coverage: every expected outcome of every question in ever
         });
         expect(key, `${id} ${scenario.id} seed ${seed}`).toEqual(exact);
         expect(approximate, `${id} ${scenario.id} seed ${seed}`).not.toEqual(exact);
+        const descending = columnIn(exam, "H").map((x, i) => {
+          const row = descendingRow(codes, x as string);
+          return row < 0 ? null : value(master[row], row, qty[i] as number);
+        });
+        expect(descending, `${id} ${scenario.id} seed ${seed} (MATCH -1)`).not.toEqual(exact);
       }
     }
   }, 180_000);
@@ -102,6 +119,8 @@ describe("L04 outcome coverage: every expected outcome of every question in ever
     expect(approximateIndex(["A-500", "A-101", "A-205"], "A-150")).toBe(1);
     expect(approximateIndex(["A-500", "A-600", "A-205"], "A-205")).toBe(-1);
     expect(approximateIndex(["A-310", "A-101", "A-205"], "A-310", "ceil")).toBe(2);
+    expect(approximateIndex(["A-310", "A-205", "A-101"], "A-205", "descending")).toBe(1);
+    expect(approximateIndex(["A-101", "A-205", "A-310"], "A-310", "descending")).toBe(-1);
   });
 
   it("showsOutcome: varied refuses one repeated value; notFound needs its value", () => {

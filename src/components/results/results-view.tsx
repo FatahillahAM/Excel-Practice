@@ -11,6 +11,8 @@ import { ResultsFocus } from "./results-focus";
 import { ScoreBadge } from "./score-badge";
 
 export const RESULTS_HEADING_ID = "results-heading";
+/** The V1-end line under the heading, which describes it (`aria-describedby`). */
+export const V1_END_ID = "results-v1-end";
 
 /**
  * The ≥ 80 Outcome panel (mockup, P2): a `glow-soft` radial tint behind the
@@ -90,11 +92,11 @@ export function ResultsView({ itemId, item, level, result, durationSeconds, newR
               itemId
             )}
           </p>
-          <PageTitle id={RESULTS_HEADING_ID} tabIndex={-1} className="[overflow-wrap:anywhere]">
+          <PageTitle id={RESULTS_HEADING_ID} tabIndex={-1} describedBy={v1End !== null ? V1_END_ID : undefined} className="[overflow-wrap:anywhere]">
             {heading}
           </PageTitle>
           {v1End !== null ? (
-            <p data-slot="v1-end" className="font-bold text-primary">
+            <p id={V1_END_ID} data-slot="v1-end" className="font-bold text-primary">
               {v1End}
             </p>
           ) : null}

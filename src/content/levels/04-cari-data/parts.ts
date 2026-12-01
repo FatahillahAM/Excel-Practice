@@ -60,6 +60,8 @@ export const usesFunctions = (...functions: string[]): Check => ({ name: "uses_f
 export const usesAnyOf = (...functions: string[]): Check => ({ name: "uses_any_function", functions });
 /** The row's own lookup value (`H2` down the order table), `$` or not: a code typed into the formula fails. */
 export const usesKey = (ref: string): Check => ({ name: "uses_reference", ref, anyDollar: true });
+/** The reference exactly as declared, `$` included (`$H2`: the column must be locked, the mixed reference is the lesson). */
+export const usesReference = (ref: string): Check => ({ name: "uses_reference", ref });
 /** Any lookup accepted where the question does not teach one: XLOOKUP, VLOOKUP, or INDEX with MATCH. */
 export const ANY_LOOKUP = ["XLOOKUP", "VLOOKUP", "INDEX"] as const;
 /** A lookup that can return a column left of the key: XLOOKUP, or INDEX with MATCH. */
@@ -199,21 +201,26 @@ export const dataRows = (master: readonly Part[]) => `Data part ada di baris 2 s
  * The index an approximate-match lookup lands on in `values` for `x`, as the
  * binary search Excel runs on a range it assumes sorted ascending: probe the
  * middle (`floor` or `ceil` of the two ends), go right while the probed value
- * is ≤ `x`, return the last index left of the stop, or −1 (#N/A) when every
+ * is ≤ `x` (≥ `x` in `descending` mode, MATCH with -1), return the last index left of the stop, or −1 (#N/A) when every
  * probe was greater. Text compares case-insensitively; Level 4 codes share one
  * prefix and three digits, so their order is plain character order.
  */
-export function approximateIndex(values: readonly string[], x: string, middle: "floor" | "ceil" = "floor"): number {
+export function approximateIndex(values: readonly string[], x: string, middle: "floor" | "ceil" | "descending" = "floor"): number {
   const key = x.toUpperCase();
   let lo = 0;
   let hi = values.length - 1;
   while (lo <= hi) {
-    const mid = middle === "floor" ? Math.floor((lo + hi) / 2) : Math.ceil((lo + hi) / 2);
-    if (values[mid].toUpperCase() <= key) lo = mid + 1;
+    const mid = middle === "ceil" ? Math.ceil((lo + hi) / 2) : Math.floor((lo + hi) / 2);
+    const probe = values[mid].toUpperCase();
+    // `descending`: MATCH(…,-1) assumes the range sorted descending and goes right while the probe is ≥ `x`.
+    if (middle === "descending" ? probe >= key : probe <= key) lo = mid + 1;
     else hi = mid - 1;
   }
   return hi;
 }
+
+/** The approximate searches an `approximate` outcome must all miss: VLOOKUP / MATCH(…,1) with either middle, and MATCH(…,-1). */
+export const APPROXIMATE_MODES = ["floor", "ceil", "descending"] as const;
 
 /** Draws of an exam before one covering every outcome is kept (`drawCovering`). */
 export const MAX_COVER_DRAWS = 1000;
@@ -229,7 +236,7 @@ export type Outcome = "varied" | ApproximateOutcome | NotFoundOutcome;
 
 /**
  * `approximate`: the key computed with an approximate-match lookup (VLOOKUP
- * without `FALSE`, MATCH without `0`; `approximateIndex`, with either middle)
+ * without `FALSE`, MATCH without `0` or with `-1`; `approximateIndex`, every `APPROXIMATE_MODES`)
  * differs from the exact key in at least one cell, so leaving out the exact
  * match cannot pass. `keys` recomputes the question's key from the exam's
  * Data with the master row a lookup lands on (`row` → index, −1 for #N/A).
@@ -256,7 +263,7 @@ export function showsOutcome(key: Readonly<Record<string, ExamCellValue>>, outco
   if (outcome === "varied") return new Set(values).size > 1;
   if (outcome.kind === "notFound") return values.includes(outcome.value);
   if (exam === undefined) return false;
-  return (["floor", "ceil"] as const).every((middle) => {
+  return APPROXIMATE_MODES.every((middle) => {
     const approximate = outcome.keys(exam, (codes, x) => approximateIndex(codes, x, middle));
     return Object.entries(key).some(([ref, value]) => approximate[ref] !== value);
   });

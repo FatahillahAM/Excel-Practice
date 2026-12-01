@@ -43,14 +43,14 @@ export function TipsCard({
           <span className="rounded-sm bg-muted px-1.5 py-0.5 font-mono text-[11px] leading-[1.2] font-bold text-muted-foreground">{`Level ${levelNumber}`}</span>
         )}
         {status.length === 0 ? null : (
-          <span className="flex flex-wrap justify-end gap-x-2 text-[12px] font-bold">
+          <ul aria-label="Soal" lang="id" className="flex flex-wrap justify-end gap-x-2 text-[12px] font-bold">
             {status.map((entry) => (
-              <span key={entry.number} data-slot="tip-question" className={entry.correct ? "text-success" : "text-destructive"}>
+              <li key={entry.number} data-slot="tip-question" className={entry.correct ? "text-success" : "text-destructive"}>
                 <span aria-hidden="true">{entry.correct ? "✓" : "✗"}</span> <span lang="id">{resultsMessages.question(entry.number)}</span>
                 {` · ${entry.correct ? "Correct" : "Wrong"}`}
-              </span>
+              </li>
             ))}
-          </span>
+          </ul>
         )}
       </div>
       <h3 lang="id" className="text-[16px] leading-[1.3] font-extrabold">

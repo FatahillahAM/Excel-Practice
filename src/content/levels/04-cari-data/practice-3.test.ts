@@ -13,7 +13,8 @@ describe("L04-P3 (XLOOKUP if_not_found, copied right)", () => {
       formulas: ["XLOOKUP(H2", "XLOOKUP($H2", '"TIDAKADA")', ",0)", "C$2:C$"],
     });
     const exam = practice3.generate(1, scenarios[0]);
-    expect(exam.questions[2].checks).toContainEqual({ name: "uses_reference", ref: "$H2", anyDollar: true });
+    expect(exam.questions[2].checks).toContainEqual({ name: "uses_reference", ref: "$H2" });
+    expect(exam.questions[2].checks.some((c) => c.name === "uses_reference" && c.anyDollar)).toBe(false);
   }, 30_000);
 
   it("computes every key from the generated master and codes; missing codes give Tidak ada / 0 (R2, R3)", () => {

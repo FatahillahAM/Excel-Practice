@@ -14,6 +14,14 @@ describe("richSegments", () => {
     expect(richSegments("satu ` saja")).toEqual([{ kind: "text", value: "satu ` saja" }]);
   });
 
+  it("an empty pair stays text; an unclosed backtick after a span stays text", () => {
+    expect(richSegments("a `` b")).toEqual([{ kind: "text", value: "a `` b" }]);
+    expect(richSegments("`A` dan `B")).toEqual([
+      { kind: "code", value: "A" },
+      { kind: "text", value: " dan `B" },
+    ]);
+  });
+
   it("plainText drops the backticks (search)", () => {
     expect(plainText("`XLOOKUP`: cari")).toBe("XLOOKUP: cari");
   });
@@ -46,6 +54,10 @@ describe("reasonSegments", () => {
       "K3",
       "#NAME?",
     ]);
+  });
+
+  it("leaves allowlisted words and keys as text", () => {
+    expect(reasonSegments("Status OK di PT Maju, tekan F4.").every((segment) => segment.kind === "text")).toBe(true);
   });
 
   it("keeps backtick spans as code", () => {

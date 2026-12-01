@@ -85,9 +85,18 @@ Depends on 5.4 (and transitively 5.1–5.3; backfill touches all modules). Code 
 - 2026-12-01: Test L04 has 6 questions (the instruction-line cap, `MAX_QUESTIONS`), not 6–8. Hint quota 0, so each L04 question carries one hint (the snapshot contract needs ≥1) instead of three.
 - 2026-12-01: V1-end copy reuses the approved Level Callout line "Level 4 complete — Level 5 is coming soon" (em dash, already in the level panel and Level Path) on Results, instead of the matrix's "Level 4 complete! Level 5 is coming soon".
 - 2026-12-01: VLOOKUP is accepted only where the question allows any lookup (P5 Q1–Q2, T Q3) or teaches it (P1, T Q1); look-ups by name (look left) accept XLOOKUP or INDEX only. The approximate-match outcome is checked on code look-ups only: codes share a prefix and three digits, so the simulated binary search order equals Excel's; names (spaces, commas) could collate differently.
+- 2026-12-01 (review): `IFERROR` around `XLOOKUP` (P3 Q1–Q3, T Q6) is accepted: valid Excel giving the same values; no check forbids it.
+- 2026-12-01 (review): `XLOOKUP` with search_mode 2 (binary search) is accepted; it still has to give the key values.
+- 2026-12-01 (review): the `approximate` outcome now also covers MATCH(…,-1) (`approximateIndex` `descending` mode, `APPROXIMATE_MODES`): by code, a descending match misses the key in at least one row, seeds 1–300 × every scenario. Look-ups by name have no approximate outcome, so a rare approximate or descending match by name can still give the right values.
+- 2026-12-01 (review): P3 Q3 requires `$H2` exactly (`uses_reference` without `anyDollar`): the mixed reference is the lesson. Seed-7 data and expected scores unchanged; the prefilled files have the same contents.
 - 2026-12-01: P3 "multi-column" is one XLOOKUP copied right over K:L with a mixed reference (`$H2`, `C$2:C$9`), not a spilled multi-column return.
 
 ## Review Triage Log
+
+- Reviews (content+grading, UI+markup+intent), 2026-12-01: no blocking defects; keys recomputed for 19,800 exams.
+- Fixed: MATCH(-1) covered by a descending approximate mode; P3 Q3 requires `$H2` exactly; tests for Tips search, hint markup, `reasonSegments` allowlist, `richSegments` edge cases; V1-end line linked via `aria-describedby`; Tips Card status as a list.
+- Accepted (documented): IFERROR around XLOOKUP; XLOOKUP search_mode 2; rare approximate MATCH on name lookups.
+- Pending (hitl): Excel 2021 re-save of the prefilled l04-p2-{correct,typed-values}, l04-t-{correct,typed-values,wrong-function}.
 
 ## Design Notes
 

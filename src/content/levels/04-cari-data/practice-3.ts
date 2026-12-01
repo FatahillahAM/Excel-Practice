@@ -16,6 +16,7 @@ import {
   tipOf,
   usesFunctions,
   usesKey,
+  usesReference,
   type Outcomes,
   type Part,
 } from "./parts";
@@ -134,7 +135,7 @@ function build(random: Random, scenario: CariScenario): GeneratedExam {
       points: 40,
       sheet: DATA_SHEET,
       range: `K2:L${end}`,
-      checks: [...BASE_CHECKS, usesFunctions("XLOOKUP"), usesKey("$H2")],
+      checks: [...BASE_CHECKS, usesFunctions("XLOOKUP"), usesReference("$H2")],
       key: gridKey(`K2:L${end}`, codes, master, [(p) => p.category, (p) => p.stock], NOT_FOUND_TEXT),
       hints: ["Kolom kode dikunci hurufnya saja; kolom hasil dikunci barisnya saja supaya bergeser dari Kategori ke Stok saat disalin ke kanan."],
       tip: tipOf(P3_TIPS.mixedRef),
