@@ -81,7 +81,7 @@ function build(random: Random, scenario: HitungScenario): GeneratedExam {
   const products = scenario.products.map((p) => p.name);
   const lineEnd = lines.length + 1;
   const productEnd = products.length + 1;
-  const copied = (column: string, end: number) => `Rumus di ${column}2 harus tetap benar saat disalin ke bawah sampai ${column}${end}.`;
+  const copied = (column: string, end: number) => `Data batch ada di baris 2 sampai ${batches.length + 1}. Rumus di ${column}2 harus tetap benar saat disalin ke bawah sampai ${column}${end}.`;
 
   const data = dataCells(
     batches,

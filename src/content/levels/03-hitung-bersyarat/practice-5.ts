@@ -96,7 +96,7 @@ function build(random: Random, scenario: HitungScenario): GeneratedExam {
       number: 1,
       prompt:
         `Di J2:${lastColumn}${lineEnd}, isi tabel lini × shift: hitung batch yang "Lini"-nya sama dengan nama lini di kolom I dan "Shift"-nya sama dengan nama shift di baris 1. ` +
-        `Pakai COUNTIFS. Rumus di J2 harus tetap benar saat disalin ke kanan sampai kolom ${lastColumn} dan ke bawah sampai baris ${lineEnd}.`,
+        `Pakai COUNTIFS. Data batch ada di baris 2 sampai ${batches.length + 1}. Rumus di J2 harus tetap benar saat disalin ke kanan sampai kolom ${lastColumn} dan ke bawah sampai baris ${lineEnd}.`,
       points: 40,
       sheet: DATA_SHEET,
       range: `J2:${lastColumn}${lineEnd}`,
@@ -113,7 +113,7 @@ function build(random: Random, scenario: HitungScenario): GeneratedExam {
       number: 2,
       prompt:
         `Di R2:R${productEnd}, isi ${P5_HEADERS.shiftUnits}: jumlahkan "Unit Diproduksi" batch yang "Produk"-nya sama dengan nama produk di kolom Q dan "Shift"-nya sama dengan ${PARAM_LABELS.shift} di O2. ` +
-        `Pakai SUMIFS. Rumus di R2 harus tetap benar saat disalin ke bawah sampai R${productEnd}.`,
+        `Pakai SUMIFS. Data batch ada di baris 2 sampai ${batches.length + 1}. Rumus di R2 harus tetap benar saat disalin ke bawah sampai R${productEnd}.`,
       points: 30,
       sheet: DATA_SHEET,
       range: `R2:R${productEnd}`,
@@ -130,7 +130,7 @@ function build(random: Random, scenario: HitungScenario): GeneratedExam {
       number: 3,
       prompt:
         `Di S2:S${productEnd}, isi ${P5_HEADERS.average}: rata-rata "Unit Diproduksi" per batch untuk produk di kolom Q. ` +
-        `Rumus di S2 harus tetap benar saat disalin ke bawah sampai S${productEnd}.`,
+        `Data batch ada di baris 2 sampai ${batches.length + 1}. Rumus di S2 harus tetap benar saat disalin ke bawah sampai S${productEnd}.`,
       points: 30,
       sheet: DATA_SHEET,
       range: `S2:S${productEnd}`,
