@@ -88,7 +88,7 @@ function build(random: Random, scenario: HitungScenario): GeneratedExam {
   // The product that leaves the most lines a batch with downtime, so every key of Q4 can be above 0.
   const product = bestOf(random, scenario.products.map((p) => p.name), (p) => linesWith(lines, batches, (b) => b.product === p && b.downtime > 0));
   const end = lines.length + 1;
-  const copied = (column: string) => `Rumus di ${column}2 harus tetap benar saat disalin ke bawah sampai ${column}${end}.`;
+  const copied = (column: string) => `Data batch ada di baris 2 sampai ${batches.length + 1}. Rumus di ${column}2 harus tetap benar saat disalin ke bawah sampai ${column}${end}.`;
 
   const data = dataCells(batches, [{ column: "I", header: LINE_HEADER, values: lines, answerHeaders: Object.values(P2_HEADERS) }], [
     [PARAM_LABELS.shift, shift],

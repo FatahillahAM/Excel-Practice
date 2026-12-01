@@ -47,7 +47,7 @@ describe("level registry", () => {
     for (const candidate of levels) expect(levelModuleSchema.safeParse(candidate).success).toBe(true);
     expect(levels[1]).toMatchObject({ number: 2, name: "Logika", phase: "v1", hintQuota: 2, contentVersion: 1 });
     expect(levels[1].items.map((item) => item.id)).toEqual(["L02-P1", "L02-P2", "L02-P3", "L02-P4", "L02-P5", "L02-T"]);
-    expect(levels[2]).toMatchObject({ number: 3, name: "Hitung bersyarat", phase: "v1", hintQuota: 1, contentVersion: 1 });
+    expect(levels[2]).toMatchObject({ number: 3, name: "Hitung bersyarat", phase: "v1", hintQuota: 1, contentVersion: 2 });
     expect(levels[2].items.map((item) => item.id)).toEqual(["L03-P1", "L03-P2", "L03-P3", "L03-P4", "L03-P5", "L03-T"]);
     expect(levels[2].functions).toEqual(["COUNTIFS", "SUMIFS", "AVERAGEIFS", "MAXIFS", "MINIFS"]);
   });

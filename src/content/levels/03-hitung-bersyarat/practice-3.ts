@@ -87,7 +87,7 @@ function build(random: Random, scenario: HitungScenario): GeneratedExam {
   const shift = bestOf(random, scenario.shifts, (s) => linesWith(lines, batches, (b) => b.shift === s));
   const limit = splitLimit(random, batches.map((b) => b.downtime));
   const end = lines.length + 1;
-  const copied = (column: string) => `Rumus di ${column}2 harus tetap benar saat disalin ke bawah sampai ${column}${end}.`;
+  const copied = (column: string) => `Data batch ada di baris 2 sampai ${batches.length + 1}. Rumus di ${column}2 harus tetap benar saat disalin ke bawah sampai ${column}${end}.`;
 
   const data = dataCells(batches, [{ column: "I", header: LINE_HEADER, values: lines, answerHeaders: Object.values(P3_HEADERS) }], [
     [PARAM_LABELS.shift, shift],
