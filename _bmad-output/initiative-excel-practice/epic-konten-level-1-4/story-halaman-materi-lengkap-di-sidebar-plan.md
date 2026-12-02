@@ -3,7 +3,7 @@ title: 'Halaman Materi lengkap di sidebar'
 type: 'feature'
 ticket: '8'
 created: '2026-12-02'
-status: draft
+status: built
 route: 'full'
 route_source: 'auto'
 review: ''
@@ -108,3 +108,4 @@ context: ['{project-root}/_bmad-output/specs/spec-excel-practice/content-generat
 Teks UI baru (perlu disetujui): menu "Materi", judul halaman "Materi", tautan "Baca materi lengkap", serta "Sebelumnya" / "Berikutnya".
 
 ## Review Triage Log
+- Review gabungan (2026-12-02): 1 blocker (contoh `$A2*B$1` merujuk header teks → header angka + tes), 3 should-fix (lang tabel, aria-labelledby, satu pembentuk URL `lessonPath`), 3 nit (komentar dynamicParams, nav tanpa span kosong, lang "Baris") — semua diterapkan. User menyetujui 20 topik termasuk IFERROR dan tautan kartu lintas level.
