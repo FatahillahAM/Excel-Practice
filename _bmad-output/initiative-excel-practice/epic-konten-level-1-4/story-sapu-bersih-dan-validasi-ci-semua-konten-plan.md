@@ -3,7 +3,7 @@ title: 'Sapu bersih dan validasi CI semua konten'
 type: 'chore'
 ticket: '6'
 created: '2026-12-02'
-status: in-progress
+status: built
 route: 'oneshot'
 route_source: 'auto'
 review: 'quick'
@@ -28,11 +28,11 @@ Tutup epic 5 dengan dua hal:
 | Entri | Disposisi |
 |---|---|
 | Operator intersection di `normalizeFormula` | done — 5.4 |
-| `_xludf.` → `unknown_function` | done — 5.4 |
-| `t="str"` dengan `<v>` kosong | done — 5.4 |
+| `_xludf.` → `unknown_function` | done — 5.3 |
+| `t="str"` dengan `<v>` kosong | done — 5.3 (dihitung "" Excel; benar bila kunci "") |
 | Istilah Excel sebagai `<code lang="en">` | done — 5.5 (RichText) |
 | Tip dobel di Results | done — 5.5 (dedupe) |
-| Jenis item (Test/Practice) dari registry live | dikerjakan di sini: turunkan dari id item (akhiran `-T`) bila item tidak ada di registry |
+| Jenis item (Test/Practice) dari registry live | sudah ada: `itemView` jatuh ke `itemFromId` (akhiran `-T`), dengan tes |
 | Test "unavailable" tanpa penjelasan | done — Level 1–4 punya Test (5.1–5.5); Level 5–9 di luar V1 |
 | Hitungan "levels passed of 9" di sidebar | done / dicek di Production 4.7 (D) |
 | Gating Start di HP (cek kelas CSS saja) | tetap accepted |
@@ -53,3 +53,4 @@ Untuk setiap item di registry, dengan setiap skenario dan 2 seed:
 - Tidak ada entri epic 5 yang masih terbuka di `deferred-work.md`.
 
 ## Review Triage Log
+- Self-review (quick): tes baru 24 item × skenario × 2 seed tanpa skip; kunci L02–L04 dicek lewat helper outcome yang ada, L01 lewat fixture emas (tidak dihitung ulang penuh — diterima, menghindari duplikasi generator). Koreksi tabel disposisi: `_xludf.`/`t="str"` selesai di 5.3; fallback jenis item sudah ada.
