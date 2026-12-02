@@ -174,6 +174,7 @@ function build(random: Random, scenario: HitungScenario): GeneratedExam {
 export const P4_MATERI: readonly MateriCard[] = [
   {
     id: "l03-p4-maxifs",
+    lessonId: "maxifs-minifs",
     title: "`MAXIFS`: nilai terbesar bersyarat",
     concept: "`MAXIFS` mencari angka terbesar dari baris yang cocok saja. Kolom yang dicari nilainya ditulis paling depan.",
     example: { formula: '=MAXIFS(E6:E70,A6:A70,"Kompresor")', note: "suhu tertinggi yang pernah dicatat mesin Kompresor." },
@@ -182,6 +183,7 @@ export const P4_MATERI: readonly MateriCard[] = [
   },
   {
     id: "l03-p4-minifs",
+    lessonId: "maxifs-minifs",
     title: "`MINIFS`: nilai terkecil bersyarat",
     concept: "`MINIFS` sama persis dengan `MAXIFS`, hanya mencari yang terkecil. Tanpa baris cocok, keduanya memberi 0, bukan error.",
     example: { formula: "=MINIFS(G6:G70,C6:C70,Z2,D6:D70,Z3)", note: "harga termurah dari pemasok di `Z2` untuk bahan di `Z3`." },

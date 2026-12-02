@@ -149,6 +149,7 @@ function build(random: Random, scenario: CariScenario): GeneratedExam {
 export const P3_MATERI: readonly MateriCard[] = [
   {
     id: "l04-p3-if-not-found",
+    lessonId: "xlookup",
     title: "Kalau tidak ketemu: argumen keempat",
     concept: "Kode yang tidak ada membuat `XLOOKUP` menghasilkan `#N/A`. Argumen keempat mengganti error itu dengan teks atau angka pilihanmu.",
     example: { formula: '=XLOOKUP(C6,Pemasok!$A$3:$A$30,Pemasok!$B$3:$B$30,"Belum terdaftar")', note: "nama pemasok, atau `Belum terdaftar` bila kodenya belum ada." },
@@ -157,6 +158,7 @@ export const P3_MATERI: readonly MateriCard[] = [
   },
   {
     id: "l04-p3-pengganti-angka",
+    lessonId: "xlookup",
     title: "Pengganti angka untuk kolom angka",
     concept: "Di kolom yang akan dijumlah, pakai angka `0` sebagai pengganti supaya kolomnya tetap angka semua.",
     example: { formula: "=XLOOKUP(C6,Pemasok!$A$3:$A$30,Pemasok!$D$3:$D$30,0)", note: "ongkos kirim pemasok, `0` bila kodenya belum ada." },
@@ -165,6 +167,7 @@ export const P3_MATERI: readonly MateriCard[] = [
   },
   {
     id: "l04-p3-salin-kanan",
+    lessonId: "xlookup",
     title: "Satu rumus, salin ke kanan dan ke bawah",
     concept: "Kunci huruf kolom sel yang dicari (`$C6`) supaya tetap di kolomnya, dan kunci baris kolom hasil (`D$3:D$30`) supaya hanya bergeser ke kanan.",
     example: { formula: "=XLOOKUP($C6,Mold!$A$3:$A$30,Mold!D$3:D$30)", note: "disalin ke kanan menjadi `E$3:E$30`, ke bawah menjadi `$C7`." },

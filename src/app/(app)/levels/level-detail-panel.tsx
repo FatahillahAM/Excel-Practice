@@ -216,7 +216,7 @@ export function LevelDetailPanel({
                         Best {best(practice.itemId)} · {time(practice.itemId)}
                       </span>
                     )}
-                    {practice.status !== "next" && <MateriSheet itemLabel={practice.label} cards={practice.materi} />}
+                    {practice.status !== "next" && <MateriSheet itemLabel={practice.label} cards={practice.materi} levelId={level.id} />}
                     {practice.practiceAgain && practice.itemId && again(practice.itemId)}
                   </td>
                   <td className={cn(VALUE, "hidden px-2 sm:table-cell")}>{best(practice.itemId)}</td>
@@ -275,7 +275,7 @@ export function LevelDetailPanel({
 
       {nextPractice && (
         <div data-slot="materi-next" className="pt-1">
-          <MateriSheet itemLabel={nextPractice.label} cards={nextPractice.materi} prominent />
+          <MateriSheet itemLabel={nextPractice.label} cards={nextPractice.materi} levelId={level.id} prominent />
         </div>
       )}
 

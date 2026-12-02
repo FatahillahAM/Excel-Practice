@@ -167,6 +167,7 @@ function generate(seed: number, scenario: FondasiScenario): GeneratedExam {
 export const P3_MATERI: readonly MateriCard[] = [
   {
     id: "l01-p3-sort",
+    lessonId: "sort-filter-spill",
     title: "`SORT`: urut naik atau turun",
     concept:
       "`SORT` menampilkan salinan data yang sudah urut; data aslinya tidak berubah. Argumen ketiga `1` berarti naik (kecil ke besar), `-1` turun (besar ke kecil). Kalau range-nya beberapa kolom, argumen kedua memilih kolom kuncinya.",
@@ -180,6 +181,7 @@ export const P3_MATERI: readonly MateriCard[] = [
   },
   {
     id: "l01-p3-sortby",
+    lessonId: "sort-filter-spill",
     title: "`SORTBY`: urut berdasarkan kolom lain",
     concept:
       "`SORTBY` menampilkan satu kolom, tapi urutannya diambil dari kolom lain. Misalnya nama operator diurutkan dari jam kerjanya.",
@@ -193,6 +195,7 @@ export const P3_MATERI: readonly MateriCard[] = [
   },
   {
     id: "l01-p3-spill",
+    lessonId: "sort-filter-spill",
     title: "Spill: cukup satu sel",
     concept:
       "Rumus `SORT` dan `SORTBY` mengisi banyak sel sekaligus dari satu sel (spill). Sel di bawahnya jangan diisi: kalau terhalang, muncul `#SPILL!`.",

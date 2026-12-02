@@ -17,6 +17,7 @@ export function MateriSheet({
   itemLabel,
   cards,
   prominent = false,
+  levelId,
   className,
 }: {
   /** "Practice 1": the sheet's title is "Materi Practice 1". */
@@ -24,6 +25,8 @@ export function MateriSheet({
   cards: readonly MateriCard[];
   /** The next Practice's row above Start: a full-width outlined row instead of a link-style button. */
   prominent?: boolean;
+  /** The level's id: cards with a `lessonId` link to their full lesson (5.8). */
+  levelId?: string;
   className?: string;
 }) {
   if (cards.length === 0) return null;
@@ -53,7 +56,7 @@ export function MateriSheet({
           </SheetDescription>
         </SheetHeader>
         <div data-slot="materi-sheet-body" className="min-h-0 flex-1 overflow-y-auto p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:pb-4">
-          <MateriCards cards={cards} />
+          <MateriCards cards={cards} levelId={levelId} />
         </div>
       </SheetContent>
     </Sheet>

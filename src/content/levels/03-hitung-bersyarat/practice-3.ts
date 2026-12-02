@@ -151,6 +151,7 @@ function build(random: Random, scenario: HitungScenario): GeneratedExam {
 export const P3_MATERI: readonly MateriCard[] = [
   {
     id: "l03-p3-averageifs",
+    lessonId: "averageif-averageifs",
     title: "`AVERAGEIFS`: rata-rata bersyarat",
     concept: "`AVERAGEIFS` merata-rata satu kolom dari baris yang cocok saja. Susunannya sama dengan `SUMIFS`: kolom yang dirata-rata paling depan.",
     example: { formula: '=AVERAGEIFS(D3:D90,B3:B90,"Ekspedisi A")', note: "rata-rata lama kirim (hari) untuk Ekspedisi A." },
@@ -159,6 +160,7 @@ export const P3_MATERI: readonly MateriCard[] = [
   },
   {
     id: "l03-p3-div0",
+    lessonId: "averageif-averageifs",
     title: "Kenapa muncul `#DIV/0!`?",
     concept: "Bila tidak ada baris yang cocok, tidak ada yang bisa dibagi dan `AVERAGEIFS` memberi `#DIV/0!`. Cek kriterianya dengan `COUNTIFS` di sel lain.",
     example: { formula: "=COUNTIFS(B3:B90,X1)", note: "0 berarti kriteria di `X1` tidak cocok dengan baris mana pun, misalnya salah eja." },
@@ -167,6 +169,7 @@ export const P3_MATERI: readonly MateriCard[] = [
   },
   {
     id: "l03-p3-format",
+    lessonId: "averageif-averageifs",
     title: "Atur desimal tanpa mengubah nilai",
     concept: "Rata-rata sering berdesimal panjang. Ubah tampilannya lewat Format Cells; nilai di sel tetap utuh.",
     example: { formula: '=AVERAGEIFS(F3:F90,C3:C90,">="&Y1)', note: "rata-rata suhu oven dari baris yang tekanannya minimal angka di `Y1`." },

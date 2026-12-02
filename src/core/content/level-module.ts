@@ -106,6 +106,8 @@ export interface LevelModule<S extends Scenario = Scenario> {
   /** The level's scenario shape (extends `scenarioSchema`); every scenario must pass it. */
   scenarioSchema: z.ZodType<S>;
   items: readonly LevelItem<S>[];
+  /** The level's full lessons (5.8), in reading order; the Materi page lists them. */
+  lessons?: readonly Lesson[];
 }
 
 /** Item ids, as the `attempts.item_id` check in migration 20261102000001. */
@@ -151,6 +153,19 @@ export const SNAPSHOT_VERSION = 2;
 const MAX_ANSWER_CELLS = 2000;
 const A1_REF_RE = /^[A-Z]{1,3}[1-9]\d{0,6}$/;
 const KEBAB_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+/** A `MateriCard.lessonId`: `lesson-id` (same level) or `NN-level/lesson-id` (any level). */
+export const LESSON_REF_RE = /^(?:\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*\/)?[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+/** The Materi page of a lesson: the one place the `/materi` URL format lives. */
+export function lessonPath(levelId: string, lessonId: string): string {
+  return `/materi/${levelId}/${lessonId}`;
+}
+
+/** A card's `lessonId` as a level id and lesson id; a bare id belongs to `ownLevelId`. */
+export function resolveLessonRef(ref: string, ownLevelId: string): { levelId: string; lessonId: string } {
+  const slash = ref.indexOf("/");
+  return slash === -1 ? { levelId: ownLevelId, lessonId: ref } : { levelId: ref.slice(0, slash), lessonId: ref.slice(slash + 1) };
+}
 const ALLOWED_INSTRUCTIONS = new Set<string>([
   INSTRUCTIONS_CELLS.title,
   INSTRUCTIONS_CELLS.scenario,
@@ -247,6 +262,12 @@ export const materiCardSchema = z
       .strict(),
     steps: z.array(materiTextSchema(300)).min(1).max(MAX_MATERI_STEPS),
     shortcuts: z.array(z.string().max(40).regex(SHORTCUT_RE, "Shortcut must be Excel key names joined with + (Ctrl+D, F4)")).max(6),
+    /**
+     * The full lesson on this card's topic (5.8): the card links "Baca materi lengkap".
+     * A lesson id of the same level (`isi-cepat`), or `<level id>/<lesson id>` for another level
+     * (`02-logika/countif`; resolved by the level registry, `assertLessonRefsResolve`).
+     */
+    lessonId: z.string().regex(LESSON_REF_RE).max(130).optional(),
   })
   .strict();
 
@@ -262,6 +283,95 @@ function materiTexts(card: MateriCard): [string, (string | number)[]][] {
     ...card.steps.map((step, i): [string, (string | number)[]] => [step, ["steps", i]]),
     ...card.shortcuts.map((shortcut, i): [string, (string | number)[]] => [shortcut, ["shortcuts", i]]),
   ];
+}
+
+/** Examples per lesson, at least and at most (5.8). */
+export const MIN_LESSON_EXAMPLES = 2;
+export const MAX_LESSON_EXAMPLES = 4;
+
+const lessonCellSchema = z.union([z.string().max(60), z.number().finite()]);
+
+/** One worked example of a lesson: a small sheet (row 1 the headers, data from row 2), one formula, its result. */
+export const lessonExampleSchema = z
+  .object({
+    title: materiTextSchema(120),
+    table: z
+      .object({
+        /** Row 1 of the sheet, from column A: a label, or a number a formula calculates with (`=$A2*B$1`). */
+        headers: z.array(z.union([z.string().trim().min(1).max(60), z.number().finite()])).min(1).max(8),
+        /** Rows 2…, each as long as `headers` (`""` is an empty cell). */
+        rows: z.array(z.array(lessonCellSchema)).min(1).max(10),
+      })
+      .strict()
+      .refine((table) => table.rows.every((row) => row.length === table.headers.length), "Every row is as long as the headers"),
+    /** One formula as typed in Excel: starts with `=`. */
+    formula: z.string().trim().min(2).startsWith("=").max(160),
+    /** What the formula returns (Indonesian, markup allowed). */
+    result: materiTextSchema(300),
+    /** Why, step by step (Indonesian, markup allowed). */
+    note: materiTextSchema(800),
+  })
+  .strict();
+
+/**
+ * A full lesson (5.8): one topic of a level, read on `/materi/<level>/<lesson>`
+ * any time (no level gating). Static content, not graded, not in the snapshot.
+ * Text uses the Materi markup (`` `…` `` code, `[[Ctrl+T]]` keys).
+ */
+export const lessonSchema = z
+  .object({
+    /** Kebab-case, unique in the level: the URL segment. */
+    id: z.string().regex(KEBAB_RE).max(64),
+    title: materiTextSchema(120),
+    /** What it is and when to use it, in one or two sentences. */
+    summary: materiTextSchema(600),
+    sections: z
+      .array(z.object({ heading: materiTextSchema(120), paragraphs: z.array(materiTextSchema(1500)).min(1).max(8) }).strict())
+      .min(1)
+      .max(8),
+    syntax: z
+      .object({
+        formula: z.string().trim().min(2).startsWith("=").max(160),
+        args: z.array(z.object({ name: z.string().trim().min(1).max(60), explain: materiTextSchema(500) }).strict()).min(1).max(8),
+      })
+      .strict(),
+    examples: z.array(lessonExampleSchema).min(MIN_LESSON_EXAMPLES).max(MAX_LESSON_EXAMPLES),
+    mistakes: z.array(materiTextSchema(500)).min(1).max(8),
+    shortcuts: z
+      .array(
+        z
+          .object({
+            keys: z.string().max(40).regex(SHORTCUT_RE, "Shortcut must be Excel key names joined with + (Ctrl+D, F4)"),
+            explain: materiTextSchema(300),
+          })
+          .strict(),
+      )
+      .max(8),
+  })
+  .strict();
+
+export type Lesson = z.infer<typeof lessonSchema>;
+export type LessonExample = Lesson["examples"][number];
+
+/** Every text of a lesson, with its path (for the Microsoft 365-only check). */
+function lessonTexts(lesson: Lesson): [string, (string | number)[]][] {
+  const texts: [string, (string | number)[]][] = [
+    [lesson.title, ["title"]],
+    [lesson.summary, ["summary"]],
+    [lesson.syntax.formula, ["syntax", "formula"]],
+  ];
+  lesson.sections.forEach((section, s) => {
+    texts.push([section.heading, ["sections", s, "heading"]]);
+    section.paragraphs.forEach((p, i) => texts.push([p, ["sections", s, "paragraphs", i]]));
+  });
+  lesson.syntax.args.forEach((arg, a) => texts.push([`${arg.name} ${arg.explain}`, ["syntax", "args", a]]));
+  lesson.examples.forEach((example, e) => {
+    texts.push([example.title, ["examples", e, "title"]], [example.formula, ["examples", e, "formula"]]);
+    texts.push([example.result, ["examples", e, "result"]], [example.note, ["examples", e, "note"]]);
+  });
+  lesson.mistakes.forEach((m, i) => texts.push([m, ["mistakes", i]]));
+  lesson.shortcuts.forEach((k, i) => texts.push([k.explain, ["shortcuts", i]]));
+  return texts;
 }
 
 /** One hint: Indonesian text, not blank. */
@@ -451,6 +561,7 @@ export const levelModuleSchema = z
       "scenarioSchema must be a zod schema",
     ),
     items: z.array(levelItemSchema),
+    lessons: z.array(lessonSchema).optional(),
   })
   .superRefine((level, ctx) => {
     const nn = String(level.number).padStart(2, "0");
@@ -471,6 +582,12 @@ export const levelModuleSchema = z
         ctx.addIssue({ code: "custom", path: ["scenarios", index, "id"], message: `Duplicate scenario ${scenario.id}` });
       }
       scenarioIds.add(scenario.id);
+    });
+    const lessonIds = new Set<string>();
+    (level.lessons ?? []).forEach((lesson, l) => {
+      if (lessonIds.has(lesson.id)) ctx.addIssue({ code: "custom", path: ["lessons", l, "id"], message: `Duplicate lesson ${lesson.id}` });
+      lessonIds.add(lesson.id);
+      for (const [text, path] of lessonTexts(lesson)) addM365Issue(text, ["lessons", l, ...path], ctx);
     });
     const seen = new Set<string>();
     const materiIds = new Set<string>();
@@ -505,6 +622,11 @@ export const levelModuleSchema = z
         if (materiIds.has(card.id)) ctx.addIssue({ code: "custom", path: [...at, "id"], message: `Materi card ${card.id} is used twice in the level` });
         materiIds.add(card.id);
         for (const [text, path] of materiTexts(card)) addM365Issue(text, [...at, ...path], ctx);
+        // Same-level refs are checked here; `<level>/<lesson>` refs by the registry (it knows every level).
+        const ref = card.lessonId === undefined ? undefined : resolveLessonRef(card.lessonId, level.id);
+        if (ref !== undefined && ref.levelId === level.id && !lessonIds.has(ref.lessonId)) {
+          ctx.addIssue({ code: "custom", path: [...at, "lessonId"], message: `Materi card ${card.id} links lesson ${card.lessonId}, which the level does not have` });
+        }
       });
     });
   });

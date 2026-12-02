@@ -176,6 +176,7 @@ function generate(seed: number, scenario: FondasiScenario): GeneratedExam {
 export const P2_MATERI: readonly MateriCard[] = [
   {
     id: "l01-p2-ctrl-t",
+    lessonId: "excel-table",
     title: "Excel Table: [[Ctrl+T]] dan My table has headers",
     concept:
       "Excel Table mengubah range biasa jadi tabel bernama: ikut melebar saat baris baru ditambah, dan tiap kolom bisa dipanggil pakai namanya.",
@@ -189,6 +190,7 @@ export const P2_MATERI: readonly MateriCard[] = [
   },
   {
     id: "l01-p2-structured-reference",
+    lessonId: "excel-table",
     title: "Structured reference `Table1[Kolom]`",
     concept:
       "Di rumus, kolom Table ditulis dengan namanya, bukan alamat sel. Rumusnya tetap mencakup semua baris walau Table bertambah panjang.",
@@ -202,6 +204,7 @@ export const P2_MATERI: readonly MateriCard[] = [
   },
   {
     id: "l01-p2-sum-counta-max",
+    lessonId: "fungsi-dasar",
     title: "`SUM`, `COUNTA`, dan `MAX` pada kolom Table",
     concept:
       "`SUM` menjumlahkan angka, `COUNTA` menghitung sel yang terisi (teks juga dihitung), `MAX` mengambil nilai terbesar. Ketiganya bisa langsung diberi satu kolom Table.",
@@ -215,6 +218,7 @@ export const P2_MATERI: readonly MateriCard[] = [
   },
   {
     id: "l01-p2-autosum",
+    lessonId: "fungsi-dasar",
     title: "AutoSum dengan [[Alt+=]]",
     concept:
       "AutoSum menulis rumus `SUM` sendiri untuk angka di atas sel aktif. Cek dulu range yang ditebak Excel sebelum [[Enter]].",

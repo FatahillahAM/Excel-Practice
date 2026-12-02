@@ -154,6 +154,7 @@ function build(random: Random, scenario: HitungScenario): GeneratedExam {
 export const P1_MATERI: readonly MateriCard[] = [
   {
     id: "l03-p1-countifs",
+    lessonId: "countifs",
     title: "`COUNTIFS`: hitung baris yang cocok",
     concept: "`COUNTIFS` menghitung berapa baris yang memenuhi syarat. Tiap syarat ditulis berpasangan: rentang kriteria, lalu kriterianya.",
     example: { formula: '=COUNTIFS(C5:C60,"Retur")', note: "berapa baris di gudang yang statusnya Retur." },
@@ -162,6 +163,7 @@ export const P1_MATERI: readonly MateriCard[] = [
   },
   {
     id: "l03-p1-dua-syarat",
+    lessonId: "countifs",
     title: "Dua syarat, dua pasangan",
     concept: "Tambah pasangan rentang–kriteria untuk tiap syarat baru. Baris dihitung hanya bila semua syarat cocok. Kriteria boleh diambil dari sel.",
     example: { formula: "=COUNTIFS(A5:A60,R1,D5:D60,R2)", note: "baris dengan gudang sama dengan `R1` dan pemasok sama dengan `R2`." },
@@ -170,6 +172,7 @@ export const P1_MATERI: readonly MateriCard[] = [
   },
   {
     id: "l03-p1-operator",
+    lessonId: "countifs",
     title: "Kriteria lebih dari / kurang dari",
     concept: "Untuk perbandingan, tulis operatornya sebagai teks dalam kutip lalu sambung ke sel batas dengan `&`.",
     example: { formula: '=COUNTIFS(D5:D60,"<"&T1)', note: "baris dengan stok kurang dari angka di `T1`." },

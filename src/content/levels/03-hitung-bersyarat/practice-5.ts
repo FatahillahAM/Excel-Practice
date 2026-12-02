@@ -163,6 +163,7 @@ function build(random: Random, scenario: HitungScenario): GeneratedExam {
 export const P5_MATERI: readonly MateriCard[] = [
   {
     id: "l03-p5-campuran",
+    lessonId: "kriteria-dari-sel",
     title: "Referensi campuran: `$A5` dan `B$4`",
     concept: "`$` di depan huruf mengunci kolom, `$` di depan angka mengunci baris. Tabel dua arah memakai keduanya: satu kriteria di kolom kiri, satu di baris atas.",
     example: { formula: "=SUMIFS(Kirim!$E:$E,Kirim!$A:$A,$U5,Kirim!$C:$C,V$4)", note: "total kiriman gudang di kolom U untuk bulan di baris 4; disalin ke kanan dan ke bawah." },
@@ -171,6 +172,7 @@ export const P5_MATERI: readonly MateriCard[] = [
   },
   {
     id: "l03-p5-kolom-penuh",
+    lessonId: "kriteria-dari-sel",
     title: "Rentang terbatas atau kolom penuh",
     concept: "Rentang data boleh ditulis terbatas (`$C$5:$C$90`) atau satu kolom penuh (`C:C`). Kolom penuh tidak perlu dikunci barisnya dan ikut mencakup data baru.",
     example: { formula: '=COUNTIFS(C:C,"Lembur",F:F,W1)', note: "banyak catatan lembur untuk bagian di `W1`." },

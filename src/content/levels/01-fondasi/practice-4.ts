@@ -196,6 +196,7 @@ function generate(seed: number, scenario: FondasiScenario): GeneratedExam {
 export const P4_MATERI: readonly MateriCard[] = [
   {
     id: "l01-p4-filter",
+    lessonId: "sort-filter-spill",
     title: "`FILTER` dengan satu syarat",
     concept:
       "`FILTER` menampilkan baris yang memenuhi syarat saja. Syaratnya perbandingan satu kolom: `=` untuk sama dengan, `>` untuk lebih dari.",
@@ -209,6 +210,7 @@ export const P4_MATERI: readonly MateriCard[] = [
   },
   {
     id: "l01-p4-countif",
+    lessonId: "02-logika/countif",
     title: "`COUNTIF` untuk teks dan `\">\"&sel`",
     concept:
       "`COUNTIF` menghitung sel yang cocok dengan satu syarat. Syarat teks cukup ditulis dalam tanda kutip, misalnya `=COUNTIF(C2:C9,\"Malam\")`. Syarat perbandingan digabung dengan sel pakai `&`.",
@@ -221,6 +223,7 @@ export const P4_MATERI: readonly MateriCard[] = [
   },
   {
     id: "l01-p4-syarat-dari-sel",
+    lessonId: "02-logika/countif",
     title: "Syarat diambil dari sel, bukan diketik",
     concept:
       "Taruh syarat di sel sendiri lalu rujuk selnya, jangan ketik nilainya di rumus. Kalau isi sel syarat diganti, hasil `FILTER` dan `COUNTIF` ikut berubah.",

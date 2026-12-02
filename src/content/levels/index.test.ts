@@ -20,6 +20,7 @@ import { unwrappedExcelTerms } from "@/core/content/rich-text";
 import { canStart, levelProgress, type GradedAttempt } from "@/core/progress";
 import { assertTipsAgreeAcrossLevels, findItem, levels } from "./index";
 import { fondasi } from "./01-fondasi";
+import { LESSONS } from "./01-fondasi/lessons";
 import { DATA_HEADERS, practice1 } from "./01-fondasi/practice-1";
 import { fondasiScenarioSchema, scenarios, type FondasiScenario } from "./01-fondasi/scenarios";
 
@@ -282,6 +283,8 @@ const validLevel: LevelModule<FondasiScenario> = {
   scenarios,
   scenarioSchema: fondasiScenarioSchema,
   items: [practice1],
+  // practice1's Materi cards link these lessons (5.8).
+  lessons: LESSONS,
 };
 
 describe("defineLevelModule (load-time checks)", () => {

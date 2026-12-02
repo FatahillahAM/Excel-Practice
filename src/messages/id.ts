@@ -110,6 +110,12 @@ export const materiMessages = {
   row: (cards: number) => `Materi · ${cards} kartu`,
   /** The sheet's description, under the title. */
   helper: "Bacaan singkat sebelum mulai. Tidak dinilai, dan bisa dibuka lagi waktu mengerjakan.",
+  /** A card's link to its full lesson (5.8). */
+  readLesson: "Baca materi lengkap",
+  /** The Materi pages (5.8): title, previous and next lesson. */
+  pageTitle: "Materi",
+  previous: "Sebelumnya",
+  next: "Berikutnya",
 } as const;
 
 /**

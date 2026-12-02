@@ -189,6 +189,7 @@ function generate(seed: number, scenario: FondasiScenario): GeneratedExam {
 export const P5_MATERI: readonly MateriCard[] = [
   {
     id: "l01-p5-tabel-dua-arah",
+    lessonId: "referensi-relatif-absolut",
     title: "Referensi campuran untuk tabel dua arah",
     concept:
       "Di tabel dua arah, satu nilai diambil dari baris judul dan satu dari kolom judul. Kunci barisnya saja pada judul atas (`G$4`) dan kolomnya saja pada judul kiri (`$F5`), supaya rumus tetap benar ke segala arah.",
@@ -202,6 +203,7 @@ export const P5_MATERI: readonly MateriCard[] = [
   },
   {
     id: "l01-p5-bagi-max-baris",
+    lessonId: "fungsi-dasar",
     title: "Bagi dengan `MAX` sebaris",
     concept:
       "Untuk membandingkan tiap nilai dengan yang terbesar di barisnya, bagi dengan `MAX` baris itu. Kunci kolomnya saja, supaya range tetap saat di-copy ke kanan tapi ikut pindah baris saat di-copy ke bawah.",
@@ -215,6 +217,7 @@ export const P5_MATERI: readonly MateriCard[] = [
   },
   {
     id: "l01-p5-total-berjalan",
+    lessonId: "referensi-relatif-absolut",
     title: "Total berjalan dengan range yang memanjang",
     concept:
       "Total berjalan menjumlahkan dari sel pertama sampai sel itu. Kunci awal range dengan `$`, biarkan ujungnya bebas supaya range memanjang saat di-copy. Contoh ini berjalan ke kanan, per bulan dalam satu baris.",

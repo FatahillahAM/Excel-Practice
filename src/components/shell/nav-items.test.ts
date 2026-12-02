@@ -6,6 +6,7 @@ describe("menu", () => {
     expect(MENU_ITEMS.map((i) => i.label)).toEqual([
       "Dashboard",
       "Level Map",
+      "Materi",
       "History",
       "Records",
       "Tips & Tricks",
@@ -18,6 +19,7 @@ describe("menu", () => {
     expect([...MENU_ITEMS, ...GENERAL_ITEMS].map((i) => i.href)).toEqual([
       "/dashboard",
       "/levels",
+      "/materi",
       "/history",
       "/records",
       "/tips",
@@ -34,6 +36,8 @@ describe("activeNavItem", () => {
     ["/history", "History"],
     ["/history/", "History"],
     ["/history/abc-123", "History"],
+    ["/materi", "Materi"],
+    ["/materi/01-fondasi/isi-cepat", "Materi"],
     ["/records", "Records"],
     ["/tips", "Tips & Tricks"],
     ["/setup-guide", "Setup Guide"],

@@ -164,6 +164,7 @@ function build(random: Random, scenario: CariScenario): GeneratedExam {
 export const P4_MATERI: readonly MateriCard[] = [
   {
     id: "l04-p4-match",
+    lessonId: "match-dan-index",
     title: "`MATCH`: di baris ke berapa?",
     concept: "`MATCH` mencari satu nilai dan memberi posisinya di dalam rentang: 1 untuk sel pertama, 2 untuk yang kedua. Argumen ketiga `0` berarti cocok persis.",
     example: { formula: "=MATCH(G4,Operator!B3:B60,0)", note: "posisi NIK operator di `G4` dalam daftar operator." },
@@ -172,6 +173,7 @@ export const P4_MATERI: readonly MateriCard[] = [
   },
   {
     id: "l04-p4-index",
+    lessonId: "match-dan-index",
     title: "`INDEX`: ambil isi di posisi tertentu",
     concept: "`INDEX` mengambil isi sel ke-n dari sebuah rentang. Digabung dengan `MATCH`, nomor itu dicari sendiri dari kodenya.",
     example: { formula: "=INDEX(Operator!$D$3:$D$60,MATCH(G4,Operator!$B$3:$B$60,0))", note: "shift operator untuk NIK di `G4`." },
@@ -180,6 +182,7 @@ export const P4_MATERI: readonly MateriCard[] = [
   },
   {
     id: "l04-p4-ke-kiri",
+    lessonId: "match-dan-index",
     title: "Mencari ke kiri",
     concept: "`VLOOKUP` hanya mengambil kolom di kanan kolom cari. `INDEX` dengan `MATCH` boleh mengambil kolom di kirinya.",
     example: { formula: "=INDEX(Mesin!$A$3:$A$40,MATCH(K2,Mesin!$C$3:$C$40,0))", note: "nomor mesin (kolom `A`) dicari dari nama mesin (kolom `C`)." },
