@@ -66,12 +66,23 @@ hitl = true
 risk = "medium"
 
 [[entry]]
+id = 8
+type = "story"
+title = "Halaman Materi lengkap di sidebar"
+description = "Menu Materi di sidebar: per level Level 1-4, satu halaman per topik dengan penjelasan dari awal, sintaks per argumen, 2-3 contoh, kesalahan umum, dan pintasan; kartu Materi Practice menaut ke topiknya."
+verify = "Tes lint konten pelajaran (struktur, R6, istilah sebagai kode, tanpa bocor kunci), tes DOM halaman Materi dan tautan dari kartu, dicek user di Production."
+covers = ["CAP-6", "R6", "R7"]
+after = [5]
+hitl = true
+risk = "medium"
+
+[[entry]]
 id = 6
 type = "story"
 title = "Sapu bersih dan validasi CI semua konten"
 description = "Disposisi entri tertunda epic 5 dan satu tes CI berparameter atas semua modul: 100 poin, tanpa fungsi M365, dua seed beda data dengan kunci hitung ulang."
 verify = "Tes CI hijau untuk ke-24 item dan deferred-work tanpa entri epic 5 terbuka."
 covers = ["R2", "R5", "R6", "R8"]
-after = [2, 3, 4, 5]
+after = [2, 3, 4, 5, 8]
 hitl = false
 risk = "low"
