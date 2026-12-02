@@ -1,4 +1,4 @@
-import { LOAD_CHECK_SEED, itemFromId, sameTip, type LevelItem, type LevelItemKind, type Lesson, type LevelModule, type MateriCard, type Tip } from "@/core/content/level-module";
+import { LOAD_CHECK_SEED, itemFromId, sameTip, type LevelItem, type LevelItemKind, resolveLessonRef, type Lesson, type LevelModule, type MateriCard, type Tip } from "@/core/content/level-module";
 import { CURRICULUM } from "@/core/progress/level-progress";
 import { fondasi } from "./01-fondasi";
 import { logika } from "./02-logika";
@@ -34,6 +34,23 @@ export function assertTipsAgreeAcrossLevels(modules: readonly LevelModule[]): vo
  */
 export const levels: readonly LevelModule[] = [fondasi, logika, hitungBersyarat, cariData];
 assertTipsAgreeAcrossLevels(levels);
+assertLessonRefsResolve(levels);
+
+/** Throws when a Materi card's `lessonId` names a lesson no level has (5.8; cross-level refs `02-logika/countif`). */
+export function assertLessonRefsResolve(modules: readonly LevelModule[]): void {
+  const known = new Set(modules.flatMap((level) => (level.lessons ?? []).map((lesson) => `${level.id}/${lesson.id}`)));
+  for (const level of modules) {
+    for (const item of level.items) {
+      for (const card of item.materi ?? []) {
+        if (card.lessonId === undefined) continue;
+        const ref = resolveLessonRef(card.lessonId, level.id);
+        if (!known.has(`${ref.levelId}/${ref.lessonId}`)) {
+          throw new Error(`Materi card ${card.id} (${item.id}) links lesson ${card.lessonId}, which no level has`);
+        }
+      }
+    }
+  }
+}
 
 export interface FoundItem {
   level: LevelModule;
@@ -83,6 +100,12 @@ export interface LessonEntry {
   lesson: Lesson;
   /** `/materi/<level id>/<lesson id>`. */
   href: string;
+}
+
+/** The Materi page of a card's `lessonId` (bare id: the card's own level). */
+export function cardLessonHref(lessonId: string, ownLevelId: string): string {
+  const ref = resolveLessonRef(lessonId, ownLevelId);
+  return lessonHref(ref.levelId, ref.lessonId);
 }
 
 /** The Materi page of a level's lesson. */

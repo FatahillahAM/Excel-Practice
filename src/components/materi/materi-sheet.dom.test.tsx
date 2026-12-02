@@ -4,6 +4,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { P3_MATERI } from "@/content/levels/01-fondasi/practice-3";
+import { P4_MATERI } from "@/content/levels/01-fondasi/practice-4";
 import { MateriSheet } from "./materi-sheet";
 
 describe("MateriSheet (5.7)", () => {
@@ -42,6 +43,13 @@ describe("MateriSheet (5.7)", () => {
     const links = within(screen.getByRole("dialog")).getAllByRole("link", { name: "Baca materi lengkap" });
     expect(links).toHaveLength(3);
     for (const link of links) expect(link.getAttribute("href")).toBe("/materi/01-fondasi/sort-filter-spill");
+  });
+
+  it("links a cross-level lessonId to that level's lesson", async () => {
+    render(<MateriSheet itemLabel="Practice 4" cards={P4_MATERI} levelId="01-fondasi" />);
+    await userEvent.click(screen.getByRole("button", { name: /Materi/ }));
+    const hrefs = within(screen.getByRole("dialog")).getAllByRole("link", { name: "Baca materi lengkap" }).map((a) => a.getAttribute("href"));
+    expect(hrefs).toEqual(["/materi/01-fondasi/sort-filter-spill", "/materi/02-logika/countif", "/materi/02-logika/countif"]);
   });
 
   it("shows no lesson link without a levelId", async () => {

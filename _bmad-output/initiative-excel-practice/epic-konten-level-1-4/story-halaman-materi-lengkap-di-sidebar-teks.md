@@ -1,6 +1,6 @@
 # Teks Materi lengkap (5.8): untuk disetujui
 
-Semua teks pelajaran 19 topik, persis seperti di `src/content/levels/0N-*/lessons.ts`. Backtick = istilah Excel (tampil sebagai kode), `[[...]]` = tombol keyboard.
+Semua teks pelajaran 20 topik, persis seperti di `src/content/levels/0N-*/lessons.ts`. Backtick = istilah Excel (tampil sebagai kode), `[[...]]` = tombol keyboard.
 
 ## Level 1 · Fondasi
 
@@ -739,7 +739,78 @@ Syarat teks dan angka boleh dicampur di satu `AND`/`OR`, misalnya `AND(B2="Cetak
 
 ---
 
-### 5. COUNTIF: hitung yang memenuhi syarat
+### 5. IFERROR: ganti error dengan nilai pilihanmu
+
+URL: `/materi/02-logika/iferror`
+
+**Ringkasan:** `IFERROR` menjalankan sebuah rumus. Kalau hasilnya error (`#DIV/0!`, `#N/A`, `#VALUE!`, dan lainnya), yang tampil adalah pengganti yang kamu tentukan. Kalau tidak error, hasil rumusnya tampil seperti biasa.
+
+**Kenapa rumus bisa error?**
+
+Error bukan berarti Excel rusak. `#DIV/0!` muncul kalau sebuah angka dibagi 0 atau dibagi sel kosong. `#N/A` muncul kalau data yang dicari tidak ada. `#VALUE!` muncul kalau teks ikut dihitung sebagai angka.
+
+Satu sel error bisa menular: `SUM` dari kolom yang berisi satu `#DIV/0!` ikut menjadi `#DIV/0!`.
+
+**Dua bagian IFERROR**
+
+`IFERROR(value, value_if_error)`: `value` adalah rumus aslimu, `value_if_error` adalah penggantinya. Cara menulis: ketik rumus seperti biasa dulu, cek hasilnya, lalu bungkus dengan `=IFERROR(` di depan dan `,pengganti)` di belakang.
+
+Pengganti boleh angka (`0`), teks dalam kutip (`"-"`), atau `""` supaya sel tampak kosong. Untuk kolom yang nanti dijumlah atau dirata-rata, pakai pengganti angka supaya kolomnya tetap bisa dihitung.
+
+**Taruh paling luar**
+
+Kalau rumusnya gabungan, misalnya `IF` yang di dalamnya ada pembagian, `IFERROR` membungkus seluruh rumus: `=IFERROR(IF(…),0)`. Dengan begitu error dari bagian mana pun tertangkap.
+
+Hati-hati: `IFERROR` menyembunyikan semua jenis error, termasuk error karena salah ketik rumus. Pastikan rumus aslinya sudah benar sebelum dibungkus.
+
+**Susunan rumus:** `=IFERROR(value, value_if_error)`
+
+- `value`: Rumus asli yang mungkin error, misalnya `B2/C2`.
+- `value_if_error`: Pengganti kalau `value` error: angka, teks dalam kutip, atau `""`.
+
+**Contoh:**
+
+1. *Kecepatan mesin per jam, ada mesin yang belum jalan*
+
+   | | A | B | C | D |
+   |---|---|---|---|---|
+   | 1 | Mesin | Botol Terisi | Jam Jalan | Botol per Jam |
+   | 2 | Filler-1 | 4800 | 8 |  |
+   | 3 | Filler-2 | 0 | 0 |  |
+   | 4 | Filler-3 | 3500 | 7 |  |
+
+   Rumus: `=IFERROR(B2/C2,0)`  
+   Hasil: 600, 0, 500.  
+   Penjelasan: Filler-2 belum jalan (jam jalan 0), jadi `B3/C3` adalah pembagian dengan 0 dan menghasilkan `#DIV/0!`. `IFERROR` menggantinya dengan 0, sehingga kolom ini tetap bisa dijumlah.
+
+2. *Rasio reject dengan IF di dalamnya*
+
+   | | A | B | C | D |
+   |---|---|---|---|---|
+   | 1 | Mesin | Reject | Diperiksa | Status Reject |
+   | 2 | Filler-1 | 12 | 400 |  |
+   | 3 | Filler-2 | 0 | 0 |  |
+   | 4 | Filler-3 | 30 | 500 |  |
+
+   Rumus: `=IFERROR(IF(B2/C2>0.05,"Tinggi","Wajar"),"Belum ada data")`  
+   Hasil: Wajar, Belum ada data, Tinggi.  
+   Penjelasan: Filler-1: 12/400 = 0.03, tidak lebih dari 0.05 → Wajar. Filler-3: 30/500 = 0.06 → Tinggi. Filler-2 dibagi 0, jadi `IF` error, dan karena `IFERROR` ada paling luar, muncul Belum ada data.
+
+**Kesalahan yang sering terjadi:**
+
+- Membungkus rumus yang salah ketik, sehingga kesalahannya tersembunyi dan hasilnya selalu pengganti.
+- Memakai pengganti teks (`"-"`) di kolom angka, lalu kolom itu dijumlah atau dirata-rata dan hasilnya keliru.
+- Menaruh `IFERROR` hanya di sebagian rumus, sehingga error dari bagian lain tetap muncul.
+- Lupa koma sebelum pengganti, atau kurung tutupnya kurang satu.
+
+**Pintasan:**
+
+- [[F2]]: Masuk ke rumus untuk membungkusnya dengan `IFERROR`; [[Home]] membawa kursor ke awal rumus.
+- [[Ctrl+D]]: Salin rumus `IFERROR` ke baris-baris di bawahnya.
+
+---
+
+### 6. COUNTIF: hitung yang memenuhi syarat
 
 URL: `/materi/02-logika/countif`
 

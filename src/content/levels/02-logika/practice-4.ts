@@ -134,6 +134,7 @@ function build(random: Random, scenario: LogikaScenario): GeneratedExam {
 export const P4_MATERI: readonly MateriCard[] = [
   {
     id: "l02-p4-div0",
+    lessonId: "iferror",
     title: "Kenapa muncul `#DIV/0!`",
     concept: "Pembagian dengan nol atau sel kosong tidak punya hasil, jadi Excel menampilkan `#DIV/0!`. Error ini ikut menular ke rumus lain yang memakai sel itu.",
     example: { formula: "=C5/D5", note: "error bila jumlah order di `D5` masih 0." },
@@ -142,6 +143,7 @@ export const P4_MATERI: readonly MateriCard[] = [
   },
   {
     id: "l02-p4-iferror",
+    lessonId: "iferror",
     title: "`IFERROR`: rumus, lalu pengganti",
     concept: "`IFERROR` menampilkan hasil rumus bila tidak error, dan nilai pengganti bila error. Pengganti boleh teks dalam kutip atau angka.",
     example: { formula: '=IFERROR(B3/C3,"Belum ada")', note: "scrap per jam; bila jam di `C3` nol → \"Belum ada\"." },
@@ -150,6 +152,7 @@ export const P4_MATERI: readonly MateriCard[] = [
   },
   {
     id: "l02-p4-iferror-luar",
+    lessonId: "iferror",
     title: "`IFERROR` membungkus `IF`",
     concept: "Bila error bisa muncul di syarat `IF`, taruh `IFERROR` paling luar supaya seluruh `IF` terlindungi.",
     example: { formula: '=IFERROR(IF(B9/C9>2,"Boros","Hemat"),"-")', note: "rasio bahan per order; baris tanpa order → \"-\"." },

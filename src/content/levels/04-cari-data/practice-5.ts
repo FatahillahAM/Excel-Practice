@@ -175,6 +175,7 @@ function build(random: Random, scenario: CariScenario): GeneratedExam {
 export const P5_MATERI: readonly MateriCard[] = [
   {
     id: "l04-p5-pilih",
+    lessonId: "xlookup",
     title: "Tiga cara mencari data",
     concept: "`XLOOKUP` paling ringkas. `VLOOKUP` butuh nomor kolom dan `FALSE`. `INDEX` dengan `MATCH` bebas arah. Ketiganya ada di Excel 2021.",
     example: { formula: "=VLOOKUP(E8,Gudang!$B$4:$F$90,3,FALSE)", note: "lokasi rak untuk kode bahan di `E8`; kolom ke-3 dari `B` adalah `D`." },
@@ -183,6 +184,7 @@ export const P5_MATERI: readonly MateriCard[] = [
   },
   {
     id: "l04-p5-cek",
+    lessonId: "vlookup",
     title: "Cek hasil lookup dengan Find",
     concept: "Ambil satu hasil, lalu cari kodenya di daftar dengan Find. Isi baris yang ditemukan harus sama dengan hasil rumus.",
     example: { formula: "=XLOOKUP(E8,Gudang!$B$4:$B$90,Gudang!$D$4:$D$90)", note: "hasilnya dibandingkan dengan baris kode itu di sheet `Gudang`." },

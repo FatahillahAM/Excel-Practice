@@ -309,6 +309,82 @@ export const LESSONS: readonly Lesson[] = [
     ],
   },
   {
+    id: "iferror",
+    title: "IFERROR: ganti error dengan nilai pilihanmu",
+    summary:
+      "`IFERROR` menjalankan sebuah rumus. Kalau hasilnya error (`#DIV/0!`, `#N/A`, `#VALUE!`, dan lainnya), yang tampil adalah pengganti yang kamu tentukan. Kalau tidak error, hasil rumusnya tampil seperti biasa.",
+    sections: [
+      {
+        heading: "Kenapa rumus bisa error?",
+        paragraphs: [
+          "Error bukan berarti Excel rusak. `#DIV/0!` muncul kalau sebuah angka dibagi 0 atau dibagi sel kosong. `#N/A` muncul kalau data yang dicari tidak ada. `#VALUE!` muncul kalau teks ikut dihitung sebagai angka.",
+          "Satu sel error bisa menular: `SUM` dari kolom yang berisi satu `#DIV/0!` ikut menjadi `#DIV/0!`.",
+        ],
+      },
+      {
+        heading: "Dua bagian IFERROR",
+        paragraphs: [
+          "`IFERROR(value, value_if_error)`: `value` adalah rumus aslimu, `value_if_error` adalah penggantinya. Cara menulis: ketik rumus seperti biasa dulu, cek hasilnya, lalu bungkus dengan `=IFERROR(` di depan dan `,pengganti)` di belakang.",
+          "Pengganti boleh angka (`0`), teks dalam kutip (`\"-\"`), atau `\"\"` supaya sel tampak kosong. Untuk kolom yang nanti dijumlah atau dirata-rata, pakai pengganti angka supaya kolomnya tetap bisa dihitung.",
+        ],
+      },
+      {
+        heading: "Taruh paling luar",
+        paragraphs: [
+          "Kalau rumusnya gabungan, misalnya `IF` yang di dalamnya ada pembagian, `IFERROR` membungkus seluruh rumus: `=IFERROR(IF(…),0)`. Dengan begitu error dari bagian mana pun tertangkap.",
+          "Hati-hati: `IFERROR` menyembunyikan semua jenis error, termasuk error karena salah ketik rumus. Pastikan rumus aslinya sudah benar sebelum dibungkus.",
+        ],
+      },
+    ],
+    syntax: {
+      formula: "=IFERROR(value, value_if_error)",
+      args: [
+        { name: "value", explain: "Rumus asli yang mungkin error, misalnya `B2/C2`." },
+        { name: "value_if_error", explain: "Pengganti kalau `value` error: angka, teks dalam kutip, atau `\"\"`." },
+      ],
+    },
+    examples: [
+      {
+        title: "Kecepatan mesin per jam, ada mesin yang belum jalan",
+        table: {
+          headers: ["Mesin", "Botol Terisi", "Jam Jalan", "Botol per Jam"],
+          rows: [
+            ["Filler-1", 4800, 8, ""],
+            ["Filler-2", 0, 0, ""],
+            ["Filler-3", 3500, 7, ""],
+          ],
+        },
+        formula: "=IFERROR(B2/C2,0)",
+        result: "600, 0, 500.",
+        note: "Filler-2 belum jalan (jam jalan 0), jadi `B3/C3` adalah pembagian dengan 0 dan menghasilkan `#DIV/0!`. `IFERROR` menggantinya dengan 0, sehingga kolom ini tetap bisa dijumlah.",
+      },
+      {
+        title: "Rasio reject dengan IF di dalamnya",
+        table: {
+          headers: ["Mesin", "Reject", "Diperiksa", "Status Reject"],
+          rows: [
+            ["Filler-1", 12, 400, ""],
+            ["Filler-2", 0, 0, ""],
+            ["Filler-3", 30, 500, ""],
+          ],
+        },
+        formula: "=IFERROR(IF(B2/C2>0.05,\"Tinggi\",\"Wajar\"),\"Belum ada data\")",
+        result: "Wajar, Belum ada data, Tinggi.",
+        note: "Filler-1: 12/400 = 0.03, tidak lebih dari 0.05 → Wajar. Filler-3: 30/500 = 0.06 → Tinggi. Filler-2 dibagi 0, jadi `IF` error, dan karena `IFERROR` ada paling luar, muncul Belum ada data.",
+      },
+    ],
+    mistakes: [
+      "Membungkus rumus yang salah ketik, sehingga kesalahannya tersembunyi dan hasilnya selalu pengganti.",
+      "Memakai pengganti teks (`\"-\"`) di kolom angka, lalu kolom itu dijumlah atau dirata-rata dan hasilnya keliru.",
+      "Menaruh `IFERROR` hanya di sebagian rumus, sehingga error dari bagian lain tetap muncul.",
+      "Lupa koma sebelum pengganti, atau kurung tutupnya kurang satu.",
+    ],
+    shortcuts: [
+      { keys: "F2", explain: "Masuk ke rumus untuk membungkusnya dengan `IFERROR`; [[Home]] membawa kursor ke awal rumus." },
+      { keys: "Ctrl+D", explain: "Salin rumus `IFERROR` ke baris-baris di bawahnya." },
+    ],
+  },
+  {
     id: "countif",
     title: "COUNTIF: hitung yang memenuhi syarat",
     summary:

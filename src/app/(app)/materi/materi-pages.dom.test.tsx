@@ -25,7 +25,7 @@ describe("Materi page (5.8)", () => {
       "Level 4 · Cari data",
     ]);
     const links = document.querySelectorAll<HTMLAnchorElement>('[data-slot="materi-topic"]');
-    expect(links).toHaveLength(19);
+    expect(links).toHaveLength(20);
     expect(links[0].getAttribute("href")).toBe("/materi/01-fondasi/rumus-dan-alamat-sel");
     expect([...links].map((a) => a.getAttribute("href"))).toEqual(allLessons().map((entry) => entry.href));
   });
@@ -33,7 +33,7 @@ describe("Materi page (5.8)", () => {
 
 describe("Lesson page (5.8)", () => {
   it("builds one static page per lesson", () => {
-    expect(generateStaticParams()).toHaveLength(19);
+    expect(generateStaticParams()).toHaveLength(20);
     expect(generateStaticParams()[0]).toEqual({ level: "01-fondasi", topik: "rumus-dan-alamat-sel" });
   });
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { findM365Functions } from "@/core/content/checks";
-import { DATA_SHEET, LOAD_CHECK_SEED, levelModuleSchema, materiSegments, SHORTCUT_RE, type Lesson } from "@/core/content/level-module";
-import { allLessons, findLesson, lessonHref, levels } from "./index";
+import { DATA_SHEET, LOAD_CHECK_SEED, levelModuleSchema, materiSegments, resolveLessonRef, SHORTCUT_RE, type Lesson } from "@/core/content/level-module";
+import { allLessons, assertLessonRefsResolve, cardLessonHref, findLesson, lessonHref, levels } from "./index";
 
 /** Every text of a lesson that carries Materi markup. */
 const marked = (lesson: Lesson): string[] => [
@@ -29,9 +29,9 @@ function questionNames(levelIndex: number): Set<string> {
 }
 
 describe("Lessons (5.8)", () => {
-  it("has the 19 approved topics, 6/5/5/3 over Levels 1–4", () => {
-    expect(levels.map((level) => level.lessons?.length ?? 0)).toEqual([6, 5, 5, 3]);
-    expect(allLessons()).toHaveLength(19);
+  it("has the 20 approved topics, 6/6/5/3 over Levels 1–4", () => {
+    expect(levels.map((level) => level.lessons?.length ?? 0)).toEqual([6, 6, 5, 3]);
+    expect(allLessons()).toHaveLength(20);
   });
 
   it("gives every lesson ≥2 examples, a syntax with arguments, mistakes, and Excel 2021 functions only", () => {
@@ -70,19 +70,25 @@ describe("Lessons (5.8)", () => {
     }
   });
 
-  it("links every Materi card with a lessonId to a lesson of its own level", () => {
-    let linked = 0;
+  it("links every Materi card to a lesson of some level", () => {
     for (const level of levels) {
-      const ids = new Set((level.lessons ?? []).map((lesson) => lesson.id));
       for (const item of level.items) {
         for (const card of item.materi ?? []) {
-          if (card.lessonId === undefined) continue;
-          linked++;
-          expect(ids.has(card.lessonId), `${card.id} → ${card.lessonId}`).toBe(true);
+          expect(card.lessonId, card.id).toBeDefined();
+          const ref = resolveLessonRef(card.lessonId!, level.id);
+          expect(findLesson(ref.levelId, ref.lessonId), `${card.id} → ${card.lessonId}`).not.toBeNull();
         }
       }
     }
-    expect(linked).toBeGreaterThan(40);
+    expect(cardLessonHref("02-logika/countif", "01-fondasi")).toBe("/materi/02-logika/countif");
+    expect(cardLessonHref("isi-cepat", "01-fondasi")).toBe("/materi/01-fondasi/isi-cepat");
+  });
+
+  it("refuses a cross-level ref to a lesson no level has", () => {
+    const [l1, ...rest] = levels;
+    const item = { ...l1.items[0], materi: [{ ...l1.items[0].materi![0], lessonId: "02-logika/tidak-ada" }, ...l1.items[0].materi!.slice(1)] };
+    expect(() => assertLessonRefsResolve([{ ...l1, items: [item] }, ...rest])).toThrow(/which no level has/);
+    expect(() => assertLessonRefsResolve(levels)).not.toThrow();
   });
 
   it("finds a lesson with its neighbours across levels, and nothing for an unknown pair", () => {
@@ -90,6 +96,7 @@ describe("Lessons (5.8)", () => {
     expect(first?.prev).toBeNull();
     expect(first?.next?.lesson.id).toBe("referensi-relatif-absolut");
     const lastOfL1 = findLesson("01-fondasi", "sort-filter-spill");
+    expect(findLesson("02-logika", "and-or-di-if")?.next?.lesson.id).toBe("iferror");
     expect(lastOfL1?.next?.href).toBe(lessonHref("02-logika", "operator-perbandingan"));
     expect(findLesson("04-cari-data", "match-dan-index")?.next).toBeNull();
     expect(findLesson("01-fondasi", "vlookup")).toBeNull();

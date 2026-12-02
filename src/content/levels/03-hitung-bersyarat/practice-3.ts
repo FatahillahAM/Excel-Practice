@@ -169,6 +169,7 @@ export const P3_MATERI: readonly MateriCard[] = [
   },
   {
     id: "l03-p3-format",
+    lessonId: "averageif-averageifs",
     title: "Atur desimal tanpa mengubah nilai",
     concept: "Rata-rata sering berdesimal panjang. Ubah tampilannya lewat Format Cells; nilai di sel tetap utuh.",
     example: { formula: '=AVERAGEIFS(F3:F90,C3:C90,">="&Y1)', note: "rata-rata suhu oven dari baris yang tekanannya minimal angka di `Y1`." },

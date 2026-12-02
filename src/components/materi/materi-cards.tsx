@@ -2,11 +2,17 @@ import Link from "next/link";
 import { Fragment } from "react";
 import { shortcutKeys } from "@/components/results/outcome";
 import { Kbd } from "@/components/ui/kbd";
-import { materiSegments, type MateriCard } from "@/core/content/level-module";
+import { materiSegments, resolveLessonRef, type MateriCard } from "@/core/content/level-module";
 import { materiMessages } from "@/messages/id";
 import { ArrowRight } from "lucide-react";
 
 const CODE = "rounded-[4px] bg-muted px-1 py-px font-mono text-[0.9em] [overflow-wrap:anywhere]";
+
+/** A card's lesson page: a bare id is in the card's level, `<level>/<lesson>` in that level. */
+function lessonLinkHref(lessonId: string, levelId: string): string {
+  const ref = resolveLessonRef(lessonId, levelId);
+  return `/materi/${ref.levelId}/${ref.lessonId}`;
+}
 
 /** A shortcut as its keys (`Ctrl+Shift+%` → Ctrl + Shift + %), as the Tips Card shows them. */
 export function Keys({ shortcut, className }: { shortcut: string; className?: string }) {
@@ -88,7 +94,7 @@ export function MateriCards({ cards, levelId }: { cards: readonly MateriCard[]; 
             ) : null}
             {levelId !== undefined && card.lessonId !== undefined ? (
               <Link
-                href={`/materi/${levelId}/${card.lessonId}`}
+                href={lessonLinkHref(card.lessonId, levelId)}
                 data-slot="materi-lesson-link"
                 className="inline-flex min-h-8 items-center gap-1 self-start text-[13px] font-bold text-primary underline-offset-4 hover:underline"
               >

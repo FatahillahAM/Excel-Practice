@@ -153,6 +153,14 @@ export const SNAPSHOT_VERSION = 2;
 const MAX_ANSWER_CELLS = 2000;
 const A1_REF_RE = /^[A-Z]{1,3}[1-9]\d{0,6}$/;
 const KEBAB_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+/** A `MateriCard.lessonId`: `lesson-id` (same level) or `NN-level/lesson-id` (any level). */
+export const LESSON_REF_RE = /^(?:\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*\/)?[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+/** A card's `lessonId` as a level id and lesson id; a bare id belongs to `ownLevelId`. */
+export function resolveLessonRef(ref: string, ownLevelId: string): { levelId: string; lessonId: string } {
+  const slash = ref.indexOf("/");
+  return slash === -1 ? { levelId: ownLevelId, lessonId: ref } : { levelId: ref.slice(0, slash), lessonId: ref.slice(slash + 1) };
+}
 const ALLOWED_INSTRUCTIONS = new Set<string>([
   INSTRUCTIONS_CELLS.title,
   INSTRUCTIONS_CELLS.scenario,
@@ -249,8 +257,12 @@ export const materiCardSchema = z
       .strict(),
     steps: z.array(materiTextSchema(300)).min(1).max(MAX_MATERI_STEPS),
     shortcuts: z.array(z.string().max(40).regex(SHORTCUT_RE, "Shortcut must be Excel key names joined with + (Ctrl+D, F4)")).max(6),
-    /** The level's full lesson on this card's topic (5.8): the card links "Baca materi lengkap". Must be a lesson id of the same level. */
-    lessonId: z.string().regex(KEBAB_RE).max(64).optional(),
+    /**
+     * The full lesson on this card's topic (5.8): the card links "Baca materi lengkap".
+     * A lesson id of the same level (`isi-cepat`), or `<level id>/<lesson id>` for another level
+     * (`02-logika/countif`; resolved by the level registry, `assertLessonRefsResolve`).
+     */
+    lessonId: z.string().regex(LESSON_REF_RE).max(130).optional(),
   })
   .strict();
 
@@ -605,7 +617,9 @@ export const levelModuleSchema = z
         if (materiIds.has(card.id)) ctx.addIssue({ code: "custom", path: [...at, "id"], message: `Materi card ${card.id} is used twice in the level` });
         materiIds.add(card.id);
         for (const [text, path] of materiTexts(card)) addM365Issue(text, [...at, ...path], ctx);
-        if (card.lessonId !== undefined && !lessonIds.has(card.lessonId)) {
+        // Same-level refs are checked here; `<level>/<lesson>` refs by the registry (it knows every level).
+        const ref = card.lessonId === undefined ? undefined : resolveLessonRef(card.lessonId, level.id);
+        if (ref !== undefined && ref.levelId === level.id && !lessonIds.has(ref.lessonId)) {
           ctx.addIssue({ code: "custom", path: [...at, "lessonId"], message: `Materi card ${card.id} links lesson ${card.lessonId}, which the level does not have` });
         }
       });

@@ -176,6 +176,7 @@ export const P5_MATERI: readonly MateriCard[] = [
   },
   {
     id: "l02-p5-kurung",
+    lessonId: "01-fondasi/rumus-dan-alamat-sel",
     title: "Urutan hitung dan kurung",
     concept: "Excel menghitung `*` dan `/` sebelum `+` dan `-`. Kurung memaksa bagian di dalamnya dihitung lebih dulu.",
     example: { formula: "=(B6+C6)/D6", note: "jumlah dua karton dibagi jam kemas di `D6`." },
@@ -184,6 +185,7 @@ export const P5_MATERI: readonly MateriCard[] = [
   },
   {
     id: "l02-p5-rujuk-hasil",
+    lessonId: "fungsi-if",
     title: "Merujuk kolom hasil rumus",
     concept: "Kolom berisi hasil `IF` bisa dipakai lagi sebagai syarat rumus lain, misalnya membandingkannya dengan teks status.",
     example: { formula: '=IF(M4="Pesan",N4*2,0)', note: "kolom M hasil rumus lain; baris \"Pesan\" dipesan dua kali lipat." },
