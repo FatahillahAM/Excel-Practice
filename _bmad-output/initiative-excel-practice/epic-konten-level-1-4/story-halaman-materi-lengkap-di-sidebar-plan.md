@@ -3,7 +3,7 @@ title: 'Halaman Materi lengkap di sidebar'
 type: 'feature'
 ticket: '8'
 created: '2026-12-02'
-status: built
+status: done
 route: 'full'
 route_source: 'auto'
 review: ''

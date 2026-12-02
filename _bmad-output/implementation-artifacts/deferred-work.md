@@ -108,15 +108,15 @@
 - source_plan: `_bmad-output/initiative-excel-practice/epic-penilaian-hasil-tips/story-lima-pemeriksa-alasan-fixture-emas-dan-tes-paritas-plan.md`
   summary: `normalizeFormula` removes every space outside strings, so Excel's intersection operator (`$E$2:$E$13 $E:$E`) merges two references and `uses_reference` fails a valid formula.
   evidence: 3.2 review (low-medium); rare in V1 content.
-  status: moved — epic 5 (changes grading results; decide with content that uses the operator) (sweep 3.10, 2026-11-19).
+  status: done — 5.4 (`normalizeFormula` keeps one space between two references, the intersection operator; `formula.test.ts`, `checkers.test.ts`, L03-P2 golden `intersection` fixture) (sweep 5.6, 2026-12-02); was: moved — epic 5 (changes grading results; decide with content that uses the operator) (sweep 3.10, 2026-11-19).
 - source_plan: `_bmad-output/initiative-excel-practice/epic-penilaian-hasil-tips/story-lima-pemeriksa-alasan-fixture-emas-dan-tes-paritas-plan.md`
   summary: `_xludf.` (function unknown to the Excel that saved the file) is not stripped; `uses_functions` then reports a missing function instead of the real `#NAME?` problem.
   evidence: 3.2 review (low); V1 targets Excel 2021, which knows every V1 function.
-  status: moved — epic 5 (changes reason text; V1 targets Excel 2021) (sweep 3.10, 2026-11-19).
+  status: done — 5.3 (`_xludf.` prefix stripped and reported as an unknown function before other checks, `UNKNOWN_FUNCTION_RE` in `checkers.ts`; L02-P1/P3 `_xludf` fixtures) (sweep 5.6, 2026-12-02); was: moved — epic 5 (changes reason text; V1 targets Excel 2021) (sweep 3.10, 2026-11-19).
 - source_plan: `_bmad-output/initiative-excel-practice/epic-penilaian-hasil-tips/story-lima-pemeriksa-alasan-fixture-emas-dan-tes-paritas-plan.md`
   summary: A formula cell with `t="str"` and an empty cached `<v></v>` (written by some non-Excel tools) reads as `""` and gets `wrong_value` instead of `not_calculated`.
   evidence: 3.2 review (low); Excel 2021 does not write this shape.
-  status: moved — epic 5 (changes the reason; only non-Excel writers produce this shape) (sweep 3.10, 2026-11-19).
+  status: done — 5.3 (an empty `t="str"` result reads as Excel's own "": right where the key is "", else `wrong_value`; `checkers.test.ts`) (sweep 5.6, 2026-12-02); was: moved — epic 5 (changes the reason; only non-Excel writers produce this shape) (sweep 3.10, 2026-11-19).
 - source_plan: `_bmad-output/initiative-excel-practice/epic-penilaian-hasil-tips/story-kontrak-hint-dan-tips-snapshot-v2-konten-l01-p1-plan.md`
   summary: Tip ids are unique only within a level (one id, one content across its items × scenarios × seeds); nothing checks that two levels do not reuse an id with different content.
   evidence: 3.4 review; the Tips collection (3.9) keys by id, so add a cross-level check in the registry with it.
@@ -152,7 +152,7 @@
 - source_plan: `_bmad-output/initiative-excel-practice/epic-penilaian-hasil-tips/story-layar-results-isi-dan-varian-plan.md`
   summary: Excel terms inside wrong-answer reasons and Tip bodies (`SUMIFS`, `$A$1`) are not wrapped in `<code lang="en">` as in the mockup: the whole text is `lang="id"`.
   evidence: 3.6 review; stored reasons and Tips are plain strings — needs markup in the content contract or a tokenizer at render.
-  status: moved — epic 5 (needs markup in the content contract) (sweep 3.10, 2026-11-19).
+  status: done — 5.5 (`RichText`: Excel terms in hints, Tips and reasons render as `<code lang="en">`; `core/content/rich-text.ts`, `components/ui/rich-text.tsx`) (sweep 5.6, 2026-12-02); was: moved — epic 5 (needs markup in the content contract) (sweep 3.10, 2026-11-19).
 - source_plan: `_bmad-output/initiative-excel-practice/epic-penilaian-hasil-tips/story-layar-results-isi-dan-varian-plan.md`
   summary: The mockup's ≥80 panel styling is not built: `glow-soft` radial tint on the Outcome panel, the coin's gradient and inset rings, and the panel's hover `glow` border.
   evidence: 3.6 review; 3.6 has a flat `primary` face with a static glow — assign to 3.7 or a polish entry.
@@ -160,11 +160,11 @@
 - source_plan: `_bmad-output/initiative-excel-practice/epic-penilaian-hasil-tips/story-layar-results-isi-dan-varian-plan.md`
   summary: Two questions carrying the same Tip id show as two separate Tips Cards on Results.
   evidence: 3.6 review; one card per question is the frozen rule — revisit if content reuses a Tip within one item (the Tips collection in 3.9 dedupes by id).
-  status: moved — epic 5 (one card per question is the frozen rule; revisit with content that reuses a Tip) (sweep 3.10, 2026-11-19).
+  status: done — 5.5 (`tipCards` shows one card per Tip id listing every question that carries it; `results-view.dom.test.tsx`) (sweep 5.6, 2026-12-02); was: moved — epic 5 (one card per question is the frozen rule; revisit with content that reuses a Tip) (sweep 3.10, 2026-11-19).
 - source_plan: `_bmad-output/initiative-excel-practice/epic-penilaian-hasil-tips/story-layar-results-isi-dan-varian-plan.md`
   summary: A Test item later removed from the registry loses its "Test passed / not passed" heading and falls back to "`<itemId>` — S/100": the item kind comes from the live registry, not the stored Result.
   evidence: 3.6 review; store the kind with the attempt/Result, or derive it from the item id, when Test items exist (epic 5).
-  status: moved — epic 5 (Test items exist only in epic 5) (sweep 3.10, 2026-11-19).
+  status: done — `itemView` falls back to `itemFromId` (suffix `-T` → test) and the curriculum level name when the registry lacks the item; `level-module.test.ts`, `results-view.dom.test.tsx` (L03-T) (sweep 5.6, 2026-12-02); was: moved — epic 5 (Test items exist only in epic 5) (sweep 3.10, 2026-11-19).
 - source_plan: `_bmad-output/initiative-excel-practice/epic-penilaian-hasil-tips/story-gerak-results-plan.md`
   summary: Browser-only Results motion has no automated test: the badge turn, the count-up (incl. the `@property` fallback), the Fire Effect's look, the scroll lift, and whether the Tailwind 3D utilities (`perspective-*`, `transform-3d`, `backface-hidden`, `rotate-y-180`) emit the expected CSS.
   evidence: 3.7 review; jsdom runs no CSS animation — tests cover the trigger attributes and `globals.test.ts` string checks; the rest is checked by hand in a browser (plan › Verification).
@@ -192,7 +192,7 @@
 - source_plan: `_bmad-output/initiative-excel-practice/epic-progres-streak-dashboard/story-tracer-progres-level-path-plan.md`
   summary: A v1 level with no Test item stays active with the Test shown "unavailable", and no explanation why (4.1 Review Triage Log, deferred).
   evidence: 4.1 review; the registry has no `L01-T` yet, so no level can be passed in Production until Test content ships.
-  status: moved — epic 5 (konten-level-1-4): needs the Test items; the explanation goes away once each level has its Test (sweep 4.6, 2026-11-20).
+  status: done — 5.1–5.5: Level 1–4 each have a Test (L01-T…L04-T); Levels 5–9 are outside V1 (sweep 5.6, 2026-12-02); was: moved — epic 5 (konten-level-1-4): needs the Test items; the explanation goes away once each level has its Test (sweep 4.6, 2026-11-20).
 - source_plan: `_bmad-output/initiative-excel-practice/epic-progres-streak-dashboard/story-tracer-progres-level-path-plan.md`
   summary: "No cache across devices" for progress is checked by hand only (4.1 Review Triage Log, accepted).
   evidence: 4.1 review; progress is a per-request server read with no `cache`/`revalidate`.
@@ -216,7 +216,7 @@
 - source_plan: `_bmad-output/initiative-excel-practice/epic-progres-streak-dashboard/story-level-map-detail-panel-3d-plan.md`
   summary: App Sidebar's Level Map count ("L3") and footer "levels passed of 9" (EXPERIENCE.md › App Sidebar) are not built (deferred from 4.5).
   evidence: 4.5 Review Triage Log; the sidebar lives in the shared layout and reads no progress today; 4.6's frozen boundaries allow no new visible UI besides "Streak restarted".
-  status: moved — epic 5 (konten-level-1-4): with no Test item in the registry no level can be passed, so the count would read 0 of 9 for every user until Test content ships; build it with the first Test (sweep 4.6, 2026-11-20).
+  status: done — 5.1 (sidebar "L{n}" badge and "{passed} of 9 levels passed", `sidebar-content.tsx`, `sidebar-content.dom.test.tsx`; checked in Production 4.7) (sweep 5.6, 2026-12-02); was: moved — epic 5 (konten-level-1-4): with no Test item in the registry no level can be passed, so the count would read 0 of 9 for every user until Test content ships; build it with the first Test (sweep 4.6, 2026-11-20).
 - source_plan: `_bmad-output/initiative-excel-practice/epic-progres-streak-dashboard/story-level-map-detail-panel-3d-plan.md`
   summary: Manual checks after the Level Map merge: Chrome scene plays, Firefox / reduced motion static frame, phone sheet (4.5 Review Triage Log).
   evidence: 4.5 Production Follow-up and Production Evidence.
