@@ -161,6 +161,7 @@ function build(random: Random, scenario: LogikaScenario): GeneratedExam {
 export const P2_MATERI: readonly MateriCard[] = [
   {
     id: "l02-p2-and",
+    lessonId: "and-or-di-if",
     title: "`AND`: semua syarat benar",
     concept: "`AND` memberi `TRUE` hanya bila setiap syarat di dalamnya benar. Taruh `AND` sebagai syarat `IF` supaya hasilnya teks yang jelas.",
     example: { formula: '=IF(AND(C4>=20,C4<=25),"Aman","Cek")', note: "suhu gudang di `C4` harus di antara 20 dan 25." },
@@ -169,6 +170,7 @@ export const P2_MATERI: readonly MateriCard[] = [
   },
   {
     id: "l02-p2-or",
+    lessonId: "and-or-di-if",
     title: "`OR`: cukup satu syarat benar",
     concept: "`OR` memberi `TRUE` bila minimal satu syarat benar, dan `FALSE` hanya bila semuanya salah.",
     example: { formula: '=IF(OR(D6>70,D6<30),"Atur","Pas")', note: "kelembapan di `D6` terlalu tinggi atau terlalu rendah → \"Atur\"." },
@@ -177,6 +179,7 @@ export const P2_MATERI: readonly MateriCard[] = [
   },
   {
     id: "l02-p2-teks-di-sel",
+    lessonId: "operator-perbandingan",
     title: "Syarat teks merujuk sel",
     concept: "Bandingkan teks dengan sel yang berisi kata kuncinya, jangan diketik di rumus. Ganti isi sel itu, semua hasil ikut berubah.",
     example: { formula: '=IF(A9=$M$1,"Ya","")', note: "nama gudang di `A9` dibandingkan dengan pilihan di `M1`." },

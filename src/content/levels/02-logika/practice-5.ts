@@ -167,6 +167,7 @@ function build(random: Random, scenario: LogikaScenario): GeneratedExam {
 export const P5_MATERI: readonly MateriCard[] = [
   {
     id: "l02-p5-gabung",
+    lessonId: "and-or-di-if",
     title: "Gabungkan `IF`, `AND`, `OR`",
     concept: "`AND` dan `OR` menjadi syarat `IF`. Pakai `AND` bila semua syarat wajib, `OR` bila cukup satu.",
     example: { formula: '=IF(OR(K4="Rusak",L4<5),"Pesan","-")', note: "bahan baku di `K4` rusak atau stok di `L4` di bawah 5 → \"Pesan\"." },

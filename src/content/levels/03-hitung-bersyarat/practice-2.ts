@@ -167,6 +167,7 @@ function build(random: Random, scenario: HitungScenario): GeneratedExam {
 export const P2_MATERI: readonly MateriCard[] = [
   {
     id: "l03-p2-sumifs",
+    lessonId: "sumif-sumifs",
     title: "`SUMIFS`: jumlah dengan syarat",
     concept: "`SUMIFS` menjumlah satu kolom, tapi hanya baris yang memenuhi syarat. Kolom yang dijumlah ditulis paling depan.",
     example: { formula: '=SUMIFS(F4:F80,A4:A80,"Solar")', note: "total liter pembelian yang jenisnya Solar." },
@@ -175,6 +176,7 @@ export const P2_MATERI: readonly MateriCard[] = [
   },
   {
     id: "l03-p2-sumif-vs-sumifs",
+    lessonId: "sumif-sumifs",
     title: "`SUMIF` atau `SUMIFS`?",
     concept: "`SUMIF` hanya untuk satu syarat dan kolom jumlahnya di belakang. `SUMIFS` bisa satu atau banyak syarat, jadi lebih aman dibiasakan.",
     example: { formula: "=SUMIFS(H4:H80,C4:C80,W1,D4:D80,W2)", note: "jam lembur bagian di `W1` pada bulan di `W2`." },
@@ -183,6 +185,7 @@ export const P2_MATERI: readonly MateriCard[] = [
   },
   {
     id: "l03-p2-salin-rekap",
+    lessonId: "kriteria-dari-sel",
     title: "Satu rumus untuk seluruh tabel rekap",
     concept: "Rentang data dikunci dengan `$` supaya tidak bergeser, sel kriteria di tabel rekap dibiarkan bebas supaya ikut turun.",
     example: { formula: "=SUMIFS($K$4:$K$80,$A$4:$A$80,V3)", note: "`V3` berisi jenis bahan bakar; disalin ke bawah menjadi `V4`, `V5`, dan seterusnya." },

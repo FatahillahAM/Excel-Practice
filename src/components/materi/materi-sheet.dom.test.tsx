@@ -36,6 +36,20 @@ describe("MateriSheet (5.7)", () => {
     expect(document.activeElement).toBe(trigger);
   });
 
+  it("links cards with a lessonId to their full lesson (5.8)", async () => {
+    render(<MateriSheet itemLabel="Practice 3" cards={P3_MATERI} levelId="01-fondasi" />);
+    await userEvent.click(screen.getByRole("button", { name: /Materi/ }));
+    const links = within(screen.getByRole("dialog")).getAllByRole("link", { name: "Baca materi lengkap" });
+    expect(links).toHaveLength(3);
+    for (const link of links) expect(link.getAttribute("href")).toBe("/materi/01-fondasi/sort-filter-spill");
+  });
+
+  it("shows no lesson link without a levelId", async () => {
+    render(<MateriSheet itemLabel="Practice 3" cards={P3_MATERI} />);
+    await userEvent.click(screen.getByRole("button", { name: /Materi/ }));
+    expect(within(screen.getByRole("dialog")).queryByRole("link", { name: "Baca materi lengkap" })).toBeNull();
+  });
+
   it("renders nothing without cards", () => {
     const { container } = render(<MateriSheet itemLabel="Test" cards={[]} />);
     expect(container.innerHTML).toBe("");

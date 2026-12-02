@@ -128,6 +128,7 @@ function build(random: Random, scenario: CariScenario): GeneratedExam {
 export const P1_MATERI: readonly MateriCard[] = [
   {
     id: "l04-p1-vlookup",
+    lessonId: "vlookup",
     title: "`VLOOKUP`: cari kode, ambil data di sebelahnya",
     concept: "`VLOOKUP` mencari satu nilai di kolom paling kiri sebuah tabel, lalu mengambil isi kolom lain di baris yang sama.",
     example: { formula: "=VLOOKUP(M4,Pemasok!A2:D40,4,FALSE)", note: "kota pemasok untuk kode pemasok di `M4`." },
@@ -136,6 +137,7 @@ export const P1_MATERI: readonly MateriCard[] = [
   },
   {
     id: "l04-p1-nomor-kolom",
+    lessonId: "vlookup",
     title: "Nomor kolom dihitung dari kiri tabel",
     concept: "Kolom pertama tabel yang diblok adalah 1, kolom di sebelah kanannya 2, dan seterusnya. Yang dihitung kolom di dalam tabel, bukan huruf kolom sheet.",
     example: { formula: "=VLOOKUP(B7,Mesin!C3:G30,4,FALSE)", note: "tabel mulai di kolom `C`, jadi kolom ke-4 adalah kolom `F`." },
@@ -144,6 +146,7 @@ export const P1_MATERI: readonly MateriCard[] = [
   },
   {
     id: "l04-p1-false",
+    lessonId: "vlookup",
     title: "`FALSE` di akhir: cocok persis",
     concept: "Tanpa argumen keempat, `VLOOKUP` mengira kolom kiri sudah urut dan mencari yang paling dekat. Di daftar yang tidak urut, hasilnya bisa salah tanpa error.",
     example: { formula: "=VLOOKUP(D5,Mesin!$B$4:$D$30,3,0)", note: "`0` sama dengan `FALSE`; tabelnya dikunci supaya bisa disalin." },

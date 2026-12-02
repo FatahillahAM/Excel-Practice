@@ -138,6 +138,7 @@ function build(random: Random, scenario: LogikaScenario): GeneratedExam {
 export const P3_MATERI: readonly MateriCard[] = [
   {
     id: "l02-p3-if-bertingkat",
+    lessonId: "ifs-dan-if-bertingkat",
     title: "`IF` bertingkat untuk tiga hasil",
     concept: "Satu `IF` memberi dua hasil. Untuk tiga hasil, taruh `IF` kedua di bagian hasil salah `IF` pertama.",
     example: { formula: '=IF(B4>=85,"Mahir",IF(B4>=70,"Cukup","Ulang"))', note: "nilai pelatihan operator di `B4` dibagi tiga tingkat." },
@@ -146,6 +147,7 @@ export const P3_MATERI: readonly MateriCard[] = [
   },
   {
     id: "l02-p3-ifs",
+    lessonId: "ifs-dan-if-bertingkat",
     title: "`IFS`: daftar syarat-hasil",
     concept: "`IFS` membaca pasangan syarat-hasil dari kiri dan berhenti di syarat pertama yang benar. Pasangan terakhir `TRUE` menjadi hasil \"selain itu\".",
     example: { formula: '=IFS(D3>250,"Panas",D3>200,"Hangat",TRUE,"Dingin")', note: "suhu oven di `D3` dibagi tiga kategori." },
@@ -154,6 +156,7 @@ export const P3_MATERI: readonly MateriCard[] = [
   },
   {
     id: "l02-p3-urutan",
+    lessonId: "ifs-dan-if-bertingkat",
     title: "Urutan syarat menentukan hasil",
     concept: "Excel berhenti di syarat pertama yang benar, jadi syarat paling ketat ditulis paling awal.",
     example: { formula: '=IFS(C8>=1000,"Emas",C8>=500,"Perak",TRUE,"-")', note: "kalau `C8>=500` ditulis duluan, 1000 ke atas ikut jadi \"Perak\"." },

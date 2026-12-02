@@ -46,3 +46,13 @@ describe("SidebarContent curriculum count", () => {
     expect(screen.queryByText(/levels passed/)).toBeNull();
   });
 });
+
+describe("SidebarContent Materi item (5.8)", () => {
+  it("lists Materi right after Level Map, linking /materi", () => {
+    render(<SidebarContent idPrefix="t" />);
+    const menu = screen.getByRole("navigation", { name: "Menu" });
+    const labels = [...menu.querySelectorAll("a")].map((a) => a.textContent);
+    expect(labels.indexOf("Materi")).toBe(labels.indexOf("Level Map") + 1);
+    expect(screen.getByRole("link", { name: "Materi" }).getAttribute("href")).toBe("/materi");
+  });
+});

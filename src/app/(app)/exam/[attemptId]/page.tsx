@@ -13,7 +13,7 @@ import { MateriSheet } from "@/components/materi/materi-sheet";
 import { surfaceTitle } from "@/components/shell/nav-items";
 import { itemLabel } from "@/core/content/level-module";
 import { elapsedSeconds, type HintState } from "@/core/services/attempts";
-import { itemView } from "@/content/levels";
+import { findItem, itemView } from "@/content/levels";
 import { shellMessages } from "@/messages/id";
 import { ExamStatus } from "./exam-status";
 
@@ -78,7 +78,7 @@ async function Exam({ params }: { params: Promise<{ attemptId: string }> }) {
       {/* The Practice's Materi, open again any time (5.7); the Test and unknown items have none. */}
       {item?.kind === "practice" && materi.length > 0 && (
         <div data-slot="exam-materi" className="mt-[18px]">
-          <MateriSheet itemLabel={label} cards={materi} />
+          <MateriSheet itemLabel={label} cards={materi} levelId={findItem(attempt.itemId)?.level.id} />
         </div>
       )}
       <p className="mt-[22px] flex items-center gap-1.5 text-[13px] text-muted-foreground">

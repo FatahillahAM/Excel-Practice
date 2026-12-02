@@ -240,6 +240,7 @@ function generate(seed: number, scenario: FondasiScenario): GeneratedExam {
 export const MATERI: readonly MateriCard[] = [
   {
     id: "l01-p1-rumus-sama-dengan",
+    lessonId: "rumus-dan-alamat-sel",
     title: "Rumus dimulai dengan `=`",
     concept: "Rumus menghitung dari sel lain, jadi hasilnya ikut berubah kalau datanya ganti.",
     example: { formula: "=C2*D2", note: "Unit Diproduksi × Biaya per Unit." },
@@ -248,6 +249,7 @@ export const MATERI: readonly MateriCard[] = [
   },
   {
     id: "l01-p1-relatif-absolut",
+    lessonId: "referensi-relatif-absolut",
     title: "Referensi relatif vs absolut (`$`)",
     concept:
       "Saat rumus di-copy ke bawah, `C2` ikut bergeser jadi `C3`, `C4`. Sel yang harus tetap (misal tarif di `$K$2`) dikunci pakai `$`.",
@@ -257,6 +259,7 @@ export const MATERI: readonly MateriCard[] = [
   },
   {
     id: "l01-p1-porsi-sum",
+    lessonId: "fungsi-dasar",
     title: "Porsi dari total dengan `SUM`",
     concept: "Porsi = nilai satu baris ÷ total semua baris; range total dikunci supaya tidak bergeser.",
     example: { formula: "=D3/SUM($D$2:$D$10)", note: "nilai baris 3 dibagi total `D2:D10` yang dikunci." },
@@ -268,6 +271,7 @@ export const MATERI: readonly MateriCard[] = [
   },
   {
     id: "l01-p1-campuran-isi-cepat",
+    lessonId: "isi-cepat",
     title: "Referensi campuran & isi cepat",
     concept: "Di tabel dua arah, kunci kolom judul kiri (`$A3`) dan baris judul atas (`B$1`).",
     example: { formula: "=$A3*(1+B$1)", note: "judul kiri × (1 + judul atas)." },

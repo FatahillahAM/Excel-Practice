@@ -158,6 +158,7 @@ function build(random: Random, scenario: LogikaScenario): GeneratedExam {
 export const P1_MATERI: readonly MateriCard[] = [
   {
     id: "l02-p1-if-tiga-bagian",
+    lessonId: "fungsi-if",
     title: "`IF`: syarat, hasil benar, hasil salah",
     concept: "`IF` mengecek satu syarat lalu memilih salah satu dari dua hasil. Syaratnya perbandingan seperti `>`, `<`, `>=`, `<=`, `=` atau `<>`.",
     example: { formula: '=IF(C3<180,"Dingin","Siap")', note: 'suhu oven di `C3` di bawah 180 → "Dingin", selain itu "Siap".' },
@@ -166,6 +167,7 @@ export const P1_MATERI: readonly MateriCard[] = [
   },
   {
     id: "l02-p1-if-batas-terkunci",
+    lessonId: "fungsi-if",
     title: "Batas di satu sel, dikunci `$`",
     concept: "Simpan batas di satu sel lalu rujuk sel itu, jangan ketik angkanya di rumus. Sel batas dikunci supaya tidak bergeser saat rumus di-copy ke bawah.",
     example: { formula: '=IF(D5>$B$1,"Tinggi","Normal")', note: "tekanan di `D5` dibandingkan batas di `B1` yang dikunci." },
@@ -174,6 +176,7 @@ export const P1_MATERI: readonly MateriCard[] = [
   },
   {
     id: "l02-p1-if-angka-dan-kosong",
+    lessonId: "fungsi-if",
     title: "Hasil angka dan hasil kosong",
     concept: 'Hasil `IF` boleh angka atau hitungan, bukan cuma teks. Dua tanda kutip tanpa isi (`""`) membuat sel tampak kosong, tapi rumusnya tetap ada.',
     example: { formula: '=IF(B7="Retur",C7*2,"")', note: 'baris retur dihitung dua kali lipat, baris lain tampak kosong.' },

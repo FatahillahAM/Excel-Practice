@@ -160,6 +160,7 @@ function build(random: Random, scenario: CariScenario): GeneratedExam {
 export const P2_MATERI: readonly MateriCard[] = [
   {
     id: "l04-p2-xlookup",
+    lessonId: "xlookup",
     title: "`XLOOKUP`: tiga argumen, cocok persis",
     concept: "`XLOOKUP` mencari satu nilai di satu kolom dan mengambil isi kolom lain di baris yang sama. Bawaannya cocok persis, tanpa nomor kolom.",
     example: { formula: "=XLOOKUP(F3,Mesin!A2:A50,Mesin!C2:C50)", note: "lokasi mesin untuk nomor mesin di `F3`." },
@@ -168,6 +169,7 @@ export const P2_MATERI: readonly MateriCard[] = [
   },
   {
     id: "l04-p2-kunci",
+    lessonId: "xlookup",
     title: "Kunci kolom cari dan kolom hasil",
     concept: "Supaya rumus bisa disalin ke bawah, kolom cari dan kolom hasil dikunci dengan `$`. Sel yang dicari dibiarkan bebas supaya ikut turun.",
     example: { formula: "=XLOOKUP(B5,$K$3:$K$40,$M$3:$M$40)", note: "`B5` menjadi `B6`, `B7` saat disalin; kedua kolom tetap." },
@@ -176,6 +178,7 @@ export const P2_MATERI: readonly MateriCard[] = [
   },
   {
     id: "l04-p2-hitung",
+    lessonId: "xlookup",
     title: "Hasil `XLOOKUP` bisa langsung dihitung",
     concept: "Hasil `XLOOKUP` berupa angka biasa, jadi bisa dikali atau dijumlah di rumus yang sama tanpa kolom bantu.",
     example: { formula: "=D4*XLOOKUP(C4,Tarif!$A$4:$A$30,Tarif!$B$4:$B$30)", note: "jam kerja di `D4` dikali tarif per jam untuk bagian di `C4`." },

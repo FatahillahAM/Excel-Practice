@@ -1,12 +1,15 @@
+import Link from "next/link";
 import { Fragment } from "react";
 import { shortcutKeys } from "@/components/results/outcome";
 import { Kbd } from "@/components/ui/kbd";
 import { materiSegments, type MateriCard } from "@/core/content/level-module";
+import { materiMessages } from "@/messages/id";
+import { ArrowRight } from "lucide-react";
 
 const CODE = "rounded-[4px] bg-muted px-1 py-px font-mono text-[0.9em] [overflow-wrap:anywhere]";
 
 /** A shortcut as its keys (`Ctrl+Shift+%` → Ctrl + Shift + %), as the Tips Card shows them. */
-function Keys({ shortcut, className }: { shortcut: string; className?: string }) {
+export function Keys({ shortcut, className }: { shortcut: string; className?: string }) {
   return (
     <>
       {shortcutKeys(shortcut).map((key, index) => (
@@ -43,8 +46,9 @@ export function MateriText({ text }: { text: string }) {
  * Tips Card): title, concept, an example formula with its note, the click
  * steps and the shortcuts. Indonesian (`lang="id"`); formulas, cells and
  * menus are `<code lang="en">`, keys `<kbd lang="en">`. Not a tab stop.
+ * With `levelId`, a card with a `lessonId` links "Baca materi lengkap" to its full lesson (5.8).
  */
-export function MateriCards({ cards }: { cards: readonly MateriCard[] }) {
+export function MateriCards({ cards, levelId }: { cards: readonly MateriCard[]; levelId?: string }) {
   return (
     <ol data-slot="materi-cards" className="flex flex-col gap-3">
       {cards.map((card, index) => (
@@ -81,6 +85,16 @@ export function MateriCards({ cards }: { cards: readonly MateriCard[] }) {
                   </li>
                 ))}
               </ul>
+            ) : null}
+            {levelId !== undefined && card.lessonId !== undefined ? (
+              <Link
+                href={`/materi/${levelId}/${card.lessonId}`}
+                data-slot="materi-lesson-link"
+                className="inline-flex min-h-8 items-center gap-1 self-start text-[13px] font-bold text-primary underline-offset-4 hover:underline"
+              >
+                {materiMessages.readLesson}
+                <ArrowRight aria-hidden="true" className="size-3.5" />
+              </Link>
             ) : null}
           </article>
         </li>

@@ -1,5 +1,6 @@
 import {
   BookOpen,
+  GraduationCap,
   History,
   LayoutGrid,
   Lightbulb,
@@ -11,7 +12,7 @@ import {
 
 /**
  * Sidebar groups (EXPERIENCE.md › Information Architecture). Menu: Dashboard,
- * Level Map, History, Records, Tips & Tricks, Setup Guide. General: Settings
+ * Level Map, Materi (5.8), History, Records, Tips & Tricks, Setup Guide. General: Settings
  * (Log out is a form, not a route). URL segments are kebab-case.
  */
 export type NavItem = { href: string; label: string; icon: LucideIcon };
@@ -19,6 +20,7 @@ export type NavItem = { href: string; label: string; icon: LucideIcon };
 export const MENU_ITEMS: readonly NavItem[] = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutGrid },
   { href: "/levels", label: "Level Map", icon: MapIcon },
+  { href: "/materi", label: "Materi", icon: GraduationCap },
   { href: "/history", label: "History", icon: History },
   { href: "/records", label: "Records", icon: Trophy },
   { href: "/tips", label: "Tips & Tricks", icon: Lightbulb },

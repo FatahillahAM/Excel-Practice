@@ -196,6 +196,7 @@ function generate(seed: number, scenario: FondasiScenario): GeneratedExam {
 export const P4_MATERI: readonly MateriCard[] = [
   {
     id: "l01-p4-filter",
+    lessonId: "sort-filter-spill",
     title: "`FILTER` dengan satu syarat",
     concept:
       "`FILTER` menampilkan baris yang memenuhi syarat saja. Syaratnya perbandingan satu kolom: `=` untuk sama dengan, `>` untuk lebih dari.",

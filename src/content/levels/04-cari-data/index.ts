@@ -1,4 +1,5 @@
 import { defineLevelModule } from "@/core/content/level-module";
+import { LESSONS } from "./lessons";
 import { practice1 } from "./practice-1";
 import { practice2 } from "./practice-2";
 import { practice3 } from "./practice-3";
@@ -26,4 +27,5 @@ export const cariData = defineLevelModule({
   scenarios,
   scenarioSchema: cariScenarioSchema,
   items: [practice1, practice2, practice3, practice4, practice5, levelTest],
+  lessons: LESSONS,
 });
