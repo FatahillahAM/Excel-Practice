@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Fragment } from "react";
 import { shortcutKeys } from "@/components/results/outcome";
 import { Kbd } from "@/components/ui/kbd";
-import { materiSegments, resolveLessonRef, type MateriCard } from "@/core/content/level-module";
+import { lessonPath, materiSegments, resolveLessonRef, type MateriCard } from "@/core/content/level-module";
 import { materiMessages } from "@/messages/id";
 import { ArrowRight } from "lucide-react";
 
@@ -11,7 +11,7 @@ const CODE = "rounded-[4px] bg-muted px-1 py-px font-mono text-[0.9em] [overflow
 /** A card's lesson page: a bare id is in the card's level, `<level>/<lesson>` in that level. */
 function lessonLinkHref(lessonId: string, levelId: string): string {
   const ref = resolveLessonRef(lessonId, levelId);
-  return `/materi/${ref.levelId}/${ref.lessonId}`;
+  return lessonPath(ref.levelId, ref.lessonId);
 }
 
 /** A shortcut as its keys (`Ctrl+Shift+%` → Ctrl + Shift + %), as the Tips Card shows them. */

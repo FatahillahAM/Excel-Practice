@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { findM365Functions } from "@/core/content/checks";
 import { DATA_SHEET, LOAD_CHECK_SEED, levelModuleSchema, materiSegments, resolveLessonRef, SHORTCUT_RE, type Lesson } from "@/core/content/level-module";
-import { allLessons, assertLessonRefsResolve, cardLessonHref, findLesson, lessonHref, levels } from "./index";
+import { allLessons, assertLessonRefsResolve, findLesson, lessonHref, levels } from "./index";
 
 /** Every text of a lesson that carries Materi markup. */
 const marked = (lesson: Lesson): string[] => [
@@ -47,6 +47,17 @@ describe("Lessons (5.8)", () => {
     }
   });
 
+  it("calculates only with numbers: every row-1 cell a formula refers to is a numeric header", () => {
+    for (const { lesson } of allLessons()) {
+      for (const example of lesson.examples) {
+        for (const match of example.formula.matchAll(/(?<![A-Za-z\[])\$?([A-H])\$?1(?!\d)/g)) {
+          const header = example.table.headers[match[1].charCodeAt(0) - 65];
+          expect(typeof header, `${lesson.id}: ${example.formula} → ${match[0]} = ${header}`).toBe("number");
+        }
+      }
+    }
+  });
+
   it("writes keys in Excel key names and closes every code span", () => {
     for (const { lesson } of allLessons()) {
       for (const shortcut of lesson.shortcuts) expect(shortcut.keys, lesson.id).toMatch(SHORTCUT_RE);
@@ -64,7 +75,7 @@ describe("Lessons (5.8)", () => {
     const names = questionNames(index);
     for (const lesson of levels[index].lessons ?? []) {
       for (const example of lesson.examples) {
-        for (const header of example.table.headers) expect(names.has(header), `${lesson.id}: ${header}`).toBe(false);
+        for (const header of example.table.headers) expect(names.has(String(header)), `${lesson.id}: ${header}`).toBe(false);
         expect(example.formula, lesson.id).not.toMatch(/Table1\[/);
       }
     }
@@ -80,8 +91,8 @@ describe("Lessons (5.8)", () => {
         }
       }
     }
-    expect(cardLessonHref("02-logika/countif", "01-fondasi")).toBe("/materi/02-logika/countif");
-    expect(cardLessonHref("isi-cepat", "01-fondasi")).toBe("/materi/01-fondasi/isi-cepat");
+    expect(resolveLessonRef("02-logika/countif", "01-fondasi")).toEqual({ levelId: "02-logika", lessonId: "countif" });
+    expect(resolveLessonRef("isi-cepat", "01-fondasi")).toEqual({ levelId: "01-fondasi", lessonId: "isi-cepat" });
   });
 
   it("refuses a cross-level ref to a lesson no level has", () => {

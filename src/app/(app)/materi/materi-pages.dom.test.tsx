@@ -47,6 +47,8 @@ describe("Lesson page (5.8)", () => {
     expect(examples.length).toBeGreaterThanOrEqual(2);
     const table = within(examples[0] as HTMLElement).getByRole("table");
     expect(within(table).getAllByRole("columnheader").map((th) => th.textContent)).toEqual(["Baris", "A", "B", "C"]);
+    expect(table.getAttribute("lang")).toBeNull();
+    expect(table.getAttribute("aria-labelledby")).toBe(examples[0].querySelector("h3")?.id);
     expect(within(examples[0] as HTMLElement).getByText("=IF(B2<=505,\"OK\",\"Lebih\")")).toBeTruthy();
     expect(document.querySelector('[data-slot="lesson-table"]')?.className).toContain("overflow-x-auto");
     const nav = screen.getByRole("navigation", { name: "Topik lain" });

@@ -14,17 +14,17 @@ function columnLetter(index: number): string {
 }
 
 /** An example's sheet: column letters, row numbers, row 1 the headers. Scrolls sideways inside its card on a phone. */
-function ExampleTable({ table, caption }: { table: LessonExample["table"]; caption: string }) {
+function ExampleTable({ table, labelledBy }: { table: LessonExample["table"]; labelledBy: string }) {
   return (
-    <div data-slot="lesson-table" className="-mx-1 overflow-x-auto px-1" tabIndex={0} role="region" aria-label={`Tabel: ${caption}`}>
-      <table lang="en" className="min-w-full border-collapse font-mono text-[13px] whitespace-nowrap">
+    <div data-slot="lesson-table" className="-mx-1 overflow-x-auto px-1" tabIndex={0} role="region" aria-labelledby={labelledBy}>
+      <table aria-labelledby={labelledBy} className="min-w-full border-collapse font-mono text-[13px] whitespace-nowrap">
         <thead>
           <tr>
             <th scope="col" className="w-8 border border-border bg-muted px-2 py-1 text-muted-foreground">
-              <span className="sr-only">Baris</span>
+              <span lang="id" className="sr-only">Baris</span>
             </th>
             {table.headers.map((_, c) => (
-              <th key={c} scope="col" className="border border-border bg-muted px-2 py-1 text-center font-semibold text-muted-foreground">
+              <th key={c} scope="col" lang="en" className="border border-border bg-muted px-2 py-1 text-center font-semibold text-muted-foreground">
                 {columnLetter(c)}
               </th>
             ))}
@@ -36,8 +36,8 @@ function ExampleTable({ table, caption }: { table: LessonExample["table"]; capti
               1
             </th>
             {table.headers.map((header, c) => (
-              <td key={c} className="border border-border px-2 py-1 font-bold">
-                {header}
+              <td key={c} className={typeof header === "number" ? "border border-border px-2 py-1 text-right font-bold" : "border border-border px-2 py-1 font-bold"}>
+                {String(header)}
               </td>
             ))}
           </tr>
@@ -120,11 +120,11 @@ export function LessonView({ lesson, prev, next }: { lesson: Lesson; prev: Neigh
           {lesson.examples.map((example, e) => (
             <li key={e}>
               <div data-slot="lesson-example" className={CARD}>
-                <h3 className="text-[16px] leading-[1.3] font-extrabold">
+                <h3 id={`lesson-example-${e}`} className="text-[16px] leading-[1.3] font-extrabold">
                   <span className="mr-1.5 font-mono text-[12px] font-bold text-muted-foreground">{e + 1}.</span>
                   <MateriText text={example.title} />
                 </h3>
-                <ExampleTable table={example.table} caption={example.title} />
+                <ExampleTable table={example.table} labelledBy={`lesson-example-${e}`} />
                 <div className="flex flex-col gap-1 rounded-md bg-muted/60 p-2.5">
                   <span className={LABEL}>Rumus</span>
                   <code lang="en" data-slot="lesson-formula" className="font-mono text-[14px] font-semibold [overflow-wrap:anywhere]">
@@ -180,7 +180,7 @@ export function LessonView({ lesson, prev, next }: { lesson: Lesson; prev: Neigh
       )}
 
       <nav aria-label="Topik lain" className="flex flex-col gap-3 border-t border-border pt-6 sm:flex-row sm:justify-between">
-        {prev ? (
+        {prev && (
           <Link href={prev.href} rel="prev" className="flex min-h-11 flex-col rounded-md border border-border px-3 py-2 hover:bg-muted sm:max-w-[48%]">
             <span className="flex items-center gap-1 text-[12px] font-bold text-muted-foreground">
               <ArrowLeft aria-hidden="true" className="size-3.5" />
@@ -190,11 +190,9 @@ export function LessonView({ lesson, prev, next }: { lesson: Lesson; prev: Neigh
               <MateriText text={prev.title} />
             </span>
           </Link>
-        ) : (
-          <span />
         )}
         {next ? (
-          <Link href={next.href} rel="next" className="flex min-h-11 flex-col items-end rounded-md border border-border px-3 py-2 text-right hover:bg-muted sm:max-w-[48%]">
+          <Link href={next.href} rel="next" className="flex min-h-11 sm:ml-auto flex-col items-end rounded-md border border-border px-3 py-2 text-right hover:bg-muted sm:max-w-[48%]">
             <span className="flex items-center gap-1 text-[12px] font-bold text-muted-foreground">
               {materiMessages.next}
               <ArrowRight aria-hidden="true" className="size-3.5" />

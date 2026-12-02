@@ -10,7 +10,10 @@ import { materiMessages } from "@/messages/id";
 
 type Params = { level: string; topik: string };
 
-/** Every lesson is built at build time; any other pair is a 404 (`notFound()` below). */
+/**
+ * Every lesson is built at build time; any other pair is a 404 (`notFound()` below).
+ * No `dynamicParams = false`: Next refuses that segment config with `cacheComponents` on (next.config).
+ */
 export function generateStaticParams(): Params[] {
   return allLessons().map(({ level, lesson }) => ({ level: level.id, topik: lesson.id }));
 }

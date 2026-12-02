@@ -136,7 +136,7 @@ export const LESSONS: readonly Lesson[] = [
       {
         title: "Tabel berat kiriman: berat per pcs × jumlah pcs",
         table: {
-          headers: ["Berat/pcs (kg)", "10 pcs", "20 pcs", "30 pcs"],
+          headers: ["Berat/pcs (kg)", 10, 20, 30],
           rows: [
             [0.5, "", "", ""],
             [1, "", "", ""],
@@ -145,7 +145,7 @@ export const LESSONS: readonly Lesson[] = [
         },
         formula: "=$A2*B$1",
         result: "`B2` = 5, `C3` = 20, `D4` = 60.",
-        note: "Anggap baris 1 berisi angka 10, 20, 30. Ketik rumus di `B2`, salin ke kanan lalu ke bawah sampai `D4`. `$A2` selalu ambil kolom `A` (berat), `B$1` selalu ambil baris 1 (jumlah pcs). Satu rumus mengisi sembilan sel.",
+        note: "Baris 1 berisi jumlah pcs (angka 10, 20, 30), kolom `A` berisi berat per pcs. Ketik rumus di `B2`, salin ke kanan lalu ke bawah sampai `D4`. `$A2` selalu ambil kolom `A` (berat), `B$1` selalu ambil baris 1 (jumlah pcs). Satu rumus mengisi sembilan sel.",
       },
     ],
     mistakes: [

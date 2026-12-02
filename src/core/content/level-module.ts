@@ -156,6 +156,11 @@ const KEBAB_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 /** A `MateriCard.lessonId`: `lesson-id` (same level) or `NN-level/lesson-id` (any level). */
 export const LESSON_REF_RE = /^(?:\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*\/)?[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
+/** The Materi page of a lesson: the one place the `/materi` URL format lives. */
+export function lessonPath(levelId: string, lessonId: string): string {
+  return `/materi/${levelId}/${lessonId}`;
+}
+
 /** A card's `lessonId` as a level id and lesson id; a bare id belongs to `ownLevelId`. */
 export function resolveLessonRef(ref: string, ownLevelId: string): { levelId: string; lessonId: string } {
   const slash = ref.indexOf("/");
@@ -292,8 +297,8 @@ export const lessonExampleSchema = z
     title: materiTextSchema(120),
     table: z
       .object({
-        /** Row 1 of the sheet, from column A. */
-        headers: z.array(z.string().trim().min(1).max(60)).min(1).max(8),
+        /** Row 1 of the sheet, from column A: a label, or a number a formula calculates with (`=$A2*B$1`). */
+        headers: z.array(z.union([z.string().trim().min(1).max(60), z.number().finite()])).min(1).max(8),
         /** Rows 2…, each as long as `headers` (`""` is an empty cell). */
         rows: z.array(z.array(lessonCellSchema)).min(1).max(10),
       })

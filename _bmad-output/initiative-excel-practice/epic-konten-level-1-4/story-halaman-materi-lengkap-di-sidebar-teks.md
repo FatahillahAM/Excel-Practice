@@ -127,14 +127,14 @@ Ini dipakai untuk tabel dua arah: judul baris ada di kolom `A`, judul kolom ada 
 
    | | A | B | C | D |
    |---|---|---|---|---|
-   | 1 | Berat/pcs (kg) | 10 pcs | 20 pcs | 30 pcs |
+   | 1 | Berat/pcs (kg) | 10 | 20 | 30 |
    | 2 | 0.5 |  |  |  |
    | 3 | 1 |  |  |  |
    | 4 | 2 |  |  |  |
 
    Rumus: `=$A2*B$1`  
    Hasil: `B2` = 5, `C3` = 20, `D4` = 60.  
-   Penjelasan: Anggap baris 1 berisi angka 10, 20, 30. Ketik rumus di `B2`, salin ke kanan lalu ke bawah sampai `D4`. `$A2` selalu ambil kolom `A` (berat), `B$1` selalu ambil baris 1 (jumlah pcs). Satu rumus mengisi sembilan sel.
+   Penjelasan: Baris 1 berisi jumlah pcs (angka 10, 20, 30), kolom `A` berisi berat per pcs. Ketik rumus di `B2`, salin ke kanan lalu ke bawah sampai `D4`. `$A2` selalu ambil kolom `A` (berat), `B$1` selalu ambil baris 1 (jumlah pcs). Satu rumus mengisi sembilan sel.
 
 **Kesalahan yang sering terjadi:**
 

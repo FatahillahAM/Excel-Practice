@@ -1,4 +1,4 @@
-import { LOAD_CHECK_SEED, itemFromId, sameTip, type LevelItem, type LevelItemKind, resolveLessonRef, type Lesson, type LevelModule, type MateriCard, type Tip } from "@/core/content/level-module";
+import { LOAD_CHECK_SEED, itemFromId, sameTip, type LevelItem, type LevelItemKind, lessonPath, resolveLessonRef, type Lesson, type LevelModule, type MateriCard, type Tip } from "@/core/content/level-module";
 import { CURRICULUM } from "@/core/progress/level-progress";
 import { fondasi } from "./01-fondasi";
 import { logika } from "./02-logika";
@@ -102,15 +102,9 @@ export interface LessonEntry {
   href: string;
 }
 
-/** The Materi page of a card's `lessonId` (bare id: the card's own level). */
-export function cardLessonHref(lessonId: string, ownLevelId: string): string {
-  const ref = resolveLessonRef(lessonId, ownLevelId);
-  return lessonHref(ref.levelId, ref.lessonId);
-}
-
 /** The Materi page of a level's lesson. */
 export function lessonHref(levelId: string, lessonId: string): string {
-  return `/materi/${levelId}/${lessonId}`;
+  return lessonPath(levelId, lessonId);
 }
 
 /** Every lesson of every level, in reading order (level, then the level's own order). */
