@@ -50,6 +50,8 @@ Konten Level 5–9 dan adapter AI. Bukan: Ujian Akhir (epic 7).
 
 ## Notes
 
+- Decision: spike 6.1 selesai — semua fitur terbaca dari Excel 2021. pivot-grading: struktur (field/area/agregasi) + nilai; PivotChart dan Slicer cek keberadaan pada field yang benar. Power Query: tabel hasil + langkah M kunci (menggantikan Decision PQ sebelumnya). Level 8: external link rumus sebagai inti, Pivot dari file lain dinilai struktur + Materi Change Data Source. Parser dibuat di tiket level pemakainya (user, 2026-12-03).
+
 - Decision: skenario Level 5–9 memakai bank skenario saat build seperti Level 1–4, bukan AI runtime; AI runtime (Claude API) dipindah ke epic Ujian Akhir. Mengubah SPEC CAP-13 / content-generation.md (user, rekomendasi agent, 2026-12-03).
 - Decision: Power Query dinilai dari tabel hasilnya; langkah query diajarkan lewat Materi dan Tips; final setelah spike (user, 2026-12-03).
 - Decision: Level 5–6 dirilis lebih dulu; Level 7–9 setelah spike disetujui (user, 2026-12-03).
