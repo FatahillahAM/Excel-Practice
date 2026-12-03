@@ -20,12 +20,18 @@ Kurikulum lengkap menuju Ujian Akhir; sinyalnya CAP-13 di spec.
 
 ## Requirements
 
-Diisi saat inception: baris dari spec (dan spine bila perlu) sebagai id stabil, dipetakan ke covers.
+- R1 — Kelima level (5–9) bisa dimainkan dari Start sampai Results dengan alur Exam yang sama; 5 Practice + 1 Test per level, jatah hint 2/2/2/1/1 (level-curriculum.md).
+- R2 — Data dan kunci jawaban dibuat generator per percobaan; soal hanya fungsi Office 2021 (level-curriculum.md › Batas fungsi).
+- R3 — PivotTable, PivotChart, dan Slicer dinilai menurut pivot-grading.md setelah spike (CAP-13).
+- R4 — File sumber Level 8 dikerjakan di folder kerja lokal; external link tetap jalan di laptop dan PC kantor (CAP-13, CAP-16).
+- R5 — Hasil Power Query, grafik, dan conditional formatting dinilai dari file sesuai hasil spike.
+- R6 — Setiap Practice punya Materi dan setiap level punya halaman pelajaran di menu Materi.
+- R7 — Label Under Construction hilang untuk Level 5–9; lulus Test Level 4 membuka Level 5.
 
 ## Done when
 
 1. Kelima level bisa dimainkan dari Start sampai Results tanpa perubahan pada mesin Exam, penilaian, streak, atau UI peta level.
-2. Skenario AI lolos validasi skema generator sebelum percobaan dimulai; kunci Claude API hanya di server.
+2. Skenario dari bank saat build, terikat ke skema generator (Decision 2026-12-03; AI runtime dipindah ke Ujian Akhir).
 3. PivotTable dinilai menurut `pivot-grading.md` setelah spike Pivot disetujui; file sumber Level 8 bekerja di folder kerja lokal di laptop dan PC kantor.
 4. Semua di atas berjalan di Production.
 
@@ -43,6 +49,10 @@ Konten Level 5–9 dan adapter AI. Bukan: Ujian Akhir (epic 7).
 - architecture — _bmad-output/planning-artifacts/architecture/architecture-excel-practice-2026-10-22/ARCHITECTURE-SPINE.md, sections AD-2, AD-10 dan Deferred
 
 ## Notes
+
+- Decision: skenario Level 5–9 memakai bank skenario saat build seperti Level 1–4, bukan AI runtime; AI runtime (Claude API) dipindah ke epic Ujian Akhir. Mengubah SPEC CAP-13 / content-generation.md (user, rekomendasi agent, 2026-12-03).
+- Decision: Power Query dinilai dari tabel hasilnya; langkah query diajarkan lewat Materi dan Tips; final setelah spike (user, 2026-12-03).
+- Decision: Level 5–6 dirilis lebih dulu; Level 7–9 setelah spike disetujui (user, 2026-12-03).
 
 - Waits on epic-konten-level-1-4 because: memakai pola modul level yang sudah terbukti.
 - Open question: persetujuan penilaian Pivot berlapis, menunggu spike dengan file Office 2021 sebelum Level 7.
