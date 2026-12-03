@@ -3,7 +3,7 @@ title: 'Level 5 Rapikan data'
 type: 'feature'
 ticket: 2
 created: '2026-12-03'
-status: built
+status: done
 route: 'full'
 route_source: 'auto'
 review: ''
