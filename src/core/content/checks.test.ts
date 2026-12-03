@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { CHECK_NAMES, checkSchema, findM365Functions, M365_ONLY_FUNCTIONS, REFERENCE_RE } from "./checks";
 
 describe("checkSchema", () => {
-  it("lists the five checkers", () => {
-    expect(CHECK_NAMES).toEqual(["formula_present", "not_hard_coded", "value_equals_key", "uses_functions", "uses_any_function", "uses_reference", "is_table", "spills"]);
+  it("lists the checkers", () => {
+    expect(CHECK_NAMES).toEqual(["formula_present", "not_hard_coded", "value_equals_key", "uses_functions", "uses_any_function", "uses_reference", "is_table", "spills", "values_equal_key", "uses_query_steps"]);
   });
 
   it.each([

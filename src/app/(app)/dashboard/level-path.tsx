@@ -1,7 +1,7 @@
 import { Lock } from "lucide-react";
 import { LevelNodeRow } from "@/components/levels/level-node";
 import type { LevelModule } from "@/core/content/level-module";
-import { FINAL_EXAM_NAME, V1_LAST_LEVEL, v1Complete, type LevelProgress } from "@/core/progress";
+import { availableLevelsComplete, FINAL_EXAM_NAME, lastOpenableLevel, type LevelProgress } from "@/core/progress";
 import { levels } from "@/content/levels";
 import { cn } from "@/lib/utils";
 import { shellMessages } from "@/messages/id";
@@ -11,7 +11,7 @@ import {
   PRACTICE_COUNT,
   testLockLine,
   testResult,
-  V1_END_LINE,
+  comingSoonLine,
   type LevelPanel,
   type PipState,
 } from "../levels/level-panel";
@@ -40,8 +40,8 @@ function activeCallout(level: LevelProgress, modules: readonly LevelModule[]): L
  * locked / Under Construction; the active node carries Practice Pips and
  * "x/5 practices done" and the Level Callout's Primary Button ("Start
  * Practice N" / "Start Test" / "Try the Test again"; `startLock` disables it)
- * or the Test lock line. After Level 4's Test passes, Level 4 carries the V1
- * end line and "Practice again" to /levels (the Level Detail Panel). Pure
+ * or the Test lock line. After the last available level's Test passes, that
+ * level carries the end-of-content line and "Practice again" to /levels (the Level Detail Panel). Pure
  * view of `levelProgress` over `modules` (the registry by default); no motion.
  */
 export function LevelPathView({
@@ -53,7 +53,8 @@ export function LevelPathView({
   modules?: readonly LevelModule[];
   startLock?: StartLock;
 }) {
-  const v1End = v1Complete(progress);
+  const v1End = availableLevelsComplete(progress);
+  const lastLevel = lastOpenableLevel(progress);
   return (
     <nav aria-label="Level path" className="w-full rounded-lg border border-border bg-card p-4 sm:p-[22px]">
       <ol className="flex flex-col gap-2">
@@ -95,9 +96,9 @@ export function LevelPathView({
                   {testLockLine(callout.test.toGo)}
                 </p>
               )}
-              {v1End && level.number === V1_LAST_LEVEL && (
+              {v1End && lastLevel !== null && level.number === lastLevel && (
                 <div className="flex flex-col gap-2">
-                  <p className="font-bold text-primary">{V1_END_LINE}</p>
+                  <p className="font-bold text-primary">{comingSoonLine(lastLevel)}</p>
                   <a
                     href="/levels"
                     className="inline-flex h-11 w-full items-center justify-center rounded-md bg-primary px-[18px] font-bold text-primary-foreground shadow-[0_4px_0_0_var(--primary-edge)] sm:w-auto sm:self-start"

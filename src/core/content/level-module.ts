@@ -415,7 +415,7 @@ function addM365Issue(text: string, path: (string | number)[], ctx: z.Refinement
  * it (AD-3): only the Instructions and Data sheets; Instructions only in
  * `INSTRUCTIONS_CELLS`, with the title and scenario, prompt `n` on line `n`
  * as "n. …"; Data from A1; questions 1…n (n ≤ `MAX_QUESTIONS`) whose integer points sum
- * to 100, each with `value_equals_key` and a key covering exactly its answer
+ * to 100, each with `value_equals_key` (or `values_equal_key`) and a key covering exactly its answer
  * cells, which stay empty and belong to one question only; 1–3 hints and one
  * Tip per question, Tip ids unique in the exam; no Microsoft 365-only function
  * name anywhere (Instructions and Data text, prompts, `uses_functions`, hints,
@@ -484,8 +484,8 @@ export const generatedExamSchema = z
       question.checks.forEach((check, c) => {
         if (check.name === "uses_functions" || check.name === "uses_any_function") addM365Issue(check.functions.join(" "), at("checks", c), ctx);
       });
-      if (!question.checks.some((check) => check.name === "value_equals_key")) {
-        ctx.addIssue({ code: "custom", path: at("checks"), message: "Every question checks value_equals_key" });
+      if (!question.checks.some((check) => check.name === "value_equals_key" || check.name === "values_equal_key")) {
+        ctx.addIssue({ code: "custom", path: at("checks"), message: "Every question checks value_equals_key (or values_equal_key)" });
       }
       if (question.sheet === INSTRUCTIONS_SHEET || !TEMPLATE_SHEETS.includes(question.sheet)) {
         ctx.addIssue({ code: "custom", path: at("sheet"), message: `Answers cannot go on ${question.sheet}` });

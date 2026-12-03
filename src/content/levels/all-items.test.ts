@@ -23,6 +23,7 @@ import * as l04p3 from "./04-cari-data/practice-3";
 import * as l04p4 from "./04-cari-data/practice-4";
 import * as l04p5 from "./04-cari-data/practice-5";
 import * as l04t from "./04-cari-data/test";
+import { variedKeys } from "./05-rapikan-data/parts";
 
 /** Two seeds per item × scenario: enough to prove the seed changes Data, cheap enough for CI. */
 const SEEDS = [1, 2] as const;
@@ -56,6 +57,8 @@ per("L04-P3", l04p3.P3_OUTCOMES, showsL04);
 per("L04-P4", l04p4.P4_OUTCOMES, showsL04);
 per("L04-P5", l04p5.P5_OUTCOMES, showsL04);
 per("L04-T", l04t.TEST_OUTCOMES, showsL04);
+// L05 (6.2): every question's keys are varied (one typed value copied down cannot pass); the keys themselves are recomputed in each item's test.
+for (const id of ["L05-P1", "L05-P2", "L05-P3", "L05-P4", "L05-P5", "L05-T"]) KEY_CHECKS[id] = (exam) => exam.questions.every((question) => variedKeys(question.key));
 
 /** Every text of a generated exam a learner reads: cells, prompts, hints and Tips. */
 function examTexts(exam: GeneratedExam): string[] {
@@ -72,10 +75,11 @@ function materiTexts(item: LevelItem): string[] {
 const ITEMS = levels.flatMap((level) => level.items.map((item) => [item.id, level, item] as const));
 const knownLessons = new Set(levels.flatMap((level) => (level.lessons ?? []).map((lesson) => `${level.id}/${lesson.id}`)));
 
-describe("every item of Levels 1–4 (5.6)", () => {
-  it("has 20 Practice and 4 Test items", () => {
-    expect(ITEMS.filter(([, , item]) => item.kind === "practice")).toHaveLength(20);
-    expect(ITEMS.filter(([, , item]) => item.kind === "test")).toHaveLength(4);
+describe("every item of Levels 1–5 (5.6, 6.2)", () => {
+  it("has 25 Practice and 5 Test items, each with a key check", () => {
+    expect(ITEMS.filter(([, , item]) => item.kind === "practice")).toHaveLength(25);
+    expect(ITEMS.filter(([, , item]) => item.kind === "test")).toHaveLength(5);
+    expect(ITEMS.filter(([id]) => !id.startsWith("L01-")).every(([id]) => KEY_CHECKS[id] !== undefined)).toBe(true);
   });
 
   it.each(ITEMS)("%s: 100 points, no Microsoft 365-only function, seeds change Data, keys match the level's outcomes", (id, level, item) => {

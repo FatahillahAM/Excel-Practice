@@ -18,7 +18,9 @@ import type { LevelModule } from "@/core/content/level-module";
 import { PRACTICE_85, SCORE_79, TEST_72, TEST_88 } from "@/core/grading/__fixtures__/results";
 import { levelProgress, toGradedAttempts } from "@/core/progress";
 import { shellMessages } from "@/messages/id";
-import { V1_END_LINE } from "../levels/level-panel";
+import { comingSoonLine } from "../levels/level-panel";
+
+const V1_END_LINE = comingSoonLine(4);
 import { BLOCKED_MESSAGE } from "../levels/start-lock";
 import { LevelPath, LevelPathSkeleton, LevelPathView } from "./level-path";
 
@@ -48,7 +50,7 @@ afterEach(() => {
 });
 
 describe("Level Path", () => {
-  it("empty: Level 1 → Ujian Akhir, Level 1 active with 0/5, Levels 2–4 locked, the rest Under Construction", async () => {
+  it("empty: Level 1 → Ujian Akhir, Level 1 active with 0/5, Levels 2–5 locked, the rest Under Construction", async () => {
     mocks.listProgressAttempts.mockResolvedValue({ ok: true, value: [] });
     await show();
     expect(mocks.listProgressAttempts).toHaveBeenCalledWith({ session: true }, "user-1");
@@ -57,14 +59,15 @@ describe("Level Path", () => {
     expect(items[0].textContent).toContain("Level 1");
     expect(items[0].textContent).toContain("Fondasi");
     expect(items[9].textContent).toContain("Ujian Akhir");
-    expect(states()).toEqual(["active", "locked", "locked", "locked", ...Array(6).fill("under_construction")]);
+    expect(states()).toEqual(["active", "locked", "locked", "locked", "locked", ...Array(5).fill("under_construction")]);
     expect(items[0].getAttribute("aria-current")).toBe("step");
     expect(items.filter((li) => li.hasAttribute("aria-current"))).toHaveLength(1);
     expect(items[0].textContent).toContain("0/5 practices done");
     expect(items[0].querySelectorAll("[data-pip]")).toHaveLength(5);
     expect(items[2].textContent).toContain("Locked");
     expect(items[3].textContent).toContain("Locked");
-    expect(items[4].textContent).toContain("Under Construction");
+    expect(items[4].textContent).toContain("Locked");
+    expect(items[5].textContent).toContain("Under Construction");
   });
 
   it("one practice graded (repeated): 1/5 with one done pip; the Test failing (72) keeps Level 1 active", async () => {

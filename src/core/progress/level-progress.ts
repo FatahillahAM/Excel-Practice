@@ -74,8 +74,22 @@ export interface LevelProgress {
   testAttempted: boolean;
 }
 
-/** The last level of V1: passing its Test ends V1 ("Level 4 complete — Level 5 is coming soon"). */
-export const V1_LAST_LEVEL = 4;
+/**
+ * The last level with content, counted from Level 1 without a gap: Level N
+ * counts when every curriculum level 1…N has a module in `modules` that is
+ * not of phase `next`. 0 when Level 1 has none. Passing this level's Test
+ * ends what can be played for now ("Level N complete — Level N+1 is coming
+ * soon"); data-driven, so adding a level module moves it.
+ */
+export function lastAvailableLevel(modules: readonly Pick<LevelModule, "number" | "phase">[]): number {
+  let last = 0;
+  for (const { number } of CURRICULUM) {
+    const mod = modules.find((candidate) => candidate.number === number);
+    if (mod === undefined || mod.phase === "next") break;
+    last = number;
+  }
+  return last;
+}
 
 /** Distinct practices with a graded attempt that open the level's Test (CAP-9). */
 export const PRACTICES_FOR_TEST = 5;
@@ -84,8 +98,9 @@ export const PRACTICES_FOR_TEST = 5;
  * Every curriculum level's state from graded attempts and the registry.
  * Level 1 is open; Level N+1 opens when Test N is passed. A level without a
  * module in the registry, or of phase `next`, is Under Construction (and
- * opens nothing after it), and so is every level after `V1_LAST_LEVEL` (V1
- * ends there). An open level is passed once its Test is passed, else active.
+ * opens nothing after it). Since 6.2 there is no fixed last level: a level
+ * with a module opens once the Test before it passes (`lastAvailableLevel`
+ * only words the "coming soon" line). An open level is passed once its Test is passed, else active.
  * Unknown items are ignored. Practice again only adds attempts to items
  * already counted, so it never changes pips, the gate or a level's state.
  */
@@ -115,7 +130,7 @@ export function levelProgress(attempts: readonly GradedAttempt[], modules: reado
     const testPassed = passed.has(number);
     const practicesDone: ReadonlySet<number> = done.get(number) ?? new Set<number>();
     let state: LevelState;
-    const buildable = mod !== undefined && mod.phase !== "next" && number <= V1_LAST_LEVEL;
+    const buildable = mod !== undefined && mod.phase !== "next";
     if (!buildable) state = "under_construction";
     else if (!open) state = "locked";
     else state = testPassed ? "passed" : "active";
@@ -126,7 +141,7 @@ export function levelProgress(attempts: readonly GradedAttempt[], modules: reado
 
 /** The sidebar's curriculum count (parked 4.5): the active level and passed levels of the 9. */
 export interface CurriculumSummary {
-  /** The first active level; the last passed one when none is active (after V1 ends); else 1. */
+  /** The first active level; the last passed one when none is active (every available level passed); else 1. */
   activeLevel: number;
   passed: number;
   total: number;
@@ -143,9 +158,24 @@ export function curriculumSummary(progress: readonly Pick<LevelProgress, "number
   };
 }
 
-/** Level 4's Test is passed: V1 is complete and nothing new opens. */
-export function v1Complete(progress: readonly Pick<LevelProgress, "number" | "state">[]): boolean {
-  return progress.find((level) => level.number === V1_LAST_LEVEL)?.state === "passed";
+/**
+ * The last level that is not Under Construction in `progress` (the levels
+ * before the first Under Construction one), or `null` when Level 1 already is.
+ * The same number as `lastAvailableLevel` over the modules `progress` came from.
+ */
+export function lastOpenableLevel(progress: readonly Pick<LevelProgress, "number" | "state">[]): number | null {
+  let last: number | null = null;
+  for (const level of progress) {
+    if (level.state === "under_construction") break;
+    last = level.number;
+  }
+  return last;
+}
+
+/** The Test of the last available level is passed (`lastOpenableLevel`): everything playable is done and nothing new opens. */
+export function availableLevelsComplete(progress: readonly Pick<LevelProgress, "number" | "state">[]): boolean {
+  const last = lastOpenableLevel(progress);
+  return last !== null && progress.find((level) => level.number === last)?.state === "passed";
 }
 
 /** Why Start refuses an item (no attempt is created). */

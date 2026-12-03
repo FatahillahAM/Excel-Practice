@@ -2,6 +2,7 @@ import { XMLParser, XMLValidator } from "fast-xml-parser";
 import path from "node:path";
 import JSZip from "jszip";
 import { columnIndex, columnLetters, normalizeFormula, shiftFormula } from "../../core/grading/formula.ts";
+import { decodeXmlText, isDataMashup, readMashupSection } from "./power-query.ts";
 import { readSheetParts, resolvePartName } from "./template-patch.ts";
 import type { CellReading, TableReading, WorkbookReading } from "@/core/grading/workbook-reading";
 import { readVbaModuleHashes, type VbaModuleHashes } from "./vba.ts";
@@ -120,7 +121,37 @@ export async function readWorkbook(bytes: Uint8Array): Promise<WorkbookReading> 
     tables: Object.fromEntries(tables),
     properties: await readCustomProperties(parts),
     vbaModuleHashes: await readVbaFingerprint(parts),
+    powerQuery: await readPowerQuery(zip, parts),
   };
+}
+
+/** Most custom XML parts looked at for a DataMashup. */
+const MAX_CUSTOM_XML_PARTS = 32;
+
+/**
+ * The workbook's Power Query M document (`power-query.ts`): the first
+ * `customXml/itemN.xml` that is a DataMashup, read against the package's
+ * inflate budget. `null` when there is none or it cannot be read; a spent
+ * budget still throws.
+ */
+async function readPowerQuery(zip: JSZip, parts: PartReader): Promise<string | null> {
+  const names = Object.keys(zip.files)
+    .filter((name) => /^customXml\/item\d+\.xml$/i.test(name))
+    .slice(0, MAX_CUSTOM_XML_PARTS);
+  for (const name of names) {
+    let bytes: Uint8Array | null;
+    try {
+      bytes = await parts.bytes(name);
+    } catch (error) {
+      if (error instanceof InflateBudgetError) throw error;
+      continue;
+    }
+    if (bytes === null) continue;
+    const xml = decodeXmlText(bytes);
+    if (!isDataMashup(xml)) continue;
+    return readMashupSection(xml);
+  }
+  return null;
 }
 
 /**

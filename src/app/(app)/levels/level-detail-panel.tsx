@@ -1,7 +1,8 @@
 import { Lock } from "lucide-react";
 import { STATE_ICON, STATE_LABEL } from "@/components/levels/level-node";
 import type { LevelModule } from "@/core/content/level-module";
-import { V1_LAST_LEVEL, type ItemRecord, type LevelState } from "@/core/progress";
+import { LAST_AVAILABLE_LEVEL } from "@/content/levels";
+import type { ItemRecord, LevelState } from "@/core/progress";
 import { formatElapsed } from "@/core/services/attempts/elapsed";
 import { cn } from "@/lib/utils";
 import {
@@ -10,7 +11,7 @@ import {
   PRACTICE_COUNT,
   testLockLine,
   TEST_UNAVAILABLE_LINE,
-  V1_END_LINE,
+  comingSoonLine,
   type PipState,
   type PracticeStatus,
   type TestResult,
@@ -123,6 +124,7 @@ export function LevelDetailPanel({
   startLock,
   records,
   bestScores,
+  lastLevel = LAST_AVAILABLE_LEVEL,
 }: {
   level: LevelModule;
   completed?: ReadonlySet<string>;
@@ -134,6 +136,8 @@ export function LevelDetailPanel({
   records?: ReadonlyMap<string, ItemRecord>;
   /** Best score per item (`bestScores()`). */
   bestScores?: ReadonlyMap<string, number>;
+  /** The last level with content (default: the registry's): its passed Test shows the "coming soon" line. */
+  lastLevel?: number;
 }) {
   if (state === "locked" || state === "under_construction") {
     return <ReadOnlyLevelPanel idBase={`level-${level.id}`} number={level.number} name={level.name} state={state} functions={level.functions} />;
@@ -269,8 +273,8 @@ export function LevelDetailPanel({
         </table>
       </div>
 
-      {level.number === V1_LAST_LEVEL && panel.test.status === "passed" && (
-        <p className="font-bold text-primary">{V1_END_LINE}</p>
+      {level.number === lastLevel && panel.test.status === "passed" && (
+        <p className="font-bold text-primary">{comingSoonLine(lastLevel)}</p>
       )}
 
       {nextPractice && (

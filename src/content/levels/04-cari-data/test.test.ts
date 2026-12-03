@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { MAX_QUESTIONS, type LevelModule } from "@/core/content/level-module";
-import { canStart, levelProgress, v1Complete, type GradedAttempt } from "@/core/progress";
+import { availableLevelsComplete, canStart, levelProgress, type GradedAttempt } from "@/core/progress";
 import { grade } from "@/core/grading";
 import type { WorkbookReading } from "@/adapters/workbook/read";
 import { levels } from "..";
@@ -84,7 +84,7 @@ describe("L04-T (Level 4 Test)", () => {
   });
 });
 
-describe("the real L04-T gate (registry: L01–L04) and the end of V1", () => {
+describe("the real L04-T gate (registry: L01–L05)", () => {
   const real = levels as unknown as LevelModule[];
   const at = (itemId: string, score: number): GradedAttempt => ({ id: `${itemId}-${score}`, itemId, score, startedAt: "2026-12-01T01:00:00Z", receivedAt: "2026-12-01T01:10:00Z" });
   const passed = [at("L01-T", 80), at("L02-T", 80), at("L03-T", 80)];
@@ -94,14 +94,16 @@ describe("the real L04-T gate (registry: L01–L04) and the end of V1", () => {
     expect(canStart(levelProgress(passed, real), real, "L04-P1")).toEqual({ ok: true, practiceAgain: false });
   });
 
-  it("L04-T opens after the 5 practices; 80 passes Level 4, ends V1 and opens nothing: Level 5 stays Under Construction", () => {
+  it("L04-T opens after the 5 practices; 80 passes Level 4 and opens Level 5 (6.2); Level 6 stays Under Construction", () => {
     const four = ["L04-P1", "L04-P2", "L04-P3", "L04-P4"].map((id) => at(id, 40));
     expect(canStart(levelProgress([...passed, ...four], real), real, "L04-T")).toEqual({ ok: false, reason: "test_locked", toGo: 1 });
     expect(canStart(levelProgress([...passed, ...four, at("L04-P5", 0)], real), real, "L04-T")).toEqual({ ok: true, practiceAgain: false });
     const done = levelProgress([...passed, at("L04-T", 80)], real);
-    expect(done.map((level) => level.state)).toEqual(["passed", "passed", "passed", "passed", ...Array(5).fill("under_construction")]);
-    expect(v1Complete(done)).toBe(true);
-    expect(canStart(done, real, "L05-P1")).toEqual({ ok: false, reason: "under_construction" });
+    expect(done.map((level) => level.state)).toEqual(["passed", "passed", "passed", "passed", "active", ...Array(4).fill("under_construction")]);
+    expect(availableLevelsComplete(done)).toBe(false);
+    expect(canStart(done, real, "L05-P1")).toEqual({ ok: true, practiceAgain: false });
+    expect(canStart(done, real, "L05-P2")).toEqual({ ok: false, reason: "practice_locked" });
     expect(levelProgress([...passed, at("L04-T", 79)], real)[3]).toMatchObject({ state: "active", testPassed: false });
+    expect(canStart(levelProgress([...passed, at("L04-T", 79)], real), real, "L05-P1")).toEqual({ ok: false, reason: "level_locked" });
   });
 });

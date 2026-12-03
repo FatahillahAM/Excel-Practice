@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { FLOORED_0, buildResult } from "@/core/grading/__fixtures__/results";
-import { V1_END_LINE, deductionParts, deductionText, knownItem, levelLabel, resultsMotion, resultsOutcome, shortcutKeys, v1EndLine, type OutcomeItem } from "./outcome";
+import { comingSoonLine, deductionParts, deductionText, knownItem, levelLabel, resultsMotion, resultsOutcome, shortcutKeys, endOfContentLine, type OutcomeItem } from "./outcome";
 
 const practice = { kind: "practice", number: 1 } as const;
 const test = { kind: "test", number: 1 } as const;
@@ -88,15 +88,19 @@ describe("resultsMotion", () => {
   });
 });
 
-describe("v1EndLine (5.5)", () => {
-  const level4 = { number: 4 };
-  it("is the V1-end line for a passed Test of Level 4 only", () => {
-    expect(V1_END_LINE).toBe("Level 4 complete — Level 5 is coming soon");
-    expect(v1EndLine({ item: test, level: level4, result: at(80) })).toBe(V1_END_LINE);
-    expect(v1EndLine({ item: test, level: level4, result: at(79) })).toBeNull();
-    expect(v1EndLine({ item: practice, level: level4, result: at(100) })).toBeNull();
-    expect(v1EndLine({ item: test, level: { number: 3 }, result: at(100) })).toBeNull();
-    expect(v1EndLine({ item: null, level: level4, result: at(100) })).toBeNull();
-    expect(v1EndLine({ item: test, level: null, result: at(100) })).toBeNull();
+describe("endOfContentLine (5.5, data-driven in 6.2)", () => {
+  const level5 = { number: 5 };
+  const line = (props: Omit<Parameters<typeof endOfContentLine>[0], "lastLevel">, lastLevel: number | undefined = 5) => endOfContentLine({ ...props, lastLevel });
+  it("is the coming-soon line for a passed Test of the last available level only", () => {
+    expect(comingSoonLine(4)).toBe("Level 4 complete — Level 5 is coming soon");
+    expect(comingSoonLine(5)).toBe("Level 5 complete — Level 6 is coming soon");
+    expect(comingSoonLine(9)).toBe("Level 9 complete — Ujian Akhir is coming soon");
+    expect(line({ item: test, level: level5, result: at(80) })).toBe("Level 5 complete — Level 6 is coming soon");
+    expect(line({ item: test, level: level5, result: at(79) })).toBeNull();
+    expect(line({ item: practice, level: level5, result: at(100) })).toBeNull();
+    expect(line({ item: test, level: { number: 4 }, result: at(100) })).toBeNull();
+    expect(line({ item: null, level: level5, result: at(100) })).toBeNull();
+    expect(line({ item: test, level: null, result: at(100) })).toBeNull();
+    expect(endOfContentLine({ item: test, level: level5, result: at(100), lastLevel: undefined })).toBeNull();
   });
 });

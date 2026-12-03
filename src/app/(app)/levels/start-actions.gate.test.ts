@@ -137,12 +137,13 @@ describe("startAttempt gate", () => {
     expect(mocks.createAttempt).not.toHaveBeenCalled();
   });
 
-  it("L4 passed: L05-P1 refused (V1 ends), even with a Level 5 module", async () => {
-    setRegistry([...FIXTURE_LEVELS, fixtureLevel(5)]);
+  it("L4 passed: L05-P1 refused without a Level 5 module, started with one (6.2)", async () => {
     const value = [1, 2, 3, 4].flatMap((n) => [...fivePractices(n), graded(`L0${n}-T`, SCORE_80)]);
     mocks.listProgressAttempts.mockResolvedValue({ ok: true, value });
     expect(await start("L05-P1")).toEqual({ status: "refused", reason: "under_construction" });
     expect(mocks.createAttempt).not.toHaveBeenCalled();
+    setRegistry([...FIXTURE_LEVELS, fixtureLevel(5)]);
+    expect(await start("L05-P1")).toEqual({ redirected: `/exam/${ID}?download=1` });
   });
 
   it("a crafted L01-P5 on a new account is refused (practice order)", async () => {

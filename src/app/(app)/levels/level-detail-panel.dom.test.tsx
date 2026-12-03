@@ -10,7 +10,9 @@ vi.mock("./start-actions", () => ({ startAttempt: mocks.startAttempt }));
 import { FIXTURE_LEVELS } from "@/core/content/__fixtures__/levels";
 import { phoneStartMessage } from "@/messages/id";
 import { LevelDetailPanel } from "./level-detail-panel";
-import { TEST_UNAVAILABLE_LINE, V1_END_LINE } from "./level-panel";
+import { comingSoonLine, TEST_UNAVAILABLE_LINE } from "./level-panel";
+
+const V1_END_LINE = comingSoonLine(4);
 import { BLOCKED_MESSAGE } from "./start-lock";
 import { PHONE_QUERY } from "./start-control";
 
@@ -47,13 +49,18 @@ describe("LevelDetailPanel labels (fixture Level 1)", () => {
     expect(screen.queryByRole("button", { name: "Start Test" })).toBeNull();
   });
 
-  it("passed Test: Practice again on the Test too, no Primary Button; Level 4 shows the V1 end line", () => {
+  it("passed Test: Practice again on the Test too, no Primary Button; the last available level shows the coming-soon line", () => {
     const { unmount } = render(<LevelDetailPanel level={L1} completed={ids(1)} result={{ passed: true, attempted: true }} />);
     expect(realButtons("Practice again")).toHaveLength(6);
     expect(screen.queryByText(V1_END_LINE)).toBeNull();
     unmount();
-    render(<LevelDetailPanel level={L4} completed={ids(4)} result={{ passed: true, attempted: true }} state="passed" />);
+    const second = render(<LevelDetailPanel level={L4} completed={ids(4)} result={{ passed: true, attempted: true }} state="passed" lastLevel={4} />);
     expect(screen.getByText(V1_END_LINE)).toBeTruthy();
+    expect(screen.getByText(/Level 4 · Passed/)).toBeTruthy();
+    second.unmount();
+    // The registry now has Level 5 (6.2): by default Level 4 no longer says Level 5 is coming soon.
+    render(<LevelDetailPanel level={L4} completed={ids(4)} result={{ passed: true, attempted: true }} state="passed" />);
+    expect(screen.queryByText(V1_END_LINE)).toBeNull();
     expect(screen.getByText(/Level 4 · Passed/)).toBeTruthy();
   });
 });

@@ -41,8 +41,8 @@ describe("level registry", () => {
     expect(canStart(levelProgress(done, levels), levels, "L01-T")).toEqual({ ok: true, practiceAgain: false });
   });
 
-  it("lists Level 1 Fondasi (V1, 3 hints, content version 6) with Practices 1–5 and the Test, then Level 2 Logika (5.3), Level 3 Hitung bersyarat (5.4) and Level 4 Cari data (5.5)", () => {
-    expect(levels.map((level) => level.id)).toEqual(["01-fondasi", "02-logika", "03-hitung-bersyarat", "04-cari-data"]);
+  it("lists Level 1 Fondasi (V1, 3 hints, content version 6) with Practices 1–5 and the Test, then Level 2 Logika (5.3), Level 3 Hitung bersyarat (5.4), Level 4 Cari data (5.5) and Level 5 Rapikan data (6.2)", () => {
+    expect(levels.map((level) => level.id)).toEqual(["01-fondasi", "02-logika", "03-hitung-bersyarat", "04-cari-data", "05-rapikan-data"]);
     const [level] = levels;
     expect(level).toMatchObject({ number: 1, name: "Fondasi", phase: "v1", hintQuota: 3, contentVersion: 6 });
     expect(level.items.map((item) => item.id)).toEqual(["L01-P1", "L01-P2", "L01-P3", "L01-P4", "L01-P5", "L01-T"]);
@@ -56,6 +56,8 @@ describe("level registry", () => {
     expect(levels[3]).toMatchObject({ number: 4, name: "Cari data", phase: "v1", hintQuota: 0, contentVersion: 1 });
     expect(levels[3].items.map((item) => item.id)).toEqual(["L04-P1", "L04-P2", "L04-P3", "L04-P4", "L04-P5", "L04-T"]);
     expect(levels[3].functions).toEqual(["VLOOKUP", "XLOOKUP", "INDEX", "MATCH"]);
+    expect(levels[4]).toMatchObject({ number: 5, name: "Rapikan data", phase: "v1", hintQuota: 2, contentVersion: 1 });
+    expect(levels[4].items.map((item) => item.id)).toEqual(["L05-P1", "L05-P2", "L05-P3", "L05-P4", "L05-P5", "L05-T"]);
   });
 
   it("writes every Excel term of every hint, Tip and Materi card between backticks (5.5 content lint)", () => {
@@ -91,7 +93,8 @@ describe("level registry", () => {
     expect(findItem("L02-P1")?.level.id).toBe("02-logika");
     expect(findItem("L03-P1")?.level.id).toBe("03-hitung-bersyarat");
     expect(findItem("L04-T")?.level.id).toBe("04-cari-data");
-    expect(findItem("L05-P1")).toBeNull();
+    expect(findItem("L05-P1")?.level.id).toBe("05-rapikan-data");
+    expect(findItem("L06-P1")).toBeNull();
     expect(findItem("")).toBeNull();
   });
 });

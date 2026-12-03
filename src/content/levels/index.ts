@@ -1,9 +1,10 @@
 import { LOAD_CHECK_SEED, itemFromId, sameTip, type LevelItem, type LevelItemKind, lessonPath, resolveLessonRef, type Lesson, type LevelModule, type MateriCard, type Tip } from "@/core/content/level-module";
-import { CURRICULUM } from "@/core/progress/level-progress";
+import { CURRICULUM, lastAvailableLevel } from "@/core/progress/level-progress";
 import { fondasi } from "./01-fondasi";
 import { logika } from "./02-logika";
 import { hitungBersyarat } from "./03-hitung-bersyarat";
 import { cariData } from "./04-cari-data";
+import { rapikanData } from "./05-rapikan-data";
 
 /**
  * Throws when one Tip id has different content in two levels (the Tips
@@ -32,9 +33,12 @@ export function assertTipsAgreeAcrossLevels(modules: readonly LevelModule[]): vo
  * The level registry (AD-2): the only list of levels. The Level Map, gates
  * and Start read it; engine code never branches on a level id.
  */
-export const levels: readonly LevelModule[] = [fondasi, logika, hitungBersyarat, cariData];
+export const levels: readonly LevelModule[] = [fondasi, logika, hitungBersyarat, cariData, rapikanData];
 assertTipsAgreeAcrossLevels(levels);
 assertLessonRefsResolve(levels);
+
+/** The last level of the registry that can be played (`lastAvailableLevel`): its passed Test says the next level is coming soon. */
+export const LAST_AVAILABLE_LEVEL = lastAvailableLevel(levels);
 
 /** Throws when a Materi card's `lessonId` names a lesson no level has (5.8; cross-level refs `02-logika/countif`). */
 export function assertLessonRefsResolve(modules: readonly LevelModule[]): void {

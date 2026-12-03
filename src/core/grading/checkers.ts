@@ -37,6 +37,8 @@ export interface CheckContext {
   tables: readonly TableReading[];
   /** The names of every Excel Table in the workbook: a bare `Table1` in a formula refers to its cells (`not_hard_coded`). */
   tableNames?: readonly string[];
+  /** The workbook's Power Query M document (`uses_query_steps`); `null` or absent: no readable query. */
+  powerQuery?: string | null;
 }
 
 export type Checker<N extends CheckName = CheckName> = (
@@ -350,6 +352,57 @@ export const isTable: Checker<"is_table"> = (check, _question, _cells, context) 
   return headersMatch ? OK : { ok: false, reason: { kind: "wrong_table_header", ref: check.ref } };
 };
 
+/**
+ * `values_equal_key`: every answer cell holds its key's value, typed or as a
+ * formula's result (Remove Duplicates and a Power Query load leave values).
+ * Per cell, in order: a key of `""` wants an empty cell (`leftover_value`
+ * otherwise); then `empty`, `error_value`, `not_calculated` (a formula
+ * without a cached value), `wrong_value`.
+ */
+export const valuesEqualKey: Checker<"values_equal_key"> = (check, question, cells) => {
+  if (cells.length === 0) throw new Error("A check needs at least one answer cell");
+  for (const { ref, reading } of cells) {
+    const key = Object.hasOwn(question.key, ref) ? question.key[ref] : undefined;
+    const blank = reading === undefined || isEmptyCell(reading) || (reading.type === "string" && typeof reading.value === "string" && reading.value.trim() === "");
+    if (key === "") {
+      if (!blank) return { ok: false, reason: { kind: "leftover_value", ref } };
+      continue;
+    }
+    if (reading === undefined || isEmptyCell(reading)) return { ok: false, reason: { kind: "empty", ref } };
+    if (reading.formula !== null && callsUnknownFunction(reading.formula)) return { ok: false, reason: { kind: "unknown_function", ref } };
+    if (reading.type === "error") return { ok: false, reason: { kind: "error_value", ref } };
+    if (reading.value === null) return { ok: false, reason: { kind: reading.type === "string" ? "wrong_value" : "not_calculated", ref } };
+    if (key === undefined || !valueMatches(reading, key, check.tolerance)) return { ok: false, reason: { kind: "wrong_value", ref } };
+  }
+  return OK;
+};
+
+/** Strings (`"…"`, `""` escapes a quote) and comments (`//…`, `/*…*\/`) of an M document, blanked out. */
+function stripMLiterals(m: string): string {
+  return m.replace(/"(?:[^"]|"")*"|\/\/[^\n]*|\/\*[\s\S]*?\*\//g, " ");
+}
+
+/** Whether the M document calls (or names, as `Text.Trim` passed to `Table.TransformColumns`) the library function `step`, outside strings and comments. */
+export function queryUsesStep(m: string, step: string): boolean {
+  const escaped = step.replace(/\./g, "\\.");
+  return new RegExp(`(?<![A-Za-z0-9_.#])${escaped}(?![A-Za-z0-9_])`).test(stripMLiterals(m));
+}
+
+/**
+ * `uses_query_steps`: the workbook has a Power Query (`CheckContext.powerQuery`)
+ * whose M names each declared step; no readable query is `no_query`, the first
+ * missing step (declared order) `missing_query_step`. The reasons name the
+ * answer range's top-left cell; the answer cells themselves are not read.
+ */
+export const usesQuerySteps: Checker<"uses_query_steps"> = (check, question, cells, context) => {
+  if (cells.length === 0) throw new Error("A check needs at least one answer cell");
+  const ref = cells[0].ref;
+  const m = context?.powerQuery;
+  if (m === undefined || m === null || m.trim() === "") return { ok: false, reason: { kind: "no_query", ref } };
+  const missing = check.steps.find((step) => !queryUsesStep(m, step));
+  return missing === undefined ? OK : { ok: false, reason: { kind: "missing_query_step", ref, function: missing } };
+};
+
 /** Every declared check's checker, by name (total: a check name without one does not type-check). */
 export const CHECKER_REGISTRY: { readonly [N in CheckName]: Checker<N> } = {
   formula_present: formulaPresent,
@@ -360,6 +413,8 @@ export const CHECKER_REGISTRY: { readonly [N in CheckName]: Checker<N> } = {
   uses_reference: usesReference,
   is_table: isTable,
   spills,
+  values_equal_key: valuesEqualKey,
+  uses_query_steps: usesQuerySteps,
 };
 
 /** Runs one declared check on a question's answer cells (and, for `is_table`, the sheet's Tables). */
