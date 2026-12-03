@@ -39,7 +39,10 @@ import type { ModernScenario } from "./scenarios";
  *
  * a, b, c ≥ 2 and below n (the filter really drops rows; b < a, so the second
  * criterion matters). Question 4's key is the if_empty text: without it
- * `FILTER` shows `#CALC!`.
+ * `FILTER` shows `#CALC!`. Question 4 is an if_empty-only question: the
+ * draw never has a match, so the value check is what proves the third
+ * argument is there (no checker reads a function's arguments, so the 3rd
+ * argument itself is not required by a separate check).
  */
 
 export const P2_ANSWER_HEADERS = { H: "Batch Mesin", J: "Batch Mesin dan Shift", L: "Batch Dua Produk", N: "Batch Cacat Tinggi" } as const;

@@ -9,6 +9,8 @@ import type { Cells, ItemFixture } from "./item-fixture";
 /**
  * Test only: what the L06 fixture files share: typed values (Paste Values
  * over a spill), the Excel 2021 files on disk and the drift guard cells.
+ * The Excel-saved files go in `__fixtures__/` (read here); `bahan/` holds
+ * the prefilled workbooks the user opens in Excel 2021 (never read by tests).
  */
 
 /** Question `number`'s key as typed values . */

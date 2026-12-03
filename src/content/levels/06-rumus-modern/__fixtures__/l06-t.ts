@@ -22,7 +22,7 @@ export function correct(): Cells {
   return {
     ...FIXTURE.spill(1, "_xlfn._xlws.SORT(_xlfn.UNIQUE(B2:B15))"),
     ...FIXTURE.single(2, "COUNTA(_xlfn.UNIQUE(C2:C15))"),
-    ...FIXTURE.spill(3, '_xlfn._xlws.FILTER(A2:A15,(B2:B15=V2)*(D2:D15=V3),"Tidak ada")'),
+    ...FIXTURE.spill(3, "_xlfn._xlws.FILTER(A2:A15,(B2:B15=V2)*(D2:D15=V3))"),
     ...FIXTURE.spill(4, "_xlfn.SORTBY(A2:A15,F2:F15,-1)"),
     ...FIXTURE.single(5, "_xlfn.LET(_xlpm.jumlah,SUMIFS(E2:E15,B2:B15,V2),_xlpm.cacat,SUMIFS(F2:F15,B2:B15,V2),_xlpm.jumlah-_xlpm.cacat)"),
     ...FIXTURE.spill(6, "_xlfn._xlws.SORT(_xlfn.UNIQUE(_xlfn._xlws.FILTER(C2:C15,B2:B15=V2)))"),

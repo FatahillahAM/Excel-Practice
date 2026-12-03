@@ -34,7 +34,7 @@ import type { ModernScenario } from "./scenarios";
  * |---|--------|-----------|--------------------------------------------------------------------------------------|
  * | 1 | 15     | H2:H{m+1} | `=SORT(UNIQUE(B2:B{n+1}))`                                                           |
  * | 2 | 15     | J2        | `=COUNTA(UNIQUE(C2:C{n+1}))`                                                         |
- * | 3 | 20     | L2:L{a+1} | `=FILTER(A2:A{n+1},(B2:B{n+1}=V2)*(D2:D{n+1}=V3),"Tidak ada")`                       |
+ * | 3 | 20     | L2:L{a+1} | `=FILTER(A2:A{n+1},(B2:B{n+1}=V2)*(D2:D{n+1}=V3))`                                   |
  * | 4 | 20     | N2:N{n+1} | `=SORTBY(A2:A{n+1},F2:F{n+1},-1)`                                                    |
  * | 5 | 15     | P2        | `=LET(jumlah,SUMIFS(E2:E{n+1},B2:B{n+1},V2),cacat,SUMIFS(F2:F{n+1},B2:B{n+1},V2),jumlah-cacat)` |
  * | 6 | 15     | R2:R{b+1} | `=SORT(UNIQUE(FILTER(C2:C{n+1},B2:B{n+1}=V2)))`                                      |
@@ -46,7 +46,7 @@ import type { ModernScenario } from "./scenarios";
 
 export const TEST_ANSWER_HEADERS = { H: "Daftar Mesin", J: "Jumlah Produk Unik", L: "Batch Mesin dan Shift", N: "Urut Cacat", P: "Unit Baik Mesin", R: "Produk Mesin Dipilih" } as const;
 export const TEST_LABELS = ["Mesin Dipilih", "Shift Dipilih"] as const;
-export const TEST_TIPS = [TIPS.unique, TIPS.countaUnique, TIPS.ifEmpty, TIPS.sortby, TIPS.let, TIPS.sortUniqueFilter] as const;
+export const TEST_TIPS = [TIPS.unique, TIPS.countaUnique, TIPS.filterAnd, TIPS.sortby, TIPS.let, TIPS.sortUniqueFilter] as const;
 
 function generate(seed: number, scenario: ModernScenario): GeneratedExam {
   const random = createRandom(seed);
@@ -86,7 +86,7 @@ function build(random: Random, scenario: ModernScenario): GeneratedExam | null {
   const questions: ExamQuestion[] = [
     {
       number: 1,
-      prompt: `Di H2, tampilkan daftar "Mesin" tanpa dobel, urut A ke Z, dalam satu rumus. ${dataRows(n)} ${spillClose("H2")}`,
+      prompt: `Di H2, tampilkan daftar "Mesin" tanpa dobel, urut A ke Z, dalam satu rumus. Pakai SORT dan UNIQUE. ${dataRows(n)} ${spillClose("H2")}`,
       points: 15,
       sheet: "Data",
       range: spillRange("H", machines.length),
@@ -97,7 +97,7 @@ function build(random: Random, scenario: ModernScenario): GeneratedExam | null {
     },
     {
       number: 2,
-      prompt: `Di J2, hitung ada berapa "Produk" yang berbeda. ${dataRows(n)} Hasilnya satu angka.`,
+      prompt: `Di J2, hitung ada berapa "Produk" yang berbeda. Pakai COUNTA dan UNIQUE. ${dataRows(n)} Hasilnya satu angka.`,
       points: 15,
       sheet: "Data",
       range: "J2",
@@ -108,14 +108,14 @@ function build(random: Random, scenario: ModernScenario): GeneratedExam | null {
     },
     {
       number: 3,
-      prompt: `Di L2, tampilkan "Kode Batch" batch dari mesin di V2 pada shift di V3; kalau tidak ada, tampilkan teks Tidak ada. Pakai FILTER. ${dataRows(n)} ${spillClose("L2")}`,
+      prompt: `Di L2, tampilkan "Kode Batch" batch dari mesin di V2 pada shift di V3. Pakai FILTER. ${dataRows(n)} ${spillClose("L2")}`,
       points: 20,
       sheet: "Data",
       range: spillRange("L", matched.length),
       checks: spillChecks("FILTER"),
       key: listKey("L", matched),
-      hints: ["Dua syarat yang harus benar dua-duanya: kalikan keduanya dengan `*`, masing-masing dalam kurung.", "Pesan kalau kosong ditulis di argumen ketiga, dalam tanda kutip."],
-      tip: tipOf(TIPS.ifEmpty),
+      hints: ["Dua syarat yang harus benar dua-duanya: kalikan keduanya dengan `*`, masing-masing dalam kurung.", "Syarat pertama membandingkan kolom mesin dengan `V2`, syarat kedua kolom shift dengan `V3`."],
+      tip: tipOf(TIPS.filterAnd),
     },
     {
       number: 4,
@@ -141,7 +141,7 @@ function build(random: Random, scenario: ModernScenario): GeneratedExam | null {
     },
     {
       number: 6,
-      prompt: `Di R2, tampilkan daftar "Produk" yang pernah dibuat mesin di V2, tanpa dobel dan urut A ke Z, dalam satu rumus. ${dataRows(n)} ${spillClose("R2")}`,
+      prompt: `Di R2, tampilkan daftar "Produk" yang pernah dibuat mesin di V2, tanpa dobel dan urut A ke Z, dalam satu rumus. Pakai SORT, UNIQUE, dan FILTER. ${dataRows(n)} ${spillClose("R2")}`,
       points: 15,
       sheet: "Data",
       range: spillRange("R", products.length),

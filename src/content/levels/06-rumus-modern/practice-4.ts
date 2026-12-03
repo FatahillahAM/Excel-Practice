@@ -149,7 +149,7 @@ export const P4_MATERI: readonly MateriCard[] = [
     lessonId: "let",
     title: "Nama yang berisi satu kolom hitungan",
     concept: "Nilai sebuah nama boleh berupa hitungan per baris, misalnya dua range dibagi. Nama itu lalu bisa dipakai sebagai syarat `FILTER`.",
-    example: { formula: "=LET(sisa,E2:E30-F2:F30,FILTER(A2:A30,sisa<0))", note: "kode PO yang barang datangnya kurang dari pesanan." },
+    example: { formula: "=LET(sisa,E2:E30-F2:F30,FILTER(A2:A30,sisa<0))", note: "kode PO yang barang datangnya (`E`) kurang dari pesanan (`F`)." },
     steps: ["Tulis hitungan per barisnya sebagai range dikurangi atau dibagi range.", "Pakai nama itu di syarat `FILTER` → [[Enter]]: hasilnya tumpah."],
     shortcuts: ["Enter"],
   },

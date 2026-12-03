@@ -13,7 +13,7 @@ describe("L06-T (P1–P5 mixed)", () => {
   it("is the Test: 15/15/20/20/15/15, no answer given away", () => {
     expect(levelTest).toMatchObject({ id: "L06-T", kind: "test", number: 6 });
     expect(levelTest.materi).toBeUndefined();
-    expectItemRules({ item: levelTest, points: [15, 15, 20, 20, 15, 15], tips: TEST_TIPS, formulas: ["UNIQUE(B2:B", "UNIQUE(C2:C", "(B2:B", "SORTBY(A2:A", "SUMIFS(E2:E", "FILTER(C2:C"] });
+    expectItemRules({ item: levelTest, points: [15, 15, 20, 20, 15, 15], tips: TEST_TIPS, formulas: ["UNIQUE(B2:B", "UNIQUE(C2:C", "*(D2:D", "SORTBY(A2:A", "SUMIFS(E2:E", "FILTER(C2:C"] });
   }, 30_000);
 
   it("computes every key from the log and V2:V3 (R2, R3)", () => {

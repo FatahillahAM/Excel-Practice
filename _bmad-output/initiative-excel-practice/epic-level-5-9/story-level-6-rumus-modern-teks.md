@@ -280,7 +280,7 @@ Tip: **Nama di `LET` boleh berisi satu kolom hitungan** — Satu nama bisa menyi
   - Langkah: Cari bagian rumus yang muncul lebih dari sekali. / Pindahkan bagian itu jadi nilai sebuah nama di `LET`, lalu ganti semua kemunculannya dengan nama itu.
 - **Nama yang berisi satu kolom hitungan** (pelajaran `let`)
   - Konsep: Nilai sebuah nama boleh berupa hitungan per baris, misalnya dua range dibagi. Nama itu lalu bisa dipakai sebagai syarat `FILTER`.
-  - Contoh: `=LET(sisa,E2:E30-F2:F30,FILTER(A2:A30,sisa<0))` — kode PO yang barang datangnya kurang dari pesanan.
+  - Contoh: `=LET(sisa,E2:E30-F2:F30,FILTER(A2:A30,sisa<0))` — kode PO yang barang datangnya (`E`) kurang dari pesanan (`F`).
   - Langkah: Tulis hitungan per barisnya sebagai range dikurangi atau dibagi range. / Pakai nama itu di syarat `FILTER` → [[Enter]]: hasilnya tumpah.
   - Shortcut: Enter
 
@@ -351,7 +351,7 @@ Tip: **Cek rumus gabungan bagian demi bagian** — Di formula bar, blok satu bag
 
 ### Soal 1 (15 poin, H2:H5)
 
-Di H2, tampilkan daftar "Mesin" tanpa dobel, urut A ke Z, dalam satu rumus. Data produksi ada di baris 2 sampai 15. Cukup satu rumus di H2; hasilnya tumpah (spill) sendiri.
+Di H2, tampilkan daftar "Mesin" tanpa dobel, urut A ke Z, dalam satu rumus. Pakai SORT dan UNIQUE. Data produksi ada di baris 2 sampai 15. Cukup satu rumus di H2; hasilnya tumpah (spill) sendiri.
 
 Hint:
 1. Dua fungsi: satu membuang dobel, satu mengurutkan.
@@ -361,7 +361,7 @@ Tip: **`UNIQUE`: daftar tanpa dobel yang ikut berubah** — `UNIQUE` mengambil t
 
 ### Soal 2 (15 poin, J2)
 
-Di J2, hitung ada berapa "Produk" yang berbeda. Data produksi ada di baris 2 sampai 15. Hasilnya satu angka.
+Di J2, hitung ada berapa "Produk" yang berbeda. Pakai COUNTA dan UNIQUE. Data produksi ada di baris 2 sampai 15. Hasilnya satu angka.
 
 Hint:
 1. Buat daftar produk tanpa dobel, lalu hitung isinya.
@@ -371,13 +371,13 @@ Tip: **`COUNTA` + `UNIQUE`: berapa yang berbeda** — `COUNTA` menghitung sel ya
 
 ### Soal 3 (20 poin, L2:L3)
 
-Di L2, tampilkan "Kode Batch" batch dari mesin di V2 pada shift di V3; kalau tidak ada, tampilkan teks Tidak ada. Pakai FILTER. Data produksi ada di baris 2 sampai 15. Cukup satu rumus di L2; hasilnya tumpah (spill) sendiri.
+Di L2, tampilkan "Kode Batch" batch dari mesin di V2 pada shift di V3. Pakai FILTER. Data produksi ada di baris 2 sampai 15. Cukup satu rumus di L2; hasilnya tumpah (spill) sendiri.
 
 Hint:
 1. Dua syarat yang harus benar dua-duanya: kalikan keduanya dengan `*`, masing-masing dalam kurung.
-2. Pesan kalau kosong ditulis di argumen ketiga, dalam tanda kutip.
+2. Syarat pertama membandingkan kolom mesin dengan `V2`, syarat kedua kolom shift dengan `V3`.
 
-Tip: **Argumen ketiga `FILTER`: kalau tidak ada yang cocok** — Tanpa argumen ketiga, `FILTER` yang tidak menemukan apa-apa menampilkan `#CALC!`. Isi argumen ketiga dengan teks dalam tanda kutip supaya yang tampil pesan yang jelas.
+Tip: **Dua syarat sekaligus: kalikan dengan `*`** — Tiap syarat menghasilkan `TRUE` atau `FALSE` per baris. Dikalikan, hasilnya 1 hanya kalau keduanya benar. Bungkus tiap syarat dengan kurung sendiri.
 
 ### Soal 4 (20 poin, N2:N15)
 
@@ -401,7 +401,7 @@ Tip: **`LET`: beri nama hasil antara** — `LET` berisi pasangan nama dan nilai,
 
 ### Soal 6 (15 poin, R2:R5)
 
-Di R2, tampilkan daftar "Produk" yang pernah dibuat mesin di V2, tanpa dobel dan urut A ke Z, dalam satu rumus. Data produksi ada di baris 2 sampai 15. Cukup satu rumus di R2; hasilnya tumpah (spill) sendiri.
+Di R2, tampilkan daftar "Produk" yang pernah dibuat mesin di V2, tanpa dobel dan urut A ke Z, dalam satu rumus. Pakai SORT, UNIQUE, dan FILTER. Data produksi ada di baris 2 sampai 15. Cukup satu rumus di R2; hasilnya tumpah (spill) sendiri.
 
 Hint:
 1. Saring produk dengan syarat mesin, buang yang dobel, lalu urutkan.
