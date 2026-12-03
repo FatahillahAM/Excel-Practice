@@ -54,7 +54,7 @@ Data di sheet `Data` A1:D8 (7 baris, 2 di antaranya dobel setelah dirapikan):
 | File | Skor | Benar | Alasan |
 |---|---|---|---|
 | `l05-p5-correct.xlsm` | 100 | 2 of 2 | — |
-| `l05-p5-tanpa-upper.xlsm` | 50 | 1 of 2 | Q1 "Query Power Query untuk hasil di G2 belum punya langkah Text.Upper." |
+| `l05-p5-tanpa-upper.xlsm` | 0 | 0 of 2 | Tabel hasil G1:J8, bukan G1:J6: tanpa UPPERCASE, Remove Duplicates tidak menganggap "p-01" dan "P-01" sama |
 
 ## 3. L05-T: Remove Duplicates (3 file, user)
 

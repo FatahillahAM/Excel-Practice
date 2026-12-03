@@ -95,7 +95,16 @@ export type ExcelFixture = (typeof EXCEL_FIXTURES)[number];
 
 export const EXPECTED_EXCEL: Readonly<Record<ExcelFixture, ExpectedGrade>> = {
   "l05-p5-correct": EXPECTED.correct,
-  "l05-p5-tanpa-upper": EXPECTED["no-upper"],
+  // Saved by Excel 2021 without UPPERCASE: Table.Distinct is case-sensitive, so
+  // "p-01" and "P-01" both stay and the loaded Table is G1:J8 instead of G1:J6.
+  "l05-p5-tanpa-upper": {
+    score: 0,
+    correctCount: 0,
+    questions: [
+      wrong("Range Excel Table belum sama dengan data di G1:J6: judul kolom dan semua baris data harus masuk, tanpa kolom atau baris tambahan."),
+      wrong("Range Excel Table belum sama dengan data di G1:J6: judul kolom dan semua baris data harus masuk, tanpa kolom atau baris tambahan."),
+    ],
+  },
 };
 
 /** What the user opens in Excel 2021: the blank exam (Power Query cannot be written by code). */

@@ -3,7 +3,7 @@ title: 'Level 5 Rapikan data'
 type: 'feature'
 ticket: 2
 created: '2026-12-03'
-status: draft
+status: built
 route: 'full'
 route_source: 'auto'
 review: ''
@@ -46,3 +46,4 @@ TRIM/CLEAN, potong teks, fungsi tanggal, Remove Duplicates, Power Query dasar.
 
 ## Review Triage Log
 - Review gabungan (2026-12-04): 0 blocker, 4 should-fix (catatan locale TEXT, tanggal jelas di pelajaran, Ctrl+Shift+3, isTable di P5 Q1), 5 nit — semua diterapkan. User menyetujui semua teks 6.2 termasuk 2 hint/soal, Test tanpa Power Query, kapital dicek lewat fungsi, dan pesan 'Level 5 complete — Level 6 is coming soon'.
+- Fixture Excel 2021 (2026-12-04): 5 file user lulus. l05-p5-tanpa-upper ternyata skor 0, bukan 50: tanpa UPPERCASE, Table.Distinct (peka huruf) menyisakan 7 baris (G1:J8). Ekspektasi disesuaikan dengan perilaku Excel asli.
