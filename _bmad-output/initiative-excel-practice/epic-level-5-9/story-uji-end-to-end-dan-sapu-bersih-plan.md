@@ -1,7 +1,7 @@
 ---
 title: 'Uji end-to-end di Production dan sapu bersih'
 type: 'chore'
-ticket: '7'
+ticket: 7
 created: '2026-12-03'
 status: draft
 route: 'full'

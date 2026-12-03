@@ -1,7 +1,7 @@
 ---
 title: 'Level 6 Rumus modern'
 type: 'feature'
-ticket: '3'
+ticket: 3
 created: '2026-12-03'
 status: draft
 route: 'full'

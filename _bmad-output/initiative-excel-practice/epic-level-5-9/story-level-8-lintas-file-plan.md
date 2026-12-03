@@ -1,7 +1,7 @@
 ---
 title: 'Level 8 Lintas file'
 type: 'feature'
-ticket: '5'
+ticket: 5
 created: '2026-12-03'
 status: draft
 route: 'full'

@@ -1,7 +1,7 @@
 ---
 title: 'Level 9 Summary'
 type: 'feature'
-ticket: '6'
+ticket: 6
 created: '2026-12-03'
 status: draft
 route: 'full'

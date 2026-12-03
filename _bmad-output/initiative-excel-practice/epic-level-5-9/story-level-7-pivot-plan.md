@@ -1,7 +1,7 @@
 ---
 title: 'Level 7 Pivot'
 type: 'feature'
-ticket: '4'
+ticket: 4
 created: '2026-12-03'
 status: draft
 route: 'full'

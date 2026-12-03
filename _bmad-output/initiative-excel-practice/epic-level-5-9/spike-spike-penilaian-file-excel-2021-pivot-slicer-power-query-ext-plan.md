@@ -1,7 +1,7 @@
 ---
 title: 'Spike penilaian file Excel 2021'
 type: 'spike'
-ticket: '1'
+ticket: 1
 created: '2026-12-03'
 status: done
 route: 'full'
