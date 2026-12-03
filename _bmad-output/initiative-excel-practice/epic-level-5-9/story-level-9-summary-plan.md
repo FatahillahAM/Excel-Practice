@@ -31,7 +31,7 @@ Modul `09-summary`: membuat laporan ringkasan (level-curriculum.md › Isi Summa
 
 - `chart_present`: jenis grafik dan rentang seri.
 - `conditional_format`: jenis aturan dan rentangnya.
-- KPI dan Top 5 dinilai lewat checker nilai yang sudah ada (`LARGE`/`SORT`/`TAKE` dilarang karena M365, jadi pakai `LARGE`/`INDEX`-`MATCH`/`SORT`+`INDEX`).
+- KPI dan Top 5 dinilai lewat checker nilai yang sudah ada (`TAKE` dilarang karena khusus M365; Top 5 memakai `LARGE`, `SORT`+`INDEX`, atau `INDEX`-`MATCH`).
 
 ## Item (draf)
 
