@@ -25,7 +25,23 @@ export type ReasonKind =
   | "wrong_spill"
   | "leftover_value"
   | "no_query"
-  | "missing_query_step";
+  | "missing_query_step"
+  | "no_pivot"
+  | "pivot_field_missing"
+  | "pivot_field_area"
+  | "pivot_extra_field"
+  | "pivot_aggregation"
+  | "pivot_values_layout"
+  | "pivot_missing_label"
+  | "pivot_extra_label"
+  | "pivot_wrong_value"
+  | "pivot_filter_missing"
+  | "pivot_filter_all"
+  | "pivot_filter_wrong"
+  | "no_slicer"
+  | "slicer_wrong_item"
+  | "no_pivotchart"
+  | "pivotchart_type";
 
 /**
  * Why a check failed: the kind and the first cell (A1, without the sheet) it
@@ -37,6 +53,12 @@ export interface Reason {
   ref: string;
   /** `missing_function` / `missing_any_function`: the declared function the formula does not call (`SUM`); `missing_query_step`: the M step (`Text.Trim`). */
   function?: string;
+  /** Pivot reasons: the field (`Jumlah`) or, for the label reasons, the PivotTable label (`Filler A`). */
+  field?: string;
+  /** Pivot reasons: where it is now (`Rows`), or the aggregation it has (`Count`). */
+  area?: string;
+  /** Pivot reasons: where it should be (`Values`), the aggregation (`Sum`) or the chart type (`Clustered Column`). */
+  expected?: string;
 }
 
 export const REASON_TEMPLATES: Readonly<Record<ReasonKind, string>> = {
@@ -84,6 +106,38 @@ export const REASON_TEMPLATES: Readonly<Record<ReasonKind, string>> = {
   no_query: "Hasil di {ref} belum dari Power Query: file ini belum punya query. Buat lewat Data → From Table/Range, lalu muat hasilnya dengan Close & Load To.",
   /** `uses_query_steps`: the query does not call a declared M step; `{function}` is the step (`Text.Trim`). */
   missing_query_step: "Query Power Query untuk hasil di {ref} belum punya langkah {function}.",
+  /** Pivot checks: the workbook has no PivotTable at all. */
+  no_pivot: "Belum ada PivotTable di file ini. Buat lewat Insert → PivotTable → Existing Worksheet, mulai di sel {ref}.",
+  /** `pivot_present`: a requested field is in no area of the PivotTable. */
+  pivot_field_missing: "Field {field} belum dipakai di PivotTable; seharusnya ada di {expected}.",
+  /** `pivot_present`: a requested field is in another area ("Jumlah ada di Rows, seharusnya di Values"). */
+  pivot_field_area: "{field} ada di {area}, seharusnya di {expected}.",
+  /** `pivot_present`: a field the question does not ask for is in an area. */
+  pivot_extra_field: "Ada field {field} di {area} yang tidak diminta soal; keluarkan dari PivotTable.",
+  /** `pivot_present`: a Values field summarizes with another function. */
+  pivot_aggregation: "{field} di Values masih dihitung dengan {area}, seharusnya {expected}. Ubah lewat Value Field Settings.",
+  /** `pivot_values`: the PivotTable's fields are not the question's, so its cells cannot be matched. */
+  pivot_values_layout: "Nilai PivotTable belum bisa dicocokkan karena susunan field-nya (Rows, Columns, Values) belum sesuai soal.",
+  /** `pivot_values`: an expected label is not in the PivotTable; never names the value. */
+  pivot_missing_label: "Ada item {field} yang belum muncul di PivotTable. Cek range sumber, filter, dan Slicer-nya, lalu Refresh.",
+  /** `pivot_values`: the PivotTable shows a label that should not be there (another item, or an unfiltered one). */
+  pivot_extra_label: "Ada label {field} di PivotTable yang seharusnya tidak muncul. Cek filter atau Slicer-nya, lalu Refresh.",
+  /** `pivot_values`: the value for a label differs (wrong source range, or not refreshed after the data changed); never names it. */
+  pivot_wrong_value: "Nilai PivotTable untuk {field} belum sesuai. Pastikan range sumbernya benar dan PivotTable sudah di-Refresh.",
+  /** `pivot_filter` (via Filters): the field is not in the Filters area. */
+  pivot_filter_missing: "Field {field} belum ada di area Filters PivotTable.",
+  /** `pivot_filter` (via Filters): the filter still shows every item. */
+  pivot_filter_all: "Filter {field} di PivotTable masih (All); pilih item sesuai sel patokan.",
+  /** `pivot_filter` (via Filters): another item (or several) is selected. */
+  pivot_filter_wrong: "Item yang dipilih di Filter {field} belum sama dengan sel patokan.",
+  /** `slicer_present`, `pivot_filter` (via Slicer): no Slicer of the field filters this PivotTable. */
+  no_slicer: "Belum ada Slicer {field} yang tersambung ke PivotTable. Klik PivotTable → PivotTable Analyze → Insert Slicer.",
+  /** `pivot_filter` (via Slicer): the Slicer's selection is not exactly the parameter item. */
+  slicer_wrong_item: "Item yang dipilih di Slicer {field} belum sama dengan sel patokan; pilih satu item itu saja.",
+  /** `pivotchart_present`: no chart is made from this PivotTable. */
+  no_pivotchart: "Belum ada PivotChart dari PivotTable ini. Klik PivotTable → PivotTable Analyze → PivotChart.",
+  /** `pivotchart_present`: the PivotChart has another type. */
+  pivotchart_type: "PivotChart sudah ada, tapi jenisnya belum {expected}.",
 };
 
 /** The reason's Indonesian text: `{ref}` and `{function}` filled in. */
@@ -92,5 +146,14 @@ export function reasonText(reason: Reason): string {
   if (template.includes("{function}") && (reason.function === undefined || reason.function === "")) {
     throw new Error(`Reason ${reason.kind} needs a function name`);
   }
-  return template.replace("{ref}", reason.ref).replace("{function}", reason.function ?? "");
+  for (const part of ["field", "area", "expected"] as const) {
+    if (template.includes(`{${part}}`) && (reason[part] === undefined || reason[part] === "")) throw new Error(`Reason ${reason.kind} needs ${part}`);
+  }
+  return template
+    // Replacer functions: a learner's label may hold `$&` or `$1`, which a string replacement would expand.
+    .replace("{ref}", () => reason.ref)
+    .replace("{function}", () => reason.function ?? "")
+    .replace("{field}", () => reason.field ?? "")
+    .replace("{area}", () => reason.area ?? "")
+    .replace("{expected}", () => reason.expected ?? "");
 }

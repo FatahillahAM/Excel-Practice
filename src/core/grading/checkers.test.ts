@@ -383,9 +383,10 @@ describe("reasons", () => {
     expect(reasonText({ kind: "array_formula", ref: "H3" })).toBe(
       "Sel H3 berisi hasil rumus array; tulis satu rumus biasa lalu salin ke sel lainnya.",
     );
-    for (const template of Object.values(REASON_TEMPLATES)) {
-      expect(template).toContain("{ref}");
-      expect(template.replace("{ref}", "").replace("{function}", "")).not.toMatch(/[{}$]/);
+    for (const [kind, template] of Object.entries(REASON_TEMPLATES)) {
+      // The pivot reasons (6.4) name the field, area or chart type instead: the PivotTable may be anywhere.
+      if (!PIVOT_REASONS.has(kind)) expect(template).toContain("{ref}");
+      expect(template.replace("{ref}", "").replace("{function}", "").replace("{field}", "").replace("{area}", "").replace("{expected}", "")).not.toMatch(/[{}$]/);
     }
   });
 
@@ -397,6 +398,8 @@ describe("reasons", () => {
     expect(REASON_TEMPLATES.typed_value).not.toMatch(/angka/i);
   });
 });
+
+const PIVOT_REASONS = new Set(["pivot_field_missing", "pivot_field_area", "pivot_extra_field", "pivot_aggregation", "pivot_values_layout", "pivot_missing_label", "pivot_extra_label", "pivot_wrong_value", "pivot_filter_missing", "pivot_filter_all", "pivot_filter_wrong", "no_slicer", "slicer_wrong_item", "no_pivotchart", "pivotchart_type"]);
 
 describe("is_table (5.2)", () => {
   const HEADERS = ["Kode Batch", "Lini", "Unit Diproduksi"];

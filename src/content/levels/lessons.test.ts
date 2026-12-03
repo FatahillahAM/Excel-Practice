@@ -29,9 +29,9 @@ function questionNames(levelIndex: number): Set<string> {
 }
 
 describe("Lessons (5.8)", () => {
-  it("has the 30 approved topics, 6/6/5/3/5/5 over Levels 1–6", () => {
-    expect(levels.map((level) => level.lessons?.length ?? 0)).toEqual([6, 6, 5, 3, 5, 5]);
-    expect(allLessons()).toHaveLength(30);
+  it("has the 35 approved topics, 6/6/5/3/5/5/5 over Levels 1–7", () => {
+    expect(levels.map((level) => level.lessons?.length ?? 0)).toEqual([6, 6, 5, 3, 5, 5, 5]);
+    expect(allLessons()).toHaveLength(35);
   });
 
   it("gives every lesson ≥2 examples, a syntax with arguments, mistakes, and Excel 2021 functions only", () => {
@@ -111,7 +111,8 @@ describe("Lessons (5.8)", () => {
     expect(lastOfL1?.next?.href).toBe(lessonHref("02-logika", "operator-perbandingan"));
     expect(findLesson("04-cari-data", "match-dan-index")?.next?.href).toBe(lessonHref("05-rapikan-data", "trim-clean"));
     expect(findLesson("05-rapikan-data", "power-query-dasar")?.next?.href).toBe(lessonHref("06-rumus-modern", "unique"));
-    expect(findLesson("06-rumus-modern", "gabung-array-dinamis")?.next).toBeNull();
+    expect(findLesson("06-rumus-modern", "gabung-array-dinamis")?.next?.href).toBe(lessonHref("07-pivot", "pivottable-dasar"));
+    expect(findLesson("07-pivot", "slicer")?.next).toBeNull();
     expect(findLesson("01-fondasi", "vlookup")).toBeNull();
     expect(findLesson("99-x", "isi-cepat")).toBeNull();
   });

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { expandRange } from "./a1";
-import { checkSchema, findM365Functions } from "./checks";
+import { checkSchema, findM365Functions, isPivotQuestion } from "./checks";
 import { isSeed } from "./random";
 
 /**
@@ -416,7 +416,8 @@ function addM365Issue(text: string, path: (string | number)[], ctx: z.Refinement
  * `INSTRUCTIONS_CELLS`, with the title and scenario, prompt `n` on line `n`
  * as "n. …"; Data from A1; questions 1…n (n ≤ `MAX_QUESTIONS`) whose integer points sum
  * to 100, each with `value_equals_key` (or `values_equal_key`) and a key covering exactly its answer
- * cells, which stay empty and belong to one question only; 1–3 hints and one
+ * cells, which stay empty and belong to one question only (a pivot question
+ * instead: a pivot check, one empty anchor cell, an empty key); 1–3 hints and one
  * Tip per question, Tip ids unique in the exam; no Microsoft 365-only function
  * name anywhere (Instructions and Data text, prompts, `uses_functions`, hints,
  * Tip title, body and shortcuts).
@@ -484,8 +485,9 @@ export const generatedExamSchema = z
       question.checks.forEach((check, c) => {
         if (check.name === "uses_functions" || check.name === "uses_any_function") addM365Issue(check.functions.join(" "), at("checks", c), ctx);
       });
-      if (!question.checks.some((check) => check.name === "value_equals_key" || check.name === "values_equal_key")) {
-        ctx.addIssue({ code: "custom", path: at("checks"), message: "Every question checks value_equals_key (or values_equal_key)" });
+      const pivot = isPivotQuestion(question);
+      if (!pivot && !question.checks.some((check) => check.name === "value_equals_key" || check.name === "values_equal_key")) {
+        ctx.addIssue({ code: "custom", path: at("checks"), message: "Every question checks value_equals_key (or values_equal_key, or a pivot check)" });
       }
       if (question.sheet === INSTRUCTIONS_SHEET || !TEMPLATE_SHEETS.includes(question.sheet)) {
         ctx.addIssue({ code: "custom", path: at("sheet"), message: `Answers cannot go on ${question.sheet}` });
@@ -493,6 +495,18 @@ export const generatedExamSchema = z
       const cells = expandRange(question.range, MAX_ANSWER_CELLS);
       if (!cells) {
         ctx.addIssue({ code: "custom", path: at("range"), message: `Malformed answer range ${question.range}` });
+        return;
+      }
+      if (pivot) {
+        // A pivot question (Level 7): one anchor cell the prompt names, an empty key (the expected values are in
+        // `pivot_values`), and its anchor may be every pivot question's (they grade one PivotTable).
+        if (cells.length !== 1) ctx.addIssue({ code: "custom", path: at("range"), message: `A pivot question's range is one anchor cell, not ${question.range}` });
+        if (Object.keys(question.key).length > 0) ctx.addIssue({ code: "custom", path: at("key"), message: "A pivot question's key is empty" });
+        for (const ref of cells) {
+          if ((exam.cells[question.sheet] ?? {})[ref] !== undefined) {
+            ctx.addIssue({ code: "custom", path: at("range"), message: `Answer cell ${question.sheet}!${ref} is written` });
+          }
+        }
         return;
       }
       const keyRefs = Object.keys(question.key);

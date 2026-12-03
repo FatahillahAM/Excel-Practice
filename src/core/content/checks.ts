@@ -53,7 +53,54 @@ export const QUERY_STEP_RE = /^[A-Z][A-Za-z]*(\.[A-Z][A-Za-z]*)+$/;
  *   each of `steps` (`Text.Trim`, `Table.Distinct`). It reads the queries of
  *   the workbook (`DataMashup`), not the answer cells: any query in the
  *   workbook counts, not only the one loaded into the answer range.
+ *
+ * The PivotTable checks (Level 7, `pivot-grading.md`) read the workbook's
+ * PivotTables, PivotCharts and Slicers, never the answer cells: the answer
+ * range of a pivot question is the one cell the prompt asks the PivotTable to
+ * start at (the reasons name it), and its key is empty (the expected values
+ * live in `pivot_values`). Each names the PivotTable it is about by its
+ * fields (`pivot`), so the grader finds it wherever it was made
+ * (position-independent):
+ * - `pivot_present`: a PivotTable whose Rows, Columns, Filters and Values
+ *   (with the aggregation) are `pivot`'s; `areas` limits which areas are
+ *   checked (default all four). A field in the wrong area fails naming both.
+ * - `pivot_values`: the PivotTable's cells, per label (row label, and column
+ *   label when `pivot` has Columns; `data` is the index into `pivot.values`),
+ *   equal `expected` within `tolerance` (relative, as `value_equals_key`);
+ *   Grand Totals are ignored, every other non-empty cell must be expected.
+ * - `pivot_filter`: the item selected in the PivotTable's Filters (`via:
+ *   "filter"`) or in a Slicer linked to it (`via: "slicer"`) for `field` is
+ *   exactly `item`.
+ * - `pivotchart_present`: a PivotChart made from the PivotTable, of `chart` type.
+ * - `slicer_present`: a Slicer for `field` linked to the PivotTable.
  */
+/** The aggregations a pivot question asks for (Value Field Settings › Summarize value field by). */
+export const PIVOT_AGGREGATIONS = ["sum", "count", "average"] as const;
+export type PivotAggregation = (typeof PIVOT_AGGREGATIONS)[number];
+
+const pivotFieldName = z.string().trim().min(1).max(60);
+
+/**
+ * A PivotTable named by its fields: Rows, Columns, Filters, and Values with their aggregation.
+ * Only text and number fields are supported on an axis: date fields (Excel
+ * groups them into Years/Months) and boolean fields are not, and labels are
+ * compared as text. The schema sees names only, so content must not use them.
+ */
+export const pivotSpecSchema = z
+  .object({
+    rows: z.array(pivotFieldName).max(4),
+    columns: z.array(pivotFieldName).max(4),
+    filters: z.array(pivotFieldName).max(4),
+    values: z.array(z.object({ field: pivotFieldName, aggregation: z.enum(PIVOT_AGGREGATIONS) }).strict()).min(1).max(4),
+  })
+  .strict();
+
+export type PivotSpec = z.infer<typeof pivotSpecSchema>;
+export const PIVOT_AREAS = ["rows", "columns", "filters", "values"] as const;
+export type PivotArea = (typeof PIVOT_AREAS)[number];
+/** The PivotChart types a question may ask for. */
+export const PIVOT_CHART_TYPES = ["clustered_column", "clustered_bar"] as const;
+
 export const CHECKERS = {
   formula_present: z.object({ name: z.literal("formula_present") }).strict(),
   not_hard_coded: z.object({ name: z.literal("not_hard_coded") }).strict(),
@@ -83,6 +130,42 @@ export const CHECKERS = {
   uses_query_steps: z
     .object({ name: z.literal("uses_query_steps"), steps: z.array(z.string().regex(QUERY_STEP_RE)).min(1) })
     .strict(),
+  pivot_present: z
+    .object({ name: z.literal("pivot_present"), pivot: pivotSpecSchema, areas: z.array(z.enum(PIVOT_AREAS)).min(1).max(4).optional() })
+    .strict(),
+  pivot_values: z
+    .object({
+      name: z.literal("pivot_values"),
+      pivot: pivotSpecSchema,
+      tolerance: z.number().finite().min(0).max(0.01),
+      expected: z
+        .array(
+          z
+            .object({
+              row: z.string().trim().min(1).max(120),
+              column: z.string().trim().min(1).max(120).optional(),
+              data: z.number().int().min(0).max(3).optional(),
+              value: z.number().finite(),
+            })
+            .strict(),
+        )
+        .min(1)
+        .max(200),
+    })
+    .strict(),
+  pivot_filter: z
+    .object({
+      name: z.literal("pivot_filter"),
+      pivot: pivotSpecSchema,
+      field: pivotFieldName,
+      item: z.string().trim().min(1).max(120),
+      via: z.enum(["filter", "slicer"]),
+    })
+    .strict(),
+  pivotchart_present: z
+    .object({ name: z.literal("pivotchart_present"), pivot: pivotSpecSchema, chart: z.enum(PIVOT_CHART_TYPES) })
+    .strict(),
+  slicer_present: z.object({ name: z.literal("slicer_present"), pivot: pivotSpecSchema, field: pivotFieldName }).strict(),
 } as const;
 
 export type CheckName = keyof typeof CHECKERS;
@@ -99,9 +182,22 @@ export const checkSchema = z.discriminatedUnion("name", [
   CHECKERS.spills,
   CHECKERS.values_equal_key,
   CHECKERS.uses_query_steps,
+  CHECKERS.pivot_present,
+  CHECKERS.pivot_values,
+  CHECKERS.pivot_filter,
+  CHECKERS.pivotchart_present,
+  CHECKERS.slicer_present,
 ]);
 
 export type Check = z.infer<typeof checkSchema>;
+
+/** The checks that read the workbook's PivotTables, PivotCharts and Slicers, not the answer cells. */
+export const PIVOT_CHECK_NAMES: readonly CheckName[] = ["pivot_present", "pivot_values", "pivot_filter", "pivotchart_present", "slicer_present"];
+
+/** A pivot question: it declares a pivot check (its range is one anchor cell, its key empty). */
+export function isPivotQuestion(question: { checks: readonly { name: string }[] }): boolean {
+  return question.checks.some((check) => (PIVOT_CHECK_NAMES as readonly string[]).includes(check.name));
+}
 
 /**
  * The default relative tolerance of `value_equals_key`. Keys are doubles

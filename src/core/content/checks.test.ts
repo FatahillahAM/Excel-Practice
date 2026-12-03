@@ -3,7 +3,7 @@ import { CHECK_NAMES, checkSchema, findM365Functions, M365_ONLY_FUNCTIONS, REFER
 
 describe("checkSchema", () => {
   it("lists the checkers", () => {
-    expect(CHECK_NAMES).toEqual(["formula_present", "not_hard_coded", "value_equals_key", "uses_functions", "uses_any_function", "uses_reference", "is_table", "spills", "values_equal_key", "uses_query_steps"]);
+    expect(CHECK_NAMES).toEqual(["formula_present", "not_hard_coded", "value_equals_key", "uses_functions", "uses_any_function", "uses_reference", "is_table", "spills", "values_equal_key", "uses_query_steps", "pivot_present", "pivot_values", "pivot_filter", "pivotchart_present", "slicer_present"]);
   });
 
   it.each([

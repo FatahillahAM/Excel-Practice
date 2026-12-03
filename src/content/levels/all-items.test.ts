@@ -25,6 +25,8 @@ import * as l04p5 from "./04-cari-data/practice-5";
 import * as l04t from "./04-cari-data/test";
 import { variedKeys } from "./05-rapikan-data/parts";
 import { variedKeys as variedL06 } from "./06-rumus-modern/parts";
+import { isPivotQuestion } from "@/core/content/checks";
+import { PIVOT_ANCHOR, variedPivotKeys } from "./07-pivot/parts";
 
 /** Two seeds per item × scenario: enough to prove the seed changes Data, cheap enough for CI. */
 const SEEDS = [1, 2] as const;
@@ -66,6 +68,18 @@ for (const id of ["L06-P1", "L06-P2", "L06-P3", "L06-P4", "L06-P5", "L06-T"]) {
     exam.questions.every((question) => variedL06(question.key) && (question.checks.some((check) => check.name === "spills") ? Object.keys(question.key).length >= 2 : Object.keys(question.key).length === 1));
 }
 
+// L07 (6.4): every question is a pivot question (anchor H3, empty key); every pivot_values check has varied keys over two cells or more. The keys themselves are recomputed in each item's test.
+for (const id of ["L07-P1", "L07-P2", "L07-P3", "L07-P4", "L07-P5", "L07-T"]) {
+  KEY_CHECKS[id] = (exam) =>
+    exam.questions.every(
+      (question) =>
+        isPivotQuestion(question) &&
+        question.range === PIVOT_ANCHOR &&
+        Object.keys(question.key).length === 0 &&
+        question.checks.every((check) => check.name !== "pivot_values" || variedPivotKeys(check.expected)),
+    ) && exam.questions.some((question) => question.checks.some((check) => check.name === "pivot_values"));
+}
+
 /** Every text of a generated exam a learner reads: cells, prompts, hints and Tips. */
 function examTexts(exam: GeneratedExam): string[] {
   const cells = Object.values(exam.cells).flatMap((sheet) => Object.values(sheet).filter((value): value is string => typeof value === "string"));
@@ -81,10 +95,10 @@ function materiTexts(item: LevelItem): string[] {
 const ITEMS = levels.flatMap((level) => level.items.map((item) => [item.id, level, item] as const));
 const knownLessons = new Set(levels.flatMap((level) => (level.lessons ?? []).map((lesson) => `${level.id}/${lesson.id}`)));
 
-describe("every item of Levels 1–6 (5.6, 6.2, 6.3)", () => {
-  it("has 30 Practice and 6 Test items, each with a key check", () => {
-    expect(ITEMS.filter(([, , item]) => item.kind === "practice")).toHaveLength(30);
-    expect(ITEMS.filter(([, , item]) => item.kind === "test")).toHaveLength(6);
+describe("every item of Levels 1–7 (5.6, 6.2, 6.3, 6.4)", () => {
+  it("has 35 Practice and 7 Test items, each with a key check", () => {
+    expect(ITEMS.filter(([, , item]) => item.kind === "practice")).toHaveLength(35);
+    expect(ITEMS.filter(([, , item]) => item.kind === "test")).toHaveLength(7);
     expect(ITEMS.filter(([id]) => !id.startsWith("L01-")).every(([id]) => KEY_CHECKS[id] !== undefined)).toBe(true);
   });
 

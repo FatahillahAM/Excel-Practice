@@ -2,6 +2,7 @@ import { XMLParser, XMLValidator } from "fast-xml-parser";
 import path from "node:path";
 import JSZip from "jszip";
 import { columnIndex, columnLetters, normalizeFormula, shiftFormula } from "../../core/grading/formula.ts";
+import { readPivots, sheetIds } from "./pivot.ts";
 import { decodeXmlText, isDataMashup, readMashupSection } from "./power-query.ts";
 import { readSheetParts, resolvePartName } from "./template-patch.ts";
 import type { CellReading, TableReading, WorkbookReading } from "@/core/grading/workbook-reading";
@@ -26,6 +27,10 @@ import { readVbaModuleHashes, type VbaModuleHashes } from "./vba.ts";
  * `xl/tables/tableN.xml`: name, range, header row, column names). A Table part
  * that is missing, not well-formed or malformed is left out, never a reason to
  * refuse the workbook; a spent inflate budget still is.
+ *
+ * PivotTables, PivotCharts and Slicers are read by `pivot.ts` (per sheet
+ * through its relationships; charts and Slicer caches by part name), with
+ * the same tolerance: an unreadable part is left out.
  *
  * `WorkbookReading` and its cell types live in `src/core/grading/workbook-reading.ts`.
  */
@@ -116,13 +121,32 @@ export async function readWorkbook(bytes: Uint8Array): Promise<WorkbookReading> 
     tables.set(name, await readTables(parts, part, doc));
   }
 
+  const ids = sheetIds(await optionalText(parts, WORKBOOK_PART));
+  const pivots = await readPivots(
+    (name) => optionalText(parts, name),
+    Object.keys(zip.files),
+    [...sheetParts].map(([name, part]) => ({ name, part, sheetId: ids.get(name) ?? null })),
+    (name) => sheets.get(name) ?? {},
+  );
+
   return {
     sheets: Object.fromEntries(sheets),
     tables: Object.fromEntries(tables),
     properties: await readCustomProperties(parts),
     vbaModuleHashes: await readVbaFingerprint(parts),
     powerQuery: await readPowerQuery(zip, parts),
+    pivots,
   };
+}
+
+/** An optional part's text; `null` when it is missing or unreadable. A spent budget still throws. */
+async function optionalText(parts: PartReader, name: string): Promise<string | null> {
+  try {
+    return await parts.text(name);
+  } catch (error) {
+    if (error instanceof InflateBudgetError) throw error;
+    return null;
+  }
 }
 
 /** Most custom XML parts looked at for a DataMashup. */
