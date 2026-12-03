@@ -1,16 +1,7 @@
 ---
-title: 'Spike penilaian file Excel 2021'
-type: 'spike'
+title: "Spike penilaian file Excel 2021: Pivot, Slicer, Power Query, external link, grafik, conditional formatting"
 ticket: 1
-created: '2026-12-03'
 status: done
-route: 'full'
-route_source: 'auto'
-review: ''
-review_source: ''
-lenses_ran: []
-review_loop_iteration: 0
-context: ['{project-root}/_bmad-output/specs/spec-excel-practice/level-curriculum.md', '{project-root}/_bmad-output/specs/spec-excel-practice/pivot-grading.md']
 ---
 
 ## Intent
