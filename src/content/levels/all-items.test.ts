@@ -24,6 +24,7 @@ import * as l04p4 from "./04-cari-data/practice-4";
 import * as l04p5 from "./04-cari-data/practice-5";
 import * as l04t from "./04-cari-data/test";
 import { variedKeys } from "./05-rapikan-data/parts";
+import { variedKeys as variedL06 } from "./06-rumus-modern/parts";
 
 /** Two seeds per item × scenario: enough to prove the seed changes Data, cheap enough for CI. */
 const SEEDS = [1, 2] as const;
@@ -59,6 +60,11 @@ per("L04-P5", l04p5.P5_OUTCOMES, showsL04);
 per("L04-T", l04t.TEST_OUTCOMES, showsL04);
 // L05 (6.2): every question's keys are varied (one typed value copied down cannot pass); the keys themselves are recomputed in each item's test.
 for (const id of ["L05-P1", "L05-P2", "L05-P3", "L05-P4", "L05-P5", "L05-T"]) KEY_CHECKS[id] = (exam) => exam.questions.every((question) => variedKeys(question.key));
+// L06 (6.3): every list answer (a spill) has varied keys over two rows or more; one-cell answers (a count, a LET result) have one key. The keys themselves are recomputed in each item's test.
+for (const id of ["L06-P1", "L06-P2", "L06-P3", "L06-P4", "L06-P5", "L06-T"]) {
+  KEY_CHECKS[id] = (exam) =>
+    exam.questions.every((question) => variedL06(question.key) && (question.checks.some((check) => check.name === "spills") ? Object.keys(question.key).length >= 2 : Object.keys(question.key).length === 1));
+}
 
 /** Every text of a generated exam a learner reads: cells, prompts, hints and Tips. */
 function examTexts(exam: GeneratedExam): string[] {
@@ -75,10 +81,10 @@ function materiTexts(item: LevelItem): string[] {
 const ITEMS = levels.flatMap((level) => level.items.map((item) => [item.id, level, item] as const));
 const knownLessons = new Set(levels.flatMap((level) => (level.lessons ?? []).map((lesson) => `${level.id}/${lesson.id}`)));
 
-describe("every item of Levels 1–5 (5.6, 6.2)", () => {
-  it("has 25 Practice and 5 Test items, each with a key check", () => {
-    expect(ITEMS.filter(([, , item]) => item.kind === "practice")).toHaveLength(25);
-    expect(ITEMS.filter(([, , item]) => item.kind === "test")).toHaveLength(5);
+describe("every item of Levels 1–6 (5.6, 6.2, 6.3)", () => {
+  it("has 30 Practice and 6 Test items, each with a key check", () => {
+    expect(ITEMS.filter(([, , item]) => item.kind === "practice")).toHaveLength(30);
+    expect(ITEMS.filter(([, , item]) => item.kind === "test")).toHaveLength(6);
     expect(ITEMS.filter(([id]) => !id.startsWith("L01-")).every(([id]) => KEY_CHECKS[id] !== undefined)).toBe(true);
   });
 
