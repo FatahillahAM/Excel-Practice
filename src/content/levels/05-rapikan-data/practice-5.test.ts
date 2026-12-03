@@ -11,7 +11,7 @@ describe("L05-P5 (Power Query)", () => {
     const exam = practice5.generate(1, scenarios[0]);
     const last = Number(exam.questions[0].range.split(":")[1].slice(1));
     expect(exam.questions.map((q) => q.checks)).toEqual([
-      [{ name: "values_equal_key", tolerance: 1e-9 }, { name: "uses_query_steps", steps: ["Text.Trim", "Text.Upper", "Text.Proper"] }],
+      [{ name: "values_equal_key", tolerance: 1e-9 }, { name: "is_table", ref: `G1:J${last}`, headers: [...P5_HEADERS] }, { name: "uses_query_steps", steps: ["Text.Trim", "Text.Upper", "Text.Proper"] }],
       [{ name: "values_equal_key", tolerance: 1e-9 }, { name: "is_table", ref: `G1:J${last}`, headers: [...P5_HEADERS] }, { name: "uses_query_steps", steps: ["Table.Distinct"] }],
     ]);
   }, 30_000);

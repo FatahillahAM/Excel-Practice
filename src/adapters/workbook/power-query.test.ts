@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
+import JSZip from "jszip";
 import { describe, expect, it } from "vitest";
 import { generateExamWorkbook } from "./generate";
 import { mashupPayload, mashupXml, writeMashupPart } from "./__fixtures__/mashup-part";
@@ -24,6 +25,17 @@ describe("Power Query reader (spike 6.1 DataMashup)", () => {
   it("round-trips a written DataMashup", async () => {
     const m = 'section Section1;\nshared Q = Table.Distinct(Source);';
     expect((await readWorkbook(await writeMashupPart(await blank(), m))).powerQuery).toBe(m);
+  });
+
+  it("decodes BOM-less UTF-16 and skips an unreadable DataMashup for a later one", async () => {
+    const m = "section Section1;\nshared Q = Text.Trim(x);";
+    const xml = `<DataMashup xmlns="http://schemas.microsoft.com/DataMashup">${await mashupPayload(m)}</DataMashup>`;
+    expect(decodeXmlText(Uint8Array.from(Buffer.from(xml, "utf16le")))).toBe(xml);
+    expect(decodeXmlText(Uint8Array.from(Buffer.from(xml, "utf16le").swap16()))).toBe(xml);
+    const zip = await JSZip.loadAsync(await blank());
+    zip.file("customXml/item1.xml", mashupXml("AAAA"));
+    zip.file("customXml/item2.xml", mashupXml(await mashupPayload(m)));
+    expect((await readWorkbook(await zip.generateAsync({ type: "uint8array" }))).powerQuery).toBe(m);
   });
 
   it("malformed DataMashups read null, never throw", async () => {

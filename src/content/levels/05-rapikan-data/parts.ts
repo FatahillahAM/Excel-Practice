@@ -299,14 +299,14 @@ export const TIPS = {
     id: "l05-date-gabung",
     title: "`DATE` menggabungkan tahun, bulan, dan tanggal",
     body:
-      "`DATE` butuh tiga angka berurutan: tahun, bulan, tanggal. Hasilnya nomor seri tanggal yang bisa dihitung. Kalau yang tampil angka lima digit seperti 46000, ubah format selnya jadi Short Date (Ctrl+Shift+3).",
+      "`DATE` butuh tiga angka berurutan: tahun, bulan, tanggal. Hasilnya nomor seri tanggal yang bisa dihitung. Kalau yang tampil angka lima digit seperti 46000, ubah ke format tanggal (Ctrl+Shift+3) atau Short Date di Home > Number Format.",
     shortcuts: ["Ctrl+Shift+3"],
   },
   text: {
     id: "l05-text-format-tanggal",
     title: "`TEXT` mengubah tanggal jadi teks berformat",
     body:
-      "`TEXT` menulis tanggal dengan format yang kamu pilih, misalnya `\"dd-mm-yyyy\"`. Hasilnya teks, jadi bagus untuk label atau digabung dengan teks lain, tapi tidak bisa dihitung lagi.",
+      "`TEXT` menulis tanggal dengan format yang kamu pilih, misalnya `\"dd-mm-yyyy\"`. Hasilnya teks, jadi bagus untuk label atau digabung dengan teks lain, tapi tidak bisa dihitung lagi. Kode format tanggal bisa berbeda kalau Excel memakai bahasa lain.",
     shortcuts: [],
   },
   edate: {

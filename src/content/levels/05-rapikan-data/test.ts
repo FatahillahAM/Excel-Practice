@@ -38,7 +38,7 @@ import type { RapikanScenario } from "./scenarios";
  * | 2 | 15     | I2:I{n+1} | `=LEFT(A2,FIND("-",A2)-1)`                                      |
  * | 3 | 20     | J2:J{n+1} | `=DATE(C2,D2,E2)`                                               |
  * | 4 | 15     | K2:K{n+1} | `=EDATE(J2,F2)`                                                 |
- * | 5 | 15     | L2:L{n+1} | `=COUNTIF($A$2:$A$11,A2)`                                       |
+ * | 5 | 15     | L2:L{n+1} | `=COUNTIF($A$2:$A${n+1},A2)`                                       |
  * | 6 | 20     | N2:O{n+1} | A2:A{n+1} and G2:G{n+1} copied to N2 and O2, duplicates removed (Data → Remove Duplicates): the u batches in order, the rows below empty |
  *
  * Question 6 is graded on the values left (`values_equal_key`), not on how they got there.

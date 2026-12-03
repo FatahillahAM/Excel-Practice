@@ -4,7 +4,7 @@ Tiket 6.2. Semua teks yang dibaca user: Instructions (contoh seed 7, skenario `m
 
 ## Level
 
-- Nama: Rapikan data · jatah hint 2 · fungsi: TRIM, CLEAN, PROPER, LEFT, MID, FIND, DATE, EDATE, Remove Duplicates, Power Query
+- Nama: Rapikan data · jatah hint 2 · fungsi: TRIM, CLEAN, PROPER, UPPER, LEFT, MID, RIGHT, FIND, LEN, DATE, TEXT, MONTH, EDATE, COUNTIF, Remove Duplicates, Power Query
 
 ## Skenario (bank, 10)
 
@@ -158,7 +158,7 @@ Hint:
 1. Urutan argumennya tahun, bulan, lalu tanggal.
 2. Tiga argumen `DATE` diambil dari tiga sel di baris yang sama.
 
-Tip: **`DATE` menggabungkan tahun, bulan, dan tanggal** — `DATE` butuh tiga angka berurutan: tahun, bulan, tanggal. Hasilnya nomor seri tanggal yang bisa dihitung. Kalau yang tampil angka lima digit seperti 46000, ubah format selnya jadi Short Date (Ctrl+Shift+3). (shortcut: Ctrl+Shift+3)
+Tip: **`DATE` menggabungkan tahun, bulan, dan tanggal** — `DATE` butuh tiga angka berurutan: tahun, bulan, tanggal. Hasilnya nomor seri tanggal yang bisa dihitung. Kalau yang tampil angka lima digit seperti 46000, ubah ke format tanggal (Ctrl+Shift+3) atau Short Date di Home > Number Format. (shortcut: Ctrl+Shift+3)
 
 ### Soal 2 (15 poin, G2:G7)
 
@@ -168,7 +168,7 @@ Hint:
 1. `TEXT` butuh nilainya dan kode format di antara tanda kutip.
 2. Kode formatnya dua huruf `d`, dua huruf `m`, empat huruf `y`, dipisah tanda `-`.
 
-Tip: **`TEXT` mengubah tanggal jadi teks berformat** — `TEXT` menulis tanggal dengan format yang kamu pilih, misalnya `"dd-mm-yyyy"`. Hasilnya teks, jadi bagus untuk label atau digabung dengan teks lain, tapi tidak bisa dihitung lagi.
+Tip: **`TEXT` mengubah tanggal jadi teks berformat** — `TEXT` menulis tanggal dengan format yang kamu pilih, misalnya `"dd-mm-yyyy"`. Hasilnya teks, jadi bagus untuk label atau digabung dengan teks lain, tapi tidak bisa dihitung lagi. Kode format tanggal bisa berbeda kalau Excel memakai bahasa lain.
 
 ### Soal 3 (25 poin, H2:H7)
 
@@ -213,7 +213,7 @@ Baris penutup: Kalau sudah selesai, klik Finish. File tidak perlu disimpan dulu:
 - **`TEXT` dan `YEAR`/`MONTH`/`DAY`** (pelajaran: `fungsi-tanggal`)
   - Konsep: `TEXT` menulis tanggal sebagai teks berformat. `YEAR`, `MONTH`, dan `DAY` mengambil satu bagian tanggal sebagai angka.
   - Contoh: `=TEXT(K9,"dd-mm-yyyy")` — tanggal servis 3 Februari 2025 di `K9` menjadi teks `"03-02-2025"`.
-  - Langkah 1: Tulis kode format di antara tanda kutip.
+  - Langkah 1: Tulis kode format di antara tanda kutip; kode format tanggal bisa berbeda kalau Excel memakai bahasa lain.
   - Langkah 2: Pakai `MONTH(K9)` kalau yang dibutuhkan angka bulannya saja.
 - **`EDATE` dan selisih hari** (pelajaran: `fungsi-tanggal`)
   - Konsep: `EDATE` menambah sejumlah bulan ke sebuah tanggal. Dua tanggal yang dikurangkan memberi jumlah hari di antaranya.
@@ -278,10 +278,10 @@ Baris penutup: Kalau sudah selesai, klik Finish. File tidak perlu disimpan dulu:
 Muat A1:D8 ke Power Query (Data → From Table/Range). Di Power Query: Trim "Kode Produk" dan "Nama Produk", UPPERCASE "Kode Produk", Capitalize Each Word "Nama Produk", lalu Remove Duplicates. Muat hasilnya dengan Close & Load To → Table → Existing worksheet di G1. Data produksi ada di baris 2 sampai 8. Kolom kode dan nama hasilnya ada di G2:H6.
 
 Hint:
-1. Klik kanan judul kolom di Power Query Editor → Transform: di situ ada Trim, UPPERCASE dan Capitalize Each Word.
-2. Setiap langkah tercatat di Applied Steps; urutannya rapikan teks dulu, baru hapus duplikat.
+1. Klik kanan judul kolom di Power Query Editor → Transform: di situ ada Trim, `UPPERCASE` dan Capitalize Each Word.
+2. Urutannya rapikan teks dulu, baru hapus duplikat. Capitalize Each Word mengubah "350 ml" jadi "350 Ml": itu wajar dan tetap dinilai benar.
 
-Tip: **Power Query: Trim dan Capitalize lewat menu** — Di Power Query Editor, klik kanan judul kolom → Transform → Trim, UPPERCASE atau Capitalize Each Word. Setiap klik dicatat sebagai langkah di Applied Steps, jadi bisa diulang kapan saja dengan Refresh.
+Tip: **Power Query: Trim dan Capitalize lewat menu** — Di Power Query Editor, klik kanan judul kolom → Transform → Trim, `UPPERCASE` atau Capitalize Each Word. Setiap klik dicatat sebagai langkah di Applied Steps, jadi bisa diulang kapan saja dengan Refresh.
 
 ### Soal 2 (50 poin, I2:J6)
 
@@ -302,11 +302,11 @@ Baris penutup: Kalau sudah selesai, klik Finish. File tidak perlu disimpan dulu:
   - Contoh: `=COUNTA(M2:M50)` — cek dulu berapa baris kontak pemasok di `M2:M50` sebelum dimuat ke Power Query.
   - Langkah 1: Klik satu sel di data → Data → From Table/Range.
   - Langkah 2: Centang My table has headers → OK: Power Query Editor terbuka.
-- **Trim, UPPERCASE, Capitalize Each Word** (pelajaran: `power-query-dasar`)
-  - Konsep: Di Power Query Editor, klik kanan judul kolom → Transform. Trim membuang spasi di ujung teks, UPPERCASE membuat huruf besar, Capitalize Each Word membuat huruf awal tiap kata besar.
+- **Trim, `UPPERCASE`, Capitalize Each Word** (pelajaran: `power-query-dasar`)
+  - Konsep: Di Power Query Editor, klik kanan judul kolom → Transform. Trim membuang spasi di ujung teks, `UPPERCASE` membuat huruf besar, Capitalize Each Word membuat huruf awal tiap kata besar.
   - Contoh: `=PROPER(TRIM(N2))` — hasilnya sama dengan Trim lalu Capitalize Each Word di Power Query, tapi Power Query tidak butuh kolom rumus tambahan.
   - Langkah 1: Klik kanan judul kolom → Transform → Trim.
-  - Langkah 2: Ulangi untuk UPPERCASE atau Capitalize Each Word.
+  - Langkah 2: Ulangi untuk `UPPERCASE` atau Capitalize Each Word.
   - Langkah 3: Cek Applied Steps di kanan: setiap langkah tercatat.
 - **Remove Duplicates lalu Close & Load To** (pelajaran: `power-query-dasar`)
   - Konsep: Hapus baris dobel di Home → Remove Rows → Remove Duplicates, lalu muat hasilnya ke sel yang kamu pilih.
@@ -351,7 +351,7 @@ Hint:
 1. Ada fungsi yang menyusun tanggal dari tiga angka.
 2. Urutan argumen `DATE`: tahun, bulan, tanggal.
 
-Tip: **`DATE` menggabungkan tahun, bulan, dan tanggal** — `DATE` butuh tiga angka berurutan: tahun, bulan, tanggal. Hasilnya nomor seri tanggal yang bisa dihitung. Kalau yang tampil angka lima digit seperti 46000, ubah format selnya jadi Short Date (Ctrl+Shift+3). (shortcut: Ctrl+Shift+3)
+Tip: **`DATE` menggabungkan tahun, bulan, dan tanggal** — `DATE` butuh tiga angka berurutan: tahun, bulan, tanggal. Hasilnya nomor seri tanggal yang bisa dihitung. Kalau yang tampil angka lima digit seperti 46000, ubah ke format tanggal (Ctrl+Shift+3) atau Short Date di Home > Number Format. (shortcut: Ctrl+Shift+3)
 
 ### Soal 4 (15 poin, K2:K9)
 
@@ -394,14 +394,14 @@ Baris penutup: Kalau sudah selesai, klik Finish. File tidak perlu disimpan dulu:
 - `l05-right-akhir` **`RIGHT`: ambil karakter paling belakang** — `RIGHT` mengambil sejumlah karakter dari ujung kanan teks. Cocok untuk kode yang bagian akhirnya selalu sama panjang, seperti satu huruf shift.
 - `l05-len-panjang` **`LEN` menghitung semua karakter** — `LEN` menghitung huruf, angka, tanda baca, dan spasi. Kalau hasilnya lebih besar dari dugaan, biasanya ada spasi tersembunyi: cek dengan `TRIM`.
 - `l05-mid-find` **`MID` + `FIND`: ambil bagian tengah** — Bagian tengah mulai satu karakter setelah tanda `-` pertama. Panjangnya = panjang teks dikurangi posisi tanda `-` pertama dikurangi bagian belakang. Hasil `MID` selalu teks, jadi angka nol di depan tetap ada.
-- `l05-date-gabung` **`DATE` menggabungkan tahun, bulan, dan tanggal** — `DATE` butuh tiga angka berurutan: tahun, bulan, tanggal. Hasilnya nomor seri tanggal yang bisa dihitung. Kalau yang tampil angka lima digit seperti 46000, ubah format selnya jadi Short Date (Ctrl+Shift+3).
-- `l05-text-format-tanggal` **`TEXT` mengubah tanggal jadi teks berformat** — `TEXT` menulis tanggal dengan format yang kamu pilih, misalnya `"dd-mm-yyyy"`. Hasilnya teks, jadi bagus untuk label atau digabung dengan teks lain, tapi tidak bisa dihitung lagi.
+- `l05-date-gabung` **`DATE` menggabungkan tahun, bulan, dan tanggal** — `DATE` butuh tiga angka berurutan: tahun, bulan, tanggal. Hasilnya nomor seri tanggal yang bisa dihitung. Kalau yang tampil angka lima digit seperti 46000, ubah ke format tanggal (Ctrl+Shift+3) atau Short Date di Home > Number Format.
+- `l05-text-format-tanggal` **`TEXT` mengubah tanggal jadi teks berformat** — `TEXT` menulis tanggal dengan format yang kamu pilih, misalnya `"dd-mm-yyyy"`. Hasilnya teks, jadi bagus untuk label atau digabung dengan teks lain, tapi tidak bisa dihitung lagi. Kode format tanggal bisa berbeda kalau Excel memakai bahasa lain.
 - `l05-edate-tambah-bulan` **`EDATE` menambah bulan, bukan hari** — Umur simpan dalam bulan? Pakai `EDATE`, jangan dikali 30. `EDATE` paham bulan yang pendek: 31 Januari ditambah 1 bulan jadi tanggal terakhir Februari.
 - `l05-month-ambil-bulan` **`YEAR`, `MONTH`, `DAY` memecah tanggal** — Ketiganya membaca satu bagian dari sebuah tanggal dan memberi angka biasa: `MONTH` memberi 1–12. Cocok untuk mengelompokkan data per bulan.
 - `l05-selisih-hari` **Selisih dua tanggal = jumlah hari** — Tanggal di Excel adalah angka hari, jadi tanggal akhir dikurangi tanggal awal langsung memberi jumlah hari. Kalau hasilnya tampil sebagai tanggal, ubah format selnya ke General dengan Ctrl+Shift+~.
 - `l05-countif-tandai-dobel` **`COUNTIF` menandai data dobel** — Hitung berapa kali kode di baris itu muncul di seluruh kolom. Hasil 1 berarti unik, 2 atau lebih berarti dobel. Kunci range kolomnya supaya tidak bergeser saat rumus disalin ke bawah.
 - `l05-remove-duplicates` **Remove Duplicates menyisakan kemunculan pertama** — Data → Remove Duplicates menghapus baris yang sama persis di kolom yang dicentang dan menyisakan baris yang muncul pertama. Kerjakan di salinan data supaya data asli tetap utuh, dan centang My data has headers.
-- `l05-power-query-rapikan` **Power Query: Trim dan Capitalize lewat menu** — Di Power Query Editor, klik kanan judul kolom → Transform → Trim, UPPERCASE atau Capitalize Each Word. Setiap klik dicatat sebagai langkah di Applied Steps, jadi bisa diulang kapan saja dengan Refresh.
+- `l05-power-query-rapikan` **Power Query: Trim dan Capitalize lewat menu** — Di Power Query Editor, klik kanan judul kolom → Transform → Trim, `UPPERCASE` atau Capitalize Each Word. Setiap klik dicatat sebagai langkah di Applied Steps, jadi bisa diulang kapan saja dengan Refresh.
 - `l05-power-query-muat` **Remove Duplicates di Power Query, lalu Close & Load To** — Pilih semua kolom (Ctrl+A) → Home → Remove Rows → Remove Duplicates. Setelah itu Home → Close & Load To… → Table → Existing worksheet, lalu klik sel tujuan. Data baru? Cukup Data → Refresh All (Ctrl+Alt+F5).
 
 ## Halaman pelajaran (menu Materi)
@@ -549,16 +549,16 @@ Untuk selisih dalam bulan atau tahun penuh, Excel 2021 punya `DATEDIF(awal, akhi
 
 - *Tiga kolom angka jadi satu tanggal* — tabel: Thn | Bln | Hari / 2025 | 7 | 14
   - Rumus: `=DATE(A2,B2,C2)` → 14 Juli 2025 (nomor seri 45852).
-  - Urutan argumennya tahun, bulan, tanggal. Kalau yang tampil 45852, format selnya sebagai Short Date.
-- *Nomor bulan dari tanggal servis* — tabel: Tanggal Servis / "03-02-2025"
+  - Urutan argumennya tahun, bulan, tanggal. Kalau yang tampil 45852, ubah ke format tanggal dengan [[Ctrl+Shift+3]] atau Short Date di Home > Number Format.
+- *Nomor bulan dari tanggal servis* — tabel: Tanggal Servis / "3 Feb 2025"
   - Rumus: `=MONTH(A2)` → 2.
-  - Sel `A2` berisi tanggal 3 Februari 2025. `MONTH` memberi angka 1–12; `YEAR(A2)` akan memberi 2025.
-- *Akhir kontrak enam bulan* — tabel: Mulai Kontrak | Durasi (Bulan) / "31-08-2025" | 6
+  - Sel `A2` berisi tanggal (bukan teks) 3 Februari 2025. `MONTH` memberi angka 1–12; `YEAR(A2)` akan memberi 2025.
+- *Akhir kontrak enam bulan* — tabel: Mulai Kontrak | Durasi (Bulan) / "31 Agu 2025" | 6
   - Rumus: `=EDATE(A2,B2)` → 28 Februari 2026.
-  - Februari 2026 tidak punya tanggal 31, jadi `EDATE` memberi tanggal terakhirnya. Kalau dihitung `A2+6*30`, hasilnya 27 Februari: meleset sehari.
-- *Lama barang di gudang* — tabel: Tanggal Masuk | Tanggal Keluar / "10-03-2025" | "02-04-2025"
+  - Sel `A2` berisi tanggal, bukan teks. Februari 2026 tidak punya tanggal 31, jadi `EDATE` memberi tanggal terakhirnya. Kalau dihitung `A2+6*30`, hasilnya 27 Februari: meleset sehari.
+- *Lama barang di gudang* — tabel: Tanggal Masuk | Tanggal Keluar / "10 Mar 2025" | "2 Apr 2025"
   - Rumus: `=B2-A2` → 23 (hari).
-  - Sisa Maret dari tanggal 10 adalah 21 hari, ditambah 2 hari di April. Ubah format sel hasil ke General kalau tampil sebagai tanggal.
+  - Kedua sel berisi tanggal, bukan teks. Sisa Maret dari tanggal 10 adalah 21 hari, ditambah 2 hari di April. Ubah format sel hasil ke General kalau tampil sebagai tanggal.
 
 **Kesalahan umum:**
 
@@ -625,7 +625,7 @@ Remove Duplicates mengubah data secara permanen. Kerjakan di salinan, atau pasti
 
 ### Power Query dasar: rapikan data lewat menu (`power-query-dasar`)
 
-Power Query merapikan data tanpa rumus: setiap klik (Trim, UPPERCASE, Remove Duplicates) dicatat sebagai langkah. Data baru datang? Cukup Refresh, semua langkah diulang otomatis.
+Power Query merapikan data tanpa rumus: setiap klik (Trim, `UPPERCASE`, Remove Duplicates) dicatat sebagai langkah. Data baru datang? Cukup Refresh, semua langkah diulang otomatis.
 
 **Masuk ke Power Query**
 
@@ -635,7 +635,7 @@ Di Power Query Editor, data asli tidak berubah. Semua perubahan dicatat di panel
 
 **Langkah merapikan**
 
-Klik kanan judul kolom → Transform → Trim (buang spasi di ujung), Clean (buang enter), UPPERCASE, lowercase, atau Capitalize Each Word.
+Klik kanan judul kolom → Transform → Trim (buang spasi di ujung), Clean (buang enter), `UPPERCASE`, lowercase, atau Capitalize Each Word.
 
 Trim di Power Query hanya membuang spasi di ujung teks. Spasi ganda di tengah tetap ada, berbeda dengan `TRIM` di sheet.
 
@@ -659,7 +659,7 @@ Kalau data asli berubah, Data → Refresh All ([[Ctrl+Alt+F5]]) menjalankan ulan
 
 - *Langkah Trim pada kode alat* — tabel: Kode Alat | Nama Alat / " ka-07" | "kunci pas 12" / "KA-09 " | "OBENG PLUS"
   - Rumus: `= Table.TransformColumns(Source,{{"Kode Alat", Text.Trim, type text}})` → `ka-07` dan `KA-09` tanpa spasi di ujung.
-  - Ini rumus yang ditulis Power Query saat kamu klik kanan Kode Alat → Transform → Trim. Langkah UPPERCASE berikutnya menulis `Text.Upper`.
+  - Ini rumus yang ditulis Power Query saat kamu klik kanan Kode Alat → Transform → Trim. Langkah `UPPERCASE` berikutnya menulis `Text.Upper`.
 - *Huruf awal besar pada nama alat* — tabel: Kode Alat | Nama Alat / "KA-07" | "kunci pas 12" / "KA-09" | "OBENG PLUS"
   - Rumus: `= Table.TransformColumns(#"Uppercased Text",{{"Nama Alat", Text.Proper, type text}})` → `Kunci Pas 12` dan `Obeng Plus`.
   - Capitalize Each Word menulis `Text.Proper`. Langkah sebelumnya (Uppercased Text) menjadi masukannya.
@@ -684,4 +684,4 @@ Kalau data asli berubah, Data → Refresh All ([[Ctrl+Alt+F5]]) menjalankan ulan
 - Alasan `leftover_value`: "Sel {ref} seharusnya kosong: masih ada baris dobel yang belum terhapus."
 - Alasan `no_query`: "Hasil di {ref} belum dari Power Query: file ini belum punya query. Buat lewat Data → From Table/Range, lalu muat hasilnya dengan Close & Load To."
 - Alasan `missing_query_step`: "Query Power Query untuk hasil di {ref} belum punya langkah {function}."
-- Baris akhir konten (Results, Level Path, panel level): "Level 5 complete — Level 6 is coming soon" (dulu "Level 4 complete — Level 5 is coming soon"; sekarang otomatis dari level terakhir yang ada di registry).
+- Baris akhir konten (Results, Level Path, panel level): "Level 5 complete — Level 6 is coming soon" (otomatis dari level terakhir yang ada di registry).

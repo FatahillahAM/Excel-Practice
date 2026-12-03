@@ -33,7 +33,7 @@ const M_NO_UPPER = M_CORRECT.replace(/\n {4}#"Uppercased Text" = .*\n/, "\n").re
 const resultTable = { name: "Table1_2", ref: "G1:J6", columns: P5_HEADERS } as const;
 const sourceTable = { name: "Table1", ref: "A1:D8", columns: P5_HEADERS } as const;
 
-export const VARIANTS = ["blank", "correct", "values-only", "no-upper", "no-table"] as const;
+export const VARIANTS = ["blank", "correct", "values-only", "no-upper", "no-table", "table-no-query"] as const;
 export type Variant = (typeof VARIANTS)[number];
 
 /** The result's values: G1:J1 headers are written by the load too, but are not answer cells. */
@@ -57,6 +57,9 @@ export async function buildFixture(variant: Variant): Promise<Uint8Array> {
     case "no-table":
       // The query loaded as values only (no Table over the result).
       return FIXTURE.build(loadedValues(), { tables: [sourceTable], m: M_CORRECT });
+    case "table-no-query":
+      // Values typed into a Table made with Ctrl+T: no query.
+      return FIXTURE.build(loadedValues(), { tables: [sourceTable, resultTable] });
   }
 }
 
@@ -67,12 +70,20 @@ export const EXPECTED: Readonly<Record<Variant, ExpectedGrade>> = {
     score: 0,
     correctCount: 0,
     questions: [
-      wrong("Hasil di G2 belum dari Power Query: file ini belum punya query. Buat lewat Data → From Table/Range, lalu muat hasilnya dengan Close & Load To."),
+      wrong("Data di G1:J6 belum dijadikan Excel Table."),
       wrong("Data di G1:J6 belum dijadikan Excel Table."),
     ],
   },
   "no-upper": { score: 50, correctCount: 1, questions: [wrong("Query Power Query untuk hasil di G2 belum punya langkah Text.Upper."), RIGHT] },
-  "no-table": { score: 50, correctCount: 1, questions: [RIGHT, wrong("Data di G1:J6 belum dijadikan Excel Table.")] },
+  "no-table": { score: 0, correctCount: 0, questions: [wrong("Data di G1:J6 belum dijadikan Excel Table."), wrong("Data di G1:J6 belum dijadikan Excel Table.")] },
+  "table-no-query": {
+    score: 0,
+    correctCount: 0,
+    questions: [
+      wrong("Hasil di G2 belum dari Power Query: file ini belum punya query. Buat lewat Data → From Table/Range, lalu muat hasilnya dengan Close & Load To."),
+      wrong("Hasil di I2 belum dari Power Query: file ini belum punya query. Buat lewat Data → From Table/Range, lalu muat hasilnya dengan Close & Load To."),
+    ],
+  },
 };
 
 // ---------------------------------------------------------------------------

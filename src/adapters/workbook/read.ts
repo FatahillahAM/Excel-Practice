@@ -149,7 +149,8 @@ async function readPowerQuery(zip: JSZip, parts: PartReader): Promise<string | n
     if (bytes === null) continue;
     const xml = decodeXmlText(bytes);
     if (!isDataMashup(xml)) continue;
-    return readMashupSection(xml);
+    const section = await readMashupSection(xml);
+    if (section !== null) return section;
   }
   return null;
 }

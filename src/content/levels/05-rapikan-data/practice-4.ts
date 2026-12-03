@@ -27,7 +27,7 @@ import type { RapikanScenario } from "./scenarios";
  *
  * | # | Points | Answer    | Expected                                                        |
  * |---|--------|-----------|-----------------------------------------------------------------|
- * | 1 | 40     | E2:E{n+1} | `=COUNTIF($A$2:$A$9,A2)` (how often the row's code appears)     |
+ * | 1 | 40     | E2:E{n+1} | `=COUNTIF($A$2:$A${n+1},A2)` (how often the row's code appears)     |
  * | 2 | 60     | H2:K{n+1} | A2:D{n+1} copied to H2, then Data → Remove Duplicates on H1:K{n+1}: the u first occurrences in order, the rows below empty |
  *
  * Question 2 is graded on the values left (`values_equal_key`), not formulas.

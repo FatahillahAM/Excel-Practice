@@ -15,7 +15,7 @@ import type { RapikanScenario } from "./scenarios";
  *
  * | # | Points | Answer    | Checks                                                                 |
  * |---|--------|-----------|------------------------------------------------------------------------|
- * | 1 | 50     | G2:H{u+1} | values (code in capitals, name, case-insensitive) · M steps `Text.Trim`, `Text.Upper`, `Text.Proper` |
+ * | 1 | 50     | G2:H{u+1} | values (code in capitals, name, case-insensitive) · the Table · M steps `Text.Trim`, `Text.Upper`, `Text.Proper` |
  * | 2 | 50     | I2:J{u+1} | values · an Excel Table over exactly G1:J{u+1} · M step `Table.Distinct` |
  *
  * Graded by the result table and the key M steps (spike 6.1, Decision 2026-12-03).
@@ -55,9 +55,9 @@ function build(random: Random, scenario: RapikanScenario): GeneratedExam {
       points: 50,
       sheet: "Data",
       range: `G2:H${last}`,
-      checks: [valuesCheck, usesQuerySteps("Text.Trim", "Text.Upper", "Text.Proper")],
+      checks: [valuesCheck, isTable(`G1:J${last}`, P5_HEADERS), usesQuerySteps("Text.Trim", "Text.Upper", "Text.Proper")],
       key: blockKey("G", unique.map(([code, name]) => [code, name]), 2),
-      hints: ["Klik kanan judul kolom di Power Query Editor → Transform: di situ ada Trim, `UPPERCASE` dan Capitalize Each Word.", "Setiap langkah tercatat di Applied Steps; urutannya rapikan teks dulu, baru hapus duplikat."],
+      hints: ["Klik kanan judul kolom di Power Query Editor → Transform: di situ ada Trim, `UPPERCASE` dan Capitalize Each Word.", "Urutannya rapikan teks dulu, baru hapus duplikat. Capitalize Each Word mengubah \"350 ml\" jadi \"350 Ml\": itu wajar dan tetap dinilai benar."],
       tip: tipOf(TIPS.powerQueryClean),
     },
     {

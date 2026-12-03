@@ -51,7 +51,8 @@ export const QUERY_STEP_RE = /^[A-Z][A-Za-z]*(\.[A-Z][A-Za-z]*)+$/;
  *   key of `""` means the cell must be empty (rows Remove Duplicates removed).
  * - `uses_query_steps`: the workbook holds a Power Query whose M formulas call
  *   each of `steps` (`Text.Trim`, `Table.Distinct`). It reads the queries of
- *   the workbook (`DataMashup`), not the answer cells.
+ *   the workbook (`DataMashup`), not the answer cells: any query in the
+ *   workbook counts, not only the one loaded into the answer range.
  */
 export const CHECKERS = {
   formula_present: z.object({ name: z.literal("formula_present") }).strict(),

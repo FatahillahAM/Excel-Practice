@@ -21,7 +21,7 @@ export const rapikanData = defineLevelModule({
   name: "Rapikan data",
   phase: "v1",
   contentVersion: 1,
-  functions: ["TRIM", "CLEAN", "PROPER", "LEFT", "MID", "FIND", "DATE", "EDATE", "Remove Duplicates", "Power Query"],
+  functions: ["TRIM", "CLEAN", "PROPER", "UPPER", "LEFT", "MID", "RIGHT", "FIND", "LEN", "DATE", "TEXT", "MONTH", "EDATE", "COUNTIF", "Remove Duplicates", "Power Query"],
   hintQuota: 2,
   scenarios,
   scenarioSchema: rapikanScenarioSchema,

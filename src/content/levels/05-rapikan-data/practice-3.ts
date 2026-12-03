@@ -152,7 +152,7 @@ export const P3_MATERI: readonly MateriCard[] = [
     title: "`TEXT` dan `YEAR`/`MONTH`/`DAY`",
     concept: "`TEXT` menulis tanggal sebagai teks berformat. `YEAR`, `MONTH`, dan `DAY` mengambil satu bagian tanggal sebagai angka.",
     example: { formula: "=TEXT(K9,\"dd-mm-yyyy\")", note: "tanggal servis 3 Februari 2025 di `K9` menjadi teks `\"03-02-2025\"`." },
-    steps: ["Tulis kode format di antara tanda kutip.", "Pakai `MONTH(K9)` kalau yang dibutuhkan angka bulannya saja."],
+    steps: ["Tulis kode format di antara tanda kutip; kode format tanggal bisa berbeda kalau Excel memakai bahasa lain.", "Pakai `MONTH(K9)` kalau yang dibutuhkan angka bulannya saja."],
     shortcuts: [],
   },
   {
