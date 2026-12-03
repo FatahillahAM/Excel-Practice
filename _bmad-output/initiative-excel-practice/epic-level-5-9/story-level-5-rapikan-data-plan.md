@@ -45,3 +45,4 @@ Pemeriksaan nilai tanggal dan teks hasil. Untuk Remove Duplicates: jumlah dan is
 TRIM/CLEAN, potong teks, fungsi tanggal, Remove Duplicates, Power Query dasar.
 
 ## Review Triage Log
+- Review gabungan (2026-12-04): 0 blocker, 4 should-fix (catatan locale TEXT, tanggal jelas di pelajaran, Ctrl+Shift+3, isTable di P5 Q1), 5 nit — semua diterapkan. User menyetujui semua teks 6.2 termasuk 2 hint/soal, Test tanpa Power Query, kapital dicek lewat fungsi, dan pesan 'Level 5 complete — Level 6 is coming soon'.
