@@ -1,0 +1,77 @@
+# Breakdown epic-level-5-9, urutan build. id tidak pernah dipakai ulang.
+[[entry]]
+id = 1
+type = "spike"
+title = "Spike penilaian file Excel 2021: Pivot, Slicer, Power Query, external link, grafik, conditional formatting"
+description = "Fixture buatan Excel 2021 (disimpan user) membuktikan apa yang bisa dibaca adapter workbook: PivotTable/PivotChart/Slicer, query Power Query, external link, chart, conditional formatting. Hasil: lapisan penilaian yang dipakai per level dan keputusan pivot-grading.md."
+verify = "Catatan spike dengan bukti per fitur (terbaca/tidak, dari bagian XML mana) dan tes parser kecil atas fixture."
+covers = ["R3", "R4", "R5"]
+after = []
+hitl = true
+risk = "high"
+
+[[entry]]
+id = 2
+type = "story"
+title = "Level 5 Rapikan data"
+description = "Modul 05-rapikan-data: TRIM, LEFT/MID/RIGHT, fungsi tanggal, Remove Duplicates, Power Query dasar (dinilai dari tabel hasil); P1-P5 + Test, jatah hint 2, Materi dan halaman pelajaran, bank skenario saat build."
+verify = "Tes emas fixture Excel 2021, tes outcome, all-items.test mencakup L05, dicek user di Production."
+covers = ["R1", "R2", "R5", "R6"]
+after = [1]
+hitl = true
+risk = "medium"
+
+[[entry]]
+id = 3
+type = "story"
+title = "Level 6 Rumus modern"
+description = "Modul 06-rumus-modern: FILTER, UNIQUE, SORT, LET; P1-P5 + Test, jatah hint 2, Materi dan halaman pelajaran."
+verify = "Tes emas fixture (spill), tes outcome, all-items.test mencakup L06, dicek user di Production."
+covers = ["R1", "R2", "R6"]
+after = [2]
+hitl = true
+risk = "medium"
+
+[[entry]]
+id = 4
+type = "story"
+title = "Level 7 Pivot"
+description = "Checker baru PivotTable/PivotChart/Slicer menurut hasil spike dan pivot-grading.md; modul 07-pivot P1-P5 + Test, jatah hint 2, Materi."
+verify = "Tes checker pivot atas fixture spike, tes emas L07, dicek user di Production."
+covers = ["R1", "R2", "R3", "R6"]
+after = [1, 3]
+hitl = true
+risk = "high"
+
+[[entry]]
+id = 5
+type = "story"
+title = "Level 8 Lintas file"
+description = "Percobaan multi-file di folder kerja lokal: external links dan Pivot/Power Query dari file lain; link tetap jalan di laptop dan PC kantor; jatah hint 1, Materi."
+verify = "Tes emas multi-file, uji user di laptop dan PC kantor, dicek di Production."
+covers = ["R1", "R2", "R4", "R6"]
+after = [4]
+hitl = true
+risk = "high"
+
+[[entry]]
+id = 6
+type = "story"
+title = "Level 9 Summary"
+description = "KPI, grafik tren, conditional formatting, Top 5, before vs after, output vs target; checker chart dan CF menurut spike; jatah hint 1, Materi."
+verify = "Tes checker chart/CF, tes emas L09, dicek user di Production."
+covers = ["R1", "R2", "R5", "R6"]
+after = [5]
+hitl = true
+risk = "medium"
+
+[[entry]]
+id = 7
+type = "story"
+title = "Uji end-to-end di Production dan sapu bersih"
+description = "Label Under Construction hilang untuk Level 5-9, Level 4 -> 5 terbuka, akhir V2 setelah Test L09, disposisi deferred-work epic 6."
+verify = "Bukti Production per Done when dan tes CI semua item L01-L09."
+covers = ["R1", "R7"]
+after = [6]
+hitl = true
+risk = "low"

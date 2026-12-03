@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import "@/test/dom";
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -531,12 +531,20 @@ describe("Excel terms in Tips (5.5)", () => {
   });
 });
 
-describe("the end of V1 on Results (5.5)", () => {
+describe("the end of the available levels on Results (5.5, data-driven in 6.2)", () => {
   const L4 = { number: 4, name: "Cari data" };
   const T = { kind: "test", number: 6 } as const;
 
-  it("a passed Test of Level 4 says Level 4 complete — Level 5 is coming soon", () => {
-    view(TEST_88, { itemId: "L04-T", item: T, level: L4 });
+  it("with Level 5 available, a passed Test of Level 4 says nothing; Level 5's says Level 6 is coming soon", () => {
+    view(TEST_88, { itemId: "L04-T", item: T, level: L4, lastLevel: 5 });
+    expect(slot("v1-end")).toBeNull();
+    cleanup();
+    view(TEST_88, { itemId: "L05-T", item: T, level: { number: 5, name: "Rapikan data" }, lastLevel: 5 });
+    expect(slot("v1-end")!.textContent).toBe("Level 5 complete — Level 6 is coming soon");
+  });
+
+  it("a passed Test of the last level (4) says Level 4 complete — Level 5 is coming soon", () => {
+    view(TEST_88, { itemId: "L04-T", item: T, level: L4, lastLevel: 4 });
     expect(slot("v1-end")!.textContent).toBe("Level 4 complete — Level 5 is coming soon");
     expect(heading().getAttribute("aria-describedby")).toBe(slot("v1-end")!.id);
     expect(slot("v1-end")!.id).toBe("results-v1-end");
@@ -544,14 +552,14 @@ describe("the end of V1 on Results (5.5)", () => {
   });
 
   it("not below 80, not for a practice of Level 4, not for another level's Test", () => {
-    view(TEST_72, { itemId: "L04-T", item: T, level: L4 });
+    view(TEST_72, { itemId: "L04-T", item: T, level: L4, lastLevel: 4 });
     expect(slot("v1-end")).toBeNull();
     expect(heading().hasAttribute("aria-describedby")).toBe(false);
   });
 
   it.each([
-    ["a Level 4 practice", { itemId: "L04-P1", item: { kind: "practice", number: 1 } as const, level: L4 }],
-    ["the Level 3 Test", { itemId: "L03-T", item: T, level: { number: 3, name: "Hitung bersyarat" } }],
+    ["a Level 4 practice", { itemId: "L04-P1", item: { kind: "practice", number: 1 } as const, level: L4, lastLevel: 4 }],
+    ["the Level 3 Test", { itemId: "L03-T", item: T, level: { number: 3, name: "Hitung bersyarat" }, lastLevel: 4 }],
   ])("no line for %s", (_name, props) => {
     view(TEST_88, props);
     expect(slot("v1-end")).toBeNull();

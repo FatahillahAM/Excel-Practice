@@ -22,7 +22,10 @@ export type ReasonKind =
   | "not_a_table"
   | "wrong_table_range"
   | "wrong_table_header"
-  | "wrong_spill";
+  | "wrong_spill"
+  | "leftover_value"
+  | "no_query"
+  | "missing_query_step";
 
 /**
  * Why a check failed: the kind and the first cell (A1, without the sheet) it
@@ -32,7 +35,7 @@ export type ReasonKind =
 export interface Reason {
   kind: ReasonKind;
   ref: string;
-  /** `missing_function` / `missing_any_function`: the declared function the formula does not call (`SUM`). */
+  /** `missing_function` / `missing_any_function`: the declared function the formula does not call (`SUM`); `missing_query_step`: the M step (`Text.Trim`). */
   function?: string;
 }
 
@@ -75,6 +78,12 @@ export const REASON_TEMPLATES: Readonly<Record<ReasonKind, string>> = {
   wrong_table_header: "Excel Table di {ref} belum memakai baris judul data sebagai header.",
   /** `spills`: the top-left cell's formula does not spill over exactly the answer range; never names the expected size. */
   wrong_spill: "Hasil rumus di {ref} belum mengisi daftar yang diminta: jumlah baris atau kolom hasilnya berbeda.",
+  /** `values_equal_key`: a cell that must be empty (a row Remove Duplicates removes) still holds something. */
+  leftover_value: "Sel {ref} seharusnya kosong: masih ada baris dobel yang belum terhapus.",
+  /** `uses_query_steps`: the workbook has no Power Query (or its queries cannot be read); never names a step. */
+  no_query: "Hasil di {ref} belum dari Power Query: file ini belum punya query. Buat lewat Data → From Table/Range, lalu muat hasilnya dengan Close & Load To.",
+  /** `uses_query_steps`: the query does not call a declared M step; `{function}` is the step (`Text.Trim`). */
+  missing_query_step: "Query Power Query untuk hasil di {ref} belum punya langkah {function}.",
 };
 
 /** The reason's Indonesian text: `{ref}` and `{function}` filled in. */

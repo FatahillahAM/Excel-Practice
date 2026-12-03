@@ -3,7 +3,7 @@ title: 'Sapu bersih dan validasi CI semua konten'
 type: 'chore'
 ticket: '6'
 created: '2026-12-02'
-status: built
+status: done
 route: 'oneshot'
 route_source: 'auto'
 review: 'quick'

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { LevelModule, LevelPhase } from "@/core/content/level-module";
 import { PRACTICE_64, PRACTICE_85, SCORE_79, SCORE_80, TEST_72, TEST_88 } from "@/core/grading/__fixtures__/results";
 import { FIXTURE_LEVELS, fixtureLevel } from "@/core/content/__fixtures__/levels";
-import { canStart, curriculumSummary, levelProgress, toGradedAttempts, v1Complete, type GradedAttempt } from "./level-progress";
+import { canStart, availableLevelsComplete, curriculumSummary, lastAvailableLevel, lastOpenableLevel, levelProgress, toGradedAttempts, type GradedAttempt } from "./level-progress";
 
 /** A registry module with only what progress reads: number, name, phase and item ids. */
 function fixtureModule(number: number, phase: LevelPhase = "v1", practices = 5, test = true): LevelModule {
@@ -109,14 +109,33 @@ describe("gates on fixture Levels 1–4 (matrix)", () => {
     expect(states(levelProgress(attempts, FIXTURE_LEVELS)).slice(0, 2)).toEqual(["passed", "active"]);
   });
 
-  it("Level 4 passed: V1 complete, nothing new unlocks (even with a Level 5 module)", () => {
+  it("Level 4 passed with no Level 5 module: everything available is done, nothing new unlocks", () => {
+    const attempts = [1, 2, 3, 4].flatMap((n) => [...practices(n), at(`L0${n}-T`, 90)]);
+    const progress = levelProgress(attempts, FIXTURE_LEVELS);
+    expect(states(progress).slice(0, 5)).toEqual(["passed", "passed", "passed", "passed", "under_construction"]);
+    expect(lastOpenableLevel(progress)).toBe(4);
+    expect(availableLevelsComplete(progress)).toBe(true);
+    expect(check(attempts, "L05-P1")).toEqual({ ok: false, reason: "under_construction" });
+    expect(availableLevelsComplete(levelProgress(attempts.slice(0, -1), FIXTURE_LEVELS))).toBe(false);
+  });
+
+  it("a Level 5 module opens after Test 4 (data-driven, 6.2); Level 6 stays Under Construction", () => {
     const attempts = [1, 2, 3, 4].flatMap((n) => [...practices(n), at(`L0${n}-T`, 90)]);
     const modules = [...FIXTURE_LEVELS, fixtureLevel(5)];
     const progress = levelProgress(attempts, modules);
-    expect(states(progress).slice(0, 5)).toEqual(["passed", "passed", "passed", "passed", "under_construction"]);
-    expect(v1Complete(progress)).toBe(true);
-    expect(check(attempts, "L05-P1", modules)).toEqual({ ok: false, reason: "under_construction" });
-    expect(v1Complete(levelProgress(attempts.slice(0, -1), modules))).toBe(false);
+    expect(lastAvailableLevel(modules)).toBe(5);
+    expect(states(progress).slice(0, 6)).toEqual(["passed", "passed", "passed", "passed", "active", "under_construction"]);
+    expect(availableLevelsComplete(progress)).toBe(false);
+    expect(check(attempts, "L05-P1", modules)).toEqual({ ok: true, practiceAgain: false });
+    const all = levelProgress([...attempts, ...practices(5), at("L05-T", 80)], modules);
+    expect(availableLevelsComplete(all)).toBe(true);
+    expect(lastOpenableLevel(all)).toBe(5);
+  });
+
+  it("lastAvailableLevel stops at the first gap or phase next", () => {
+    expect(lastAvailableLevel([])).toBe(0);
+    expect(lastAvailableLevel([FIXTURE_LEVELS[0], FIXTURE_LEVELS[2]])).toBe(1);
+    expect(lastAvailableLevel([...FIXTURE_LEVELS, fixtureLevel(5, { phase: "next" }), fixtureLevel(6)])).toBe(4);
   });
 
   it("next level missing from the registry: Under Construction, Start refused", () => {

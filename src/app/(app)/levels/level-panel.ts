@@ -146,7 +146,7 @@ export function testResult(
 }
 
 /** EXPERIENCE.md › Level Callout: the line after Level 4's Test passes (shared with Results). */
-export { V1_END_LINE } from "@/components/results/outcome";
+export { comingSoonLine } from "@/components/results/outcome";
 
 /** EXPERIENCE.md › Level Node: why a locked level cannot start (its panel and node `aria-describedby`). */
 export function lockedReason(levelNumber: number): string {

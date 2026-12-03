@@ -65,4 +65,11 @@ export interface WorkbookReading {
    * hand (tests): no Tables.
    */
   tables?: Record<string, TableReading[]>;
+  /**
+   * The workbook's Power Query M document (`Formulas/Section1.m` of the
+   * `DataMashup` custom XML part), as text; `null` when the workbook has no
+   * query or its DataMashup cannot be read. Absent in readings built by hand
+   * (tests): no query.
+   */
+  powerQuery?: string | null;
 }

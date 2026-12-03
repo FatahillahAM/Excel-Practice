@@ -6,7 +6,7 @@ import { loginRedirectPath } from "@/adapters/supabase/auth-rules";
 import { ResultsView } from "@/components/results/results-view";
 import { surfaceTitle } from "@/components/shell/nav-items";
 import { attemptDurationSeconds } from "@/core/services/attempts";
-import { itemView } from "@/content/levels";
+import { itemView, LAST_AVAILABLE_LEVEL } from "@/content/levels";
 import { isListable } from "../history-rows";
 import { loadResult, outcomeOf, ResultsLoadFailed, ResultsSkeleton, type LoadState } from "../../results/load-result";
 
@@ -67,6 +67,7 @@ async function HistoryDetail({ params }: Params) {
       itemId={loaded.itemId}
       item={view.item}
       level={view.level}
+      lastLevel={LAST_AVAILABLE_LEVEL}
       result={loaded.result}
       durationSeconds={attemptDurationSeconds(loaded.startedAt, loaded.receivedAt)}
     />

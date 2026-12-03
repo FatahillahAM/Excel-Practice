@@ -5,7 +5,7 @@ import type { Result } from "@/core/grading/result";
 import { formatElapsed } from "@/core/services/attempts/elapsed";
 import { cn } from "@/lib/utils";
 import { FireEffect, FireTint } from "./fire-effect";
-import { deductionParts, knownItem, levelLabelLead, resultsMotion, resultsOutcome, v1EndLine } from "./outcome";
+import { deductionParts, knownItem, levelLabelLead, resultsMotion, resultsOutcome, endOfContentLine } from "./outcome";
 import { ResultsDetails } from "./results-details";
 import { ResultsFocus } from "./results-focus";
 import { ScoreBadge } from "./score-badge";
@@ -34,6 +34,8 @@ export interface ResultsViewProps {
   newRecord?: boolean;
   /** `live`: the Results page (focus moves to the `<h1>`). `static`: opened from History (flat badge, focus untouched). */
   mode: "live" | "static";
+  /** The last level with content (`LAST_AVAILABLE_LEVEL`): its passed Test adds the "coming soon" line. Absent: no such line. */
+  lastLevel?: number;
 }
 
 /**
@@ -45,15 +47,15 @@ export interface ResultsViewProps {
  * gated by `resultsMotion` and played by CSS: the badge turn, the scroll
  * scene below, and for a Test passed the Fire Effect behind the badge. A
  * score ≥ 80 tints the panel (`PASS_PANEL`); `newRecord` adds the
- * "New record" badge beside the time. A passed Test of Level 4 adds the
- * V1-end line (`v1EndLine`) under the heading.
+ * "New record" badge beside the time. A passed Test of the last level with
+ * content adds the end-of-content line (`endOfContentLine`) under the heading.
  */
-export function ResultsView({ itemId, item, level, result, durationSeconds, newRecord = false, mode }: ResultsViewProps) {
+export function ResultsView({ itemId, item, level, result, durationSeconds, newRecord = false, mode, lastLevel }: ResultsViewProps) {
   const { variant, heading } = resultsOutcome({ item, itemId, result });
   const deduction = deductionParts(result);
   const known = knownItem(item);
   const motion = resultsMotion({ variant, kind: known?.kind ?? null, mode });
-  const v1End = v1EndLine({ item, level, result });
+  const v1End = endOfContentLine({ item, level, result, lastLevel });
 
   return (
     <div data-slot="results" data-variant={variant} data-mode={mode} data-kind={known?.kind ?? "unknown"} className="mx-auto flex w-full max-w-[880px] flex-col gap-7">

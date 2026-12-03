@@ -1,6 +1,6 @@
 import type { LevelItemKind } from "@/core/content/level-module";
 import { PASS_SCORE, isPassingScore, type Result } from "@/core/grading/result";
-import { V1_LAST_LEVEL } from "@/core/progress/level-progress";
+import { CURRICULUM, FINAL_EXAM_NAME } from "@/core/progress/level-progress";
 
 /**
  * What the Results screen says about a stored `Result`, as plain text (CAP-5):
@@ -34,17 +34,35 @@ export function resultsOutcome({ item, itemId, result }: { item: OutcomeItem; it
   return { variant, heading: passed ? `Test passed — ${score}` : `Test not passed — ${score}, needs ${PASS_SCORE}` };
 }
 
-/** EXPERIENCE.md › Level Callout: the line after Level 4's Test passes (V1 ends; Level 5 stays Under Construction). */
-export const V1_END_LINE = "Level 4 complete — Level 5 is coming soon";
+/**
+ * EXPERIENCE.md › Level Callout: the line after the Test of the last level
+ * with content passes (`lastAvailableLevel`), e.g. "Level 5 complete — Level 6
+ * is coming soon"; after Level 9 the Ujian Akhir is what comes next.
+ */
+export function comingSoonLine(lastLevel: number): string {
+  const next = CURRICULUM.find((entry) => entry.number === lastLevel + 1);
+  return `Level ${lastLevel} complete — ${next ? `Level ${next.number}` : FINAL_EXAM_NAME} is coming soon`;
+}
 
 /**
- * The V1-end line under the Results heading (5.5): `V1_END_LINE` for a passed
- * Test of the last V1 level (`V1_LAST_LEVEL`), else `null`. Nothing opens:
- * the gate is unchanged, so Level 5 stays Under Construction.
+ * The end-of-content line under the Results heading (5.5, data-driven since
+ * 6.2): `comingSoonLine(lastLevel)` for a passed Test of `lastLevel` (the last
+ * level with content), else `null` (also when `lastLevel` is not given).
+ * Nothing opens: the next level stays Under Construction.
  */
-export function v1EndLine({ item, level, result }: { item: OutcomeItem; level: { number: number } | null; result: Pick<Result, "score"> }): string | null {
+export function endOfContentLine({
+  item,
+  level,
+  result,
+  lastLevel,
+}: {
+  item: OutcomeItem;
+  level: { number: number } | null;
+  result: Pick<Result, "score">;
+  lastLevel: number | undefined;
+}): string | null {
   const known = knownItem(item);
-  return known?.kind === "test" && level?.number === V1_LAST_LEVEL && isPassingScore(result.score) ? V1_END_LINE : null;
+  return known?.kind === "test" && lastLevel !== undefined && level?.number === lastLevel && isPassingScore(result.score) ? comingSoonLine(lastLevel) : null;
 }
 
 type Deducted = Pick<Result, "hintsUsed" | "pointsEarned" | "score">;

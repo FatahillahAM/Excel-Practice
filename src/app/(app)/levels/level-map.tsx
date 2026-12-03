@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { LevelModule } from "@/core/content/level-module";
-import { FINAL_EXAM_NAME, type ItemRecord, type LevelProgress } from "@/core/progress";
+import { FINAL_EXAM_NAME, lastAvailableLevel, type ItemRecord, type LevelProgress } from "@/core/progress";
 import { levels } from "@/content/levels";
 import { LevelDetailPanel, ReadOnlyLevelPanel } from "./level-detail-panel";
 import { LevelMapClient, type MapNode } from "./level-map-client";
@@ -10,7 +10,7 @@ import type { StartLock } from "./start-lock";
 /** The CAP-15 side track (Next): an Under Construction node beside Level 8 (`key-level-map.html`). */
 export const SIDE_TRACK_NAME = "Co-authoring";
 
-/** The level whose panel is open on arrival: the active one, else the last passed (after Level 4), else none. */
+/** The level whose panel is open on arrival: the active one, else the last passed (every available level passed), else none. */
 export function defaultOpenLevel(progress: readonly LevelProgress[]): LevelProgress | undefined {
   return progress.find((entry) => entry.state === "active") ?? progress.findLast((entry) => entry.state === "passed");
 }
@@ -61,6 +61,7 @@ export function LevelMapView({
         records={records}
         bestScores={bestScores}
         startLock={startLock}
+        lastLevel={lastAvailableLevel(modules)}
       />
     ) : (
       <ReadOnlyLevelPanel

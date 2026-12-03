@@ -52,6 +52,7 @@ Konten Level 1–4 sebagai modul plug-in. Bukan: mesin, penilaian, atau UI (epic
 
 ## Notes
 
+- Decision: 5.6 selesai — deferred-work epic 5 ditutup dan tes CI 24 item hijau (PR #44, CI hijau sebelum merge); semua tiket epic 5 selesai (user, 2026-12-02).
 - Decision: 5.8 selesai — Production dicek user (menu Materi, 20 topik termasuk IFERROR, tautan kartu lintas level, Sebelumnya/Berikutnya); log Vercel tanpa warning/error (user, 2026-12-02).
 - Decision: 5.5 selesai — Production dicek user (L04 P1–P5 + Test L04 graded 100; baris akhir V1, istilah sebagai kode, Tip tanpa duplikat sesuai); log Vercel tanpa warning/error (user, 2026-12-02).
 - Decision: 5.4 selesai — Production dicek user (L03 Practice dimainkan; catatan baris data ditambahkan via PR #41); disetujui semua teks 5.4 (user, 2026-12-01).

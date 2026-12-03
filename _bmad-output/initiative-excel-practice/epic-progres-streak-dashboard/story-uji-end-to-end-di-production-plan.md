@@ -3,7 +3,7 @@ title: 'Uji end-to-end di Production'
 type: 'chore'
 ticket: '7'
 created: '2026-11-27'
-status: 'in-progress'
+status: done
 route: 'oneshot'
 route_source: 'user'
 review: 'none'
@@ -40,5 +40,7 @@ Prove epic 4 "Done when" 1–6 in Production with log/SQL evidence now that Leve
 - Kelompok 1 (A–C), 2026-11-27, user: semua sesuai. Prod SQL: L01-P1 (100, 2026-11-19), L01-P2 100 (01:06Z), L01-P3 0 (01:09Z), L01-P4 0 (01:12Z), L01-P5 0 (01:13Z) graded → L01-T dimulai dan graded 15 (01:14Z, < 80); ulang Test tersedia (user). Log Vercel 55 menit terakhir: tanpa error (jendela run sudah di luar retensi 1 jam).
 - Kelompok 2 (D), 2026-11-27, user: sesuai — Level 2 terbuka, sidebar "1 of 9 levels passed". Prod SQL: L01-T graded 100 (06:49Z), setelah percobaan 15 (Test gagal bisa diulang). Log Vercel 55 menit: 3 info, tanpa warning/error.
 - Kelompok 3 G–H, 2026-11-27, user: sesuai. Prod SQL: L01-P3 ulang graded 100 dalam 68 s (06:54Z) vs 171 s sebelumnya → New record; tidak ada attempt baru open/abandoned dari HP setelah 06:54Z (Start di HP tidak membuat attempt). Log Vercel 55 menit: 9 info, tanpa warning/error. F (Use freeze) menunggu hari tanpa latihan.
+
+- Kelompok 4 E–F, 2026-12-03: E (akhir V1) dicek user di Production setelah Test L04 graded 100 (5.5, 2026-12-02). F: Prod SQL `freezes` local_date 2026-12-03 (00:58Z); freeze tidak mengunci latihan (jatah 2/minggu). Log Vercel 55 menit: 1 info, tanpa warning/error. I: semua langkah A–H lulus di Production.
 
 ## Review Triage Log

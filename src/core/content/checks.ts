@@ -16,6 +16,9 @@ export const PLAIN_RANGE_RE = /^[A-Z]{1,3}[1-9]\d{0,6}:[A-Z]{1,3}[1-9]\d{0,6}$/;
 /** An Excel function name as Excel writes it (`SUM`, `COUNTIFS`, `T.TEST`). */
 export const FUNCTION_NAME_RE = /^[A-Z][A-Z0-9]*(\.[A-Z0-9]+)*$/;
 
+/** A Power Query (M) library function as the query editor writes it (`Text.Trim`, `Table.Distinct`). */
+export const QUERY_STEP_RE = /^[A-Z][A-Za-z]*(\.[A-Z][A-Za-z]*)+$/;
+
 /**
  * The checkers and their parameters:
  * - `formula_present`: every answer cell holds a formula.
@@ -42,6 +45,14 @@ export const FUNCTION_NAME_RE = /^[A-Z][A-Z0-9]*(\.[A-Z0-9]+)*$/;
  *   `not_hard_coded`, `uses_functions`) look at that top-left cell only and
  *   `value_equals_key` takes the other cells' spilled values; do not combine
  *   it with `uses_reference`.
+ * - `values_equal_key`: each answer cell holds the key's value, typed or as a
+ *   formula's result (the result of Remove Duplicates or a Power Query load:
+ *   values, not formulas), within the same tolerance as `value_equals_key`; a
+ *   key of `""` means the cell must be empty (rows Remove Duplicates removed).
+ * - `uses_query_steps`: the workbook holds a Power Query whose M formulas call
+ *   each of `steps` (`Text.Trim`, `Table.Distinct`). It reads the queries of
+ *   the workbook (`DataMashup`), not the answer cells: any query in the
+ *   workbook counts, not only the one loaded into the answer range.
  */
 export const CHECKERS = {
   formula_present: z.object({ name: z.literal("formula_present") }).strict(),
@@ -66,6 +77,12 @@ export const CHECKERS = {
     })
     .strict(),
   spills: z.object({ name: z.literal("spills") }).strict(),
+  values_equal_key: z
+    .object({ name: z.literal("values_equal_key"), tolerance: z.number().finite().min(0).max(0.01) })
+    .strict(),
+  uses_query_steps: z
+    .object({ name: z.literal("uses_query_steps"), steps: z.array(z.string().regex(QUERY_STEP_RE)).min(1) })
+    .strict(),
 } as const;
 
 export type CheckName = keyof typeof CHECKERS;
@@ -80,6 +97,8 @@ export const checkSchema = z.discriminatedUnion("name", [
   CHECKERS.uses_reference,
   CHECKERS.is_table,
   CHECKERS.spills,
+  CHECKERS.values_equal_key,
+  CHECKERS.uses_query_steps,
 ]);
 
 export type Check = z.infer<typeof checkSchema>;

@@ -48,7 +48,7 @@ function gradeQuestion(question: ExamQuestion, reading: WorkbookReading): Questi
 
   let reason: string | null = null;
   for (const check of question.checks) {
-    const outcome = runCheck(check, question, cells, { tables, tableNames });
+    const outcome = runCheck(check, question, cells, { tables, tableNames, powerQuery: reading.powerQuery ?? null });
     if (!outcome.ok) {
       reason = reasonText(outcome.reason);
       break;
