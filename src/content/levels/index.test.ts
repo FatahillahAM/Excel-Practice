@@ -41,8 +41,8 @@ describe("level registry", () => {
     expect(canStart(levelProgress(done, levels), levels, "L01-T")).toEqual({ ok: true, practiceAgain: false });
   });
 
-  it("lists Level 1 Fondasi (V1, 3 hints, content version 6) with Practices 1–5 and the Test, then Level 2 Logika (5.3), Level 3 Hitung bersyarat (5.4), Level 4 Cari data (5.5) and Level 5 Rapikan data (6.2)", () => {
-    expect(levels.map((level) => level.id)).toEqual(["01-fondasi", "02-logika", "03-hitung-bersyarat", "04-cari-data", "05-rapikan-data"]);
+  it("lists Level 1 Fondasi (V1, 3 hints, content version 6) with Practices 1–5 and the Test, then Level 2 Logika (5.3), Level 3 Hitung bersyarat (5.4), Level 4 Cari data (5.5) Level 5 Rapikan data (6.2) and Level 6 Rumus modern (6.3)", () => {
+    expect(levels.map((level) => level.id)).toEqual(["01-fondasi", "02-logika", "03-hitung-bersyarat", "04-cari-data", "05-rapikan-data", "06-rumus-modern"]);
     const [level] = levels;
     expect(level).toMatchObject({ number: 1, name: "Fondasi", phase: "v1", hintQuota: 3, contentVersion: 6 });
     expect(level.items.map((item) => item.id)).toEqual(["L01-P1", "L01-P2", "L01-P3", "L01-P4", "L01-P5", "L01-T"]);
@@ -58,6 +58,9 @@ describe("level registry", () => {
     expect(levels[3].functions).toEqual(["VLOOKUP", "XLOOKUP", "INDEX", "MATCH"]);
     expect(levels[4]).toMatchObject({ number: 5, name: "Rapikan data", phase: "v1", hintQuota: 2, contentVersion: 1 });
     expect(levels[4].items.map((item) => item.id)).toEqual(["L05-P1", "L05-P2", "L05-P3", "L05-P4", "L05-P5", "L05-T"]);
+    expect(levels[5]).toMatchObject({ number: 6, name: "Rumus modern", phase: "v1", hintQuota: 2, contentVersion: 1 });
+    expect(levels[5].items.map((item) => item.id)).toEqual(["L06-P1", "L06-P2", "L06-P3", "L06-P4", "L06-P5", "L06-T"]);
+    expect(levels[5].functions).toEqual(["UNIQUE", "FILTER", "SORT", "SORTBY", "LET", "SEQUENCE", "COUNTA"]);
   });
 
   it("writes every Excel term of every hint, Tip and Materi card between backticks (5.5 content lint)", () => {
@@ -94,7 +97,8 @@ describe("level registry", () => {
     expect(findItem("L03-P1")?.level.id).toBe("03-hitung-bersyarat");
     expect(findItem("L04-T")?.level.id).toBe("04-cari-data");
     expect(findItem("L05-P1")?.level.id).toBe("05-rapikan-data");
-    expect(findItem("L06-P1")).toBeNull();
+    expect(findItem("L06-P1")?.level.id).toBe("06-rumus-modern");
+    expect(findItem("L07-P1")).toBeNull();
     expect(findItem("")).toBeNull();
   });
 });

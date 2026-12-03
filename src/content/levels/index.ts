@@ -5,6 +5,7 @@ import { logika } from "./02-logika";
 import { hitungBersyarat } from "./03-hitung-bersyarat";
 import { cariData } from "./04-cari-data";
 import { rapikanData } from "./05-rapikan-data";
+import { rumusModern } from "./06-rumus-modern";
 
 /**
  * Throws when one Tip id has different content in two levels (the Tips
@@ -33,7 +34,7 @@ export function assertTipsAgreeAcrossLevels(modules: readonly LevelModule[]): vo
  * The level registry (AD-2): the only list of levels. The Level Map, gates
  * and Start read it; engine code never branches on a level id.
  */
-export const levels: readonly LevelModule[] = [fondasi, logika, hitungBersyarat, cariData, rapikanData];
+export const levels: readonly LevelModule[] = [fondasi, logika, hitungBersyarat, cariData, rapikanData, rumusModern];
 assertTipsAgreeAcrossLevels(levels);
 assertLessonRefsResolve(levels);
 

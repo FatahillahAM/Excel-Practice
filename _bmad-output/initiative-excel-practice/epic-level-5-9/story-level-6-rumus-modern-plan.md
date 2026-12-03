@@ -3,7 +3,7 @@ title: 'Level 6 Rumus modern'
 type: 'feature'
 ticket: 3
 created: '2026-12-03'
-status: draft
+status: built
 route: 'full'
 route_source: 'auto'
 review: ''
@@ -45,3 +45,5 @@ Memakai `spills` dan `uses_functions` yang sudah ada. Fixture harus disimpan Exc
 UNIQUE, FILTER, SORT/SORTBY, LET, menggabungkan fungsi array dinamis.
 
 ## Review Triage Log
+- Review gabungan (2026-12-04): 0 blocker, 2 should-fix (if_empty di Test Q3 dihapus, P2 Q4 didokumentasikan sebagai soal if_empty), 4 nit — diterapkan. User menyetujui semua teks 6.3 termasuk urutan sort Excel dan pesan 'Level 6 complete — Level 7 is coming soon'.
+- Fixture Excel 2021 (2026-12-04): 5 file user lulus sesuai panduan (P5 100/65, Test 100/80/85, termasuk #SPILL! pada l06-t-terhalang).
