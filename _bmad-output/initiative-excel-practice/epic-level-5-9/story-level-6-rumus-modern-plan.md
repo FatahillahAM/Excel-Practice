@@ -45,3 +45,4 @@ Memakai `spills` dan `uses_functions` yang sudah ada. Fixture harus disimpan Exc
 UNIQUE, FILTER, SORT/SORTBY, LET, menggabungkan fungsi array dinamis.
 
 ## Review Triage Log
+- Review gabungan (2026-12-04): 0 blocker, 2 should-fix (if_empty di Test Q3 dihapus, P2 Q4 didokumentasikan sebagai soal if_empty), 4 nit — diterapkan. User menyetujui semua teks 6.3 termasuk urutan sort Excel dan pesan 'Level 6 complete — Level 7 is coming soon'.
