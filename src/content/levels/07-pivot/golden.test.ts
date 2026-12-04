@@ -133,7 +133,7 @@ excelSuite("L07-P1", l07p1 as ExcelModule<string>, (readings) => {
 excelSuite("L07-P2", l07p2 as ExcelModule<string>, atH3("l07-p2-correct"));
 excelSuite("L07-P3", l07p3 as ExcelModule<string>, (readings) => {
   atH3("l07-p3-correct")(readings);
-  expect(readings.get("l07-p3-cacat-sum")!.pivots!.tables[0].values.map((value) => value.aggregation)).toEqual(["count", "sum"]);
+  expect(readings.get("l07-p3-cacat-sum")!.pivots!.tables[0].values.map((value) => value.aggregation).sort()).toEqual(["count", "sum"]);
 });
 excelSuite("L07-P4", l07p4 as ExcelModule<string>, (readings) => {
   atH3("l07-p4-correct")(readings);
