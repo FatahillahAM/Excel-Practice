@@ -399,7 +399,7 @@ describe("reasons", () => {
   });
 });
 
-const PIVOT_REASONS = new Set(["pivot_field_missing", "pivot_field_area", "pivot_extra_field", "pivot_aggregation", "pivot_values_layout", "pivot_missing_label", "pivot_extra_label", "pivot_wrong_value", "pivot_filter_missing", "pivot_filter_all", "pivot_filter_wrong", "no_slicer", "slicer_wrong_item", "no_pivotchart", "pivotchart_type"]);
+const PIVOT_REASONS = new Set(["pivot_field_missing", "pivot_field_area", "pivot_extra_field", "pivot_aggregation", "pivot_values_layout", "pivot_missing_label", "pivot_extra_label", "pivot_wrong_value", "pivot_filter_missing", "pivot_filter_all", "pivot_filter_wrong", "no_slicer", "slicer_wrong_item", "no_pivotchart", "pivotchart_type", "pivot_source_internal", "pivot_source_query", "pivot_source_wrong_file"]);
 
 describe("is_table (5.2)", () => {
   const HEADERS = ["Kode Batch", "Lini", "Unit Diproduksi"];

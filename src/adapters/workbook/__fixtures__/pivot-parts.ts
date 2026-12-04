@@ -51,6 +51,12 @@ export interface FixturePivot {
   chart?: { type: "col" | "bar" | "line"; grouping?: string };
   /** A Slicer of `field` linked to the PivotTable, `selected` items marked `s="1"`. */
   slicer?: { field: string; selected: readonly string[] };
+  /**
+   * The cache reads another workbook through a connection (Level 8, spike
+   * `link.xlsm`): `cacheSource type="external"` and `xl/connections.xml` with
+   * `sourceFile` and an OLE DB `Data Source` of `path` (absent: `source` is a range of this workbook).
+   */
+  connection?: { path: string; sheet: string };
 }
 
 const MAIN_NS = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
@@ -219,9 +225,19 @@ export async function writePivot(bytes: Uint8Array, pivot: FixturePivot): Promis
     .join("");
   zip.file(
     cachePart,
-    `${XML_HEAD}<pivotCacheDefinition xmlns="${MAIN_NS}" xmlns:r="${R_NS}" refreshedBy="Fixture" createdVersion="8" refreshedVersion="8" minRefreshableVersion="3" recordCount="${pivot.records.length}"><cacheSource type="worksheet"><worksheetSource ref="${pivot.source.ref}" sheet="${esc(pivot.source.sheet)}"/></cacheSource><cacheFields count="${pivot.headers.length}">${cacheFields}</cacheFields></pivotCacheDefinition>`,
+    `${XML_HEAD}<pivotCacheDefinition xmlns="${MAIN_NS}" xmlns:r="${R_NS}" refreshedBy="Fixture" createdVersion="8" refreshedVersion="8" minRefreshableVersion="3" recordCount="${pivot.records.length}">${pivot.connection === undefined ? `<cacheSource type="worksheet"><worksheetSource ref="${pivot.source.ref}" sheet="${esc(pivot.source.sheet)}"/></cacheSource>` : '<cacheSource type="external" connectionId="1"/>'}<cacheFields count="${pivot.headers.length}">${cacheFields}</cacheFields></pivotCacheDefinition>`,
   );
   await addOverride(zip, cachePart, "application/vnd.openxmlformats-officedocument.spreadsheetml.pivotCacheDefinition+xml");
+  if (pivot.connection !== undefined) {
+    if (zip.file("xl/connections.xml") !== null) throw new Error("writePivot: one connection per workbook");
+    const source = esc(pivot.connection.path);
+    zip.file(
+      "xl/connections.xml",
+      `${XML_HEAD}<connections xmlns="${MAIN_NS}"><connection id="1" sourceFile="${source}" keepAlive="1" name="sumber" type="5" refreshedVersion="8" background="1"><dbPr connection="Provider=Microsoft.ACE.OLEDB.12.0;User ID=Admin;Data Source=${source};Mode=Share Deny Write;Extended Properties=&quot;HDR=YES;&quot;" command="${esc(pivot.connection.sheet)}$" commandType="3"/></connection></connections>`,
+    );
+    await addOverride(zip, "xl/connections.xml", "application/vnd.openxmlformats-officedocument.spreadsheetml.connections+xml");
+    await addRelationship(zip, "xl/workbook.xml", `${REL}/connections`, "xl/connections.xml", "rIdCn");
+  }
   const cacheRel = await addRelationship(zip, "xl/workbook.xml", `${REL}/pivotCacheDefinition`, cachePart, "rIdPc");
   const cacheId = 10 + Number(/\d+/.exec(path.posix.basename(cachePart))![0]);
   const pivotCaches = `<pivotCaches><pivotCache cacheId="${cacheId}" r:id="${cacheRel}"/></pivotCaches>`;

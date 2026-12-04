@@ -18,6 +18,7 @@ describe("PivotTables in the spike file saved by Excel 2021 (spike 6.1 pivot.xls
         columns: ["Shift"],
         filters: [],
         values: [{ field: "Output", aggregation: "sum" }],
+        source: { kind: "worksheet", file: null },
         // The Slicer shows Lini 2 only: one row, Pagi and Siang (Malam has no data).
         cells: [
           { row: "Lini 2", column: "Pagi", data: 0, value: 602 },

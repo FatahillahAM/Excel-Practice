@@ -33,6 +33,7 @@ Percobaan dengan lebih dari satu file di folder kerja lokal (CAP-16). Materinya 
 - Template tetap `exam.v1.xlsm` (sheet Instructions dan Data). Data sumber ada di `Data!A1:F{n}`, area soal mulai kolom H. Langkah pertama tiap item: blok A1:F{n}, Ctrl+X, Ctrl+N, Ctrl+V di A1, ganti nama sheet jadi `Sumber`, lalu Save As `sumber-l08-pN.xlsx` (Test: `sumber-l08-t.xlsx`) di **folder yang sama** dengan file soal. Data tidak lagi ada di file soal, jadi rumus terpaksa merujuk ke file lain (user, 2026-12-04: opsi A, karena sheet baru butuh template v2 = perubahan mesin Exam).
 - Upload tetap satu file. Excel menyimpan nilai cache dan nama file sumber di `externalLinks/externalLink*.xml` file soal, jadi server cukup membaca file yang diupload.
 - Path absolut di link (catatan spike) tidak dinilai. Yang dinilai hanya nama file sumber (basename) dan nilai cache. Materi menjelaskan Edit Links / Change Source saat file dipindah dari laptop ke PC kantor.
+- Copy (bukan Cut) tidak dinilai sendiri: kalau data masih ada di file soal tapi rumus/Pivot/query merujuk file sumber yang benar, nilainya penuh (celah yang diterima).
 
 ## Checker baru
 

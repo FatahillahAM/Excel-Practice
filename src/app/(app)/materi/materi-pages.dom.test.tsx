@@ -15,7 +15,7 @@ import MateriPage from "./page";
 const params = (level: string, topik: string) => ({ params: Promise.resolve({ level, topik }) });
 
 describe("Materi page (5.8)", () => {
-  it("lists Levels 1–7 with every topic linked, no gating", () => {
+  it("lists Levels 1–8 with every topic linked, no gating", () => {
     render(<MateriPage />);
     expect(screen.getByRole("heading", { level: 1, name: "Materi" })).toBeTruthy();
     expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual([
@@ -26,9 +26,10 @@ describe("Materi page (5.8)", () => {
       "Level 5 · Rapikan data",
       "Level 6 · Rumus modern",
       "Level 7 · Pivot",
+      "Level 8 · Lintas file",
     ]);
     const links = document.querySelectorAll<HTMLAnchorElement>('[data-slot="materi-topic"]');
-    expect(links).toHaveLength(35);
+    expect(links).toHaveLength(40);
     expect(links[0].getAttribute("href")).toBe("/materi/01-fondasi/rumus-dan-alamat-sel");
     expect([...links].map((a) => a.getAttribute("href"))).toEqual(allLessons().map((entry) => entry.href));
   });
@@ -36,7 +37,7 @@ describe("Materi page (5.8)", () => {
 
 describe("Lesson page (5.8)", () => {
   it("builds one static page per lesson", () => {
-    expect(generateStaticParams()).toHaveLength(35);
+    expect(generateStaticParams()).toHaveLength(40);
     expect(generateStaticParams()[0]).toEqual({ level: "01-fondasi", topik: "rumus-dan-alamat-sel" });
   });
 
@@ -70,7 +71,7 @@ describe("Lesson page (5.8)", () => {
       expect.stringContaining("Berikutnya"),
     ]);
     first.unmount();
-    render(await LessonPage(params("07-pivot", "slicer")));
+    render(await LessonPage(params("08-lintas-file", "power-query-file-lain")));
     expect(within(screen.getByRole("navigation", { name: "Topik lain" })).getAllByRole("link").map((a) => a.textContent)).toEqual([
       expect.stringContaining("Sebelumnya"),
     ]);

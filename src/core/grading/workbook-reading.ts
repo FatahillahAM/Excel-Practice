@@ -99,6 +99,43 @@ export interface PivotTableReading {
   filters: PivotFilterReading[];
   values: PivotDataFieldReading[];
   cells: PivotCellReading[];
+  /**
+   * Where its cache gets its data (Level 8): a range of this workbook
+   * (`worksheet`), a range or a connection to another workbook (`external`,
+   * with that workbook's file name), or anything else. Absent in readings
+   * built by hand (tests): unknown, treated as not external.
+   */
+  source?: PivotSourceReading;
+}
+
+/**
+ * A PivotTable cache's source (`pivotCacheDefinition/cacheSource`):
+ * `worksheet` with `file` `null` is a range of the workbook itself; a
+ * `worksheet` source that names another workbook (`[sumber.xlsx]Sumber!A1:F20`,
+ * an external path relationship) and an `external` connection
+ * (`connections.xml` `sourceFile` or OLE DB `Data Source`) carry that
+ * workbook's file name only (basename: never a folder, which differs per PC).
+ */
+export interface PivotSourceReading {
+  /** `query`: a Power Query connection of this workbook (`$Workbook$`), not the file itself. */
+  kind: "worksheet" | "external" | "query" | "other";
+  /** The source workbook's file name (`sumber-l08-p4.xlsx`), `null` when the source is not another file. */
+  file: string | null;
+}
+
+/**
+ * One external workbook the formulas refer to (`xl/externalLinks/externalLinkN.xml`),
+ * in `workbook.xml` `externalReferences` order: formulas write it as `[index]`
+ * (`=[1]Sumber!E2`). Only its file name is kept (the basename of the link's
+ * target: the folder is the PC's own and is never graded) and the sheet names
+ * it caches.
+ */
+export interface ExternalLinkReading {
+  /** 1-based, as formulas write it (`[1]`). */
+  index: number;
+  /** The linked workbook's file name (`sumber-l08-p1.xlsx`), `null` when the link has no readable target. */
+  file: string | null;
+  sheets: string[];
 }
 
 /** One chart made from a PivotTable (`c:pivotSource`). */
@@ -159,4 +196,9 @@ export interface WorkbookReading {
    * a part that is missing or unreadable is left out. Absent in readings built by hand (tests): none.
    */
   pivots?: PivotWorkbookReading;
+  /**
+   * The workbook's external links (Level 8), in `[n]` order; a link part that
+   * is missing or unreadable is left out. Absent in readings built by hand (tests): none.
+   */
+  externalLinks?: ExternalLinkReading[];
 }
