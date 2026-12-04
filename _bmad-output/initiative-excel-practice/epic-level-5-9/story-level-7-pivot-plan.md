@@ -3,7 +3,7 @@ title: 'Level 7 Pivot'
 type: 'feature'
 ticket: 4
 created: '2026-12-03'
-status: draft
+status: built
 route: 'full'
 route_source: 'auto'
 review: ''
@@ -75,3 +75,4 @@ PivotTable dasar, area field (Rows, Columns, Values, Filters), Value Field Setti
 5. PR, merge, cek Production, lalu tandai selesai.
 
 ## Review Triage Log
+- Review gabungan (2026-12-03): 0 blocker, 3 should-fix (indeks data hanya dari sumbu Values, findPivot menghukum field ekstra, alasan label hilang tidak membocorkan item), nit (3D chart beda tipe, replacer `$&`, komentar batas field tanggal) — diterapkan; nit slicer cache identity dilewati (tidak terjadi di Level 7). User menyetujui teks. 8 fixture Excel 2021 hijau; asersi urutan dua Values di fixture salah dibuat bebas urutan, sesuai panduan.
