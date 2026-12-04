@@ -48,6 +48,88 @@ export interface TableReading {
   columns: string[];
 }
 
+/**
+ * How a PivotTable's data field summarizes (`dataField@subtotal`, Value Field
+ * Settings › Summarize value field by): Excel's own names, `sum` when absent.
+ */
+export type PivotSubtotal = "sum" | "count" | "average" | "max" | "min" | "product" | "countNums" | "stdDev" | "stdDevp" | "var" | "varp";
+
+/** One field in a PivotTable's Values area. */
+export interface PivotDataFieldReading {
+  /** The source field's name (`cacheField@name`). */
+  field: string;
+  aggregation: PivotSubtotal;
+}
+
+/** One field in a PivotTable's Filters area (`pageField`). */
+export interface PivotFilterReading {
+  field: string;
+  /** The items selected: one (`pageField@item`), several (the visible items of a multi-select), or `null` for (All). */
+  selected: string[] | null;
+}
+
+/**
+ * One value cell of a PivotTable, read from the sheet at the position the
+ * PivotTable's row and column items give (Grand Totals and subtotals are left
+ * out): its labels (from the PivotTable's items, not the sheet's text), the
+ * data field it shows (index into `values`) and the value the sheet holds.
+ */
+export interface PivotCellReading {
+  /** The row label (several row fields: their labels joined with " / "); `""` without row fields. */
+  row: string;
+  /** The column label (several column fields: joined with " / "); `null` without column fields. */
+  column: string | null;
+  /** Index into the PivotTable's `values`. */
+  data: number;
+  /** The sheet cell's value; `null` when the cell is empty (no data for that combination). */
+  value: number | string | boolean | null;
+}
+
+/** One PivotTable (`xl/pivotTables/pivotTableN.xml`, linked from its sheet), with its cache's field names. */
+export interface PivotTableReading {
+  /** `pivotTableDefinition@name` (`PivotTable1`). */
+  name: string;
+  /** The sheet it is on. */
+  sheet: string;
+  /** Its body (`location@ref`), A1 without `$`; Filters sit above it. */
+  ref: string;
+  /** Field names per area, in order; the Values pseudo-field (several data fields) is left out. */
+  rows: string[];
+  columns: string[];
+  filters: PivotFilterReading[];
+  values: PivotDataFieldReading[];
+  cells: PivotCellReading[];
+}
+
+/** One chart made from a PivotTable (`c:pivotSource`). */
+export interface PivotChartReading {
+  /** The PivotTable's sheet as the chart names it; `null` when it does not say. */
+  sheet: string | null;
+  /** The PivotTable's name. */
+  pivot: string;
+  /** The first plot's type: `column` or `bar` for a bar chart (`c:barDir`), `column3D`/`bar3D` for a 3-D one, else the element's name without `Chart` (`line`, `line3D`, `pie`, …). */
+  type: string;
+  /** `c:grouping` of that plot (`clustered`, `stacked`, …), `null` when absent. */
+  grouping: string | null;
+}
+
+/** One Slicer cache (`xl/slicerCaches/slicerCacheN.xml`) of a PivotTable field. */
+export interface SlicerReading {
+  /** The source field's name (`sourceName`). */
+  field: string;
+  /** The PivotTables it filters (sheet resolved from `tabId`; `null` when unknown). */
+  pivots: { sheet: string | null; name: string }[];
+  /** The items selected (`s="1"`). */
+  selected: string[];
+}
+
+/** The PivotTables, PivotCharts and Slicers of a workbook. */
+export interface PivotWorkbookReading {
+  tables: PivotTableReading[];
+  charts: PivotChartReading[];
+  slicers: SlicerReading[];
+}
+
 export interface WorkbookReading {
   /** Per sheet name, per A1 reference (`H3`): only cells with a formula or a value. */
   sheets: Record<string, Record<string, CellReading>>;
@@ -72,4 +154,9 @@ export interface WorkbookReading {
    * (tests): no query.
    */
   powerQuery?: string | null;
+  /**
+   * The workbook's PivotTables, PivotCharts and Slicers (`src/adapters/workbook/pivot.ts`);
+   * a part that is missing or unreadable is left out. Absent in readings built by hand (tests): none.
+   */
+  pivots?: PivotWorkbookReading;
 }

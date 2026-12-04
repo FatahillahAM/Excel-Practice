@@ -44,4 +44,18 @@ export {
   tipSchema,
 } from "./result";
 export type { QuestionResult, Result, Tip } from "./result";
-export type { CellReading, CellType, TableReading, WorkbookReading } from "./workbook-reading";
+export { findPivot, pivotchartPresent, pivotFilter, pivotPresent, pivotValues, slicerPresent } from "./pivot-checkers";
+export type {
+  CellReading,
+  CellType,
+  PivotCellReading,
+  PivotChartReading,
+  PivotDataFieldReading,
+  PivotFilterReading,
+  PivotSubtotal,
+  PivotTableReading,
+  PivotWorkbookReading,
+  SlicerReading,
+  TableReading,
+  WorkbookReading,
+} from "./workbook-reading";

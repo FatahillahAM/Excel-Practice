@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { LevelModule } from "@/core/content/level-module";
 import { availableLevelsComplete, canStart, levelProgress, type GradedAttempt } from "@/core/progress";
-import { comingSoonLine } from "@/components/results/outcome";
 import { LAST_AVAILABLE_LEVEL, levels } from "../index";
 import { expectFreshData, expectItemRules } from "./__fixtures__/content-checks";
 import { cell, keyValues, logOf, sorted, unique } from "./__fixtures__/log";
@@ -44,13 +43,13 @@ describe("L06-T (P1–P5 mixed)", () => {
   it("draws different data for two attempts (R1)", () => expectFreshData(levelTest));
 });
 
-describe("the real L06 gate (registry: L01–L06)", () => {
+describe("the real L06 gate (registry: L01–L07)", () => {
   const real = levels as unknown as LevelModule[];
   const at = (itemId: string, score: number): GradedAttempt => ({ id: `${itemId}-${score}`, itemId, score, startedAt: "2026-12-03T01:00:00Z", receivedAt: "2026-12-03T01:10:00Z" });
   const practices = (level: number) => [1, 2, 3, 4, 5].map((n) => at(`L0${level}-P${n}`, 10));
   const passed = [1, 2, 3, 4].flatMap((n) => [...practices(n), at(`L0${n}-T`, 80)]);
 
-  it("Level 6 opens once Test L05 passes; its Test after five practices; passing it ends what is available, Levels 7–9 Under Construction", () => {
+  it("Level 6 opens once Test L05 passes; its Test after five practices; passing it opens Level 7 (6.4), Levels 8–9 Under Construction", () => {
     const l05 = [...passed, ...practices(5)];
     expect(canStart(levelProgress([...l05, at("L05-T", 79)], real), real, "L06-P1")).toEqual({ ok: false, reason: "level_locked" });
     const open = [...l05, at("L05-T", 80)];
@@ -58,13 +57,13 @@ describe("the real L06 gate (registry: L01–L06)", () => {
     expect(canStart(levelProgress([...open, ...practices(6).slice(0, 4)], real), real, "L06-T")).toEqual({ ok: false, reason: "test_locked", toGo: 1 });
     expect(canStart(levelProgress([...open, ...practices(6)], real), real, "L06-T")).toEqual({ ok: true, practiceAgain: false });
     const done = levelProgress([...open, ...practices(6), at("L06-T", 80)], real);
-    expect(done.map((level) => level.state)).toEqual([...Array(6).fill("passed"), ...Array(3).fill("under_construction")]);
-    expect(availableLevelsComplete(done)).toBe(true);
-    expect(canStart(done, real, "L07-P1")).toEqual({ ok: false, reason: "under_construction" });
+    expect(done.map((level) => level.state)).toEqual([...Array(6).fill("passed"), "active", ...Array(2).fill("under_construction")]);
+    expect(availableLevelsComplete(done)).toBe(false);
+    expect(canStart(done, real, "L07-P1")).toEqual({ ok: true, practiceAgain: false });
+    expect(canStart(done, real, "L08-P1")).toEqual({ ok: false, reason: "under_construction" });
   });
 
-  it("a passed Test L06 is the end of what is available: Level 6 complete — Level 7 is coming soon (data-driven)", () => {
-    expect(LAST_AVAILABLE_LEVEL).toBe(6);
-    expect(comingSoonLine(LAST_AVAILABLE_LEVEL)).toBe("Level 6 complete — Level 7 is coming soon");
+  it("a passed Test L06 is no longer the end of what is available (Level 7 has content, data-driven)", () => {
+    expect(LAST_AVAILABLE_LEVEL).toBe(7);
   });
 });

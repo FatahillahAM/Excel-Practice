@@ -3,7 +3,8 @@ import type { Check, CheckName } from "../content/checks";
 import type { ExamCellValue, ExamQuestion } from "../content/level-module";
 import { shiftFormula, tokenize, type FormulaToken } from "./formula";
 import type { Reason } from "./reasons";
-import type { CellReading, TableReading } from "./workbook-reading";
+import { pivotchartPresent, pivotFilter, pivotPresent, pivotValues, slicerPresent } from "./pivot-checkers";
+import type { CellReading, PivotWorkbookReading, TableReading } from "./workbook-reading";
 
 /**
  * Checker primitives (AD-3): level modules declare checks by name
@@ -39,6 +40,8 @@ export interface CheckContext {
   tableNames?: readonly string[];
   /** The workbook's Power Query M document (`uses_query_steps`); `null` or absent: no readable query. */
   powerQuery?: string | null;
+  /** The workbook's PivotTables, PivotCharts and Slicers (the pivot checks); absent: none. */
+  pivots?: PivotWorkbookReading | null;
 }
 
 export type Checker<N extends CheckName = CheckName> = (
@@ -415,6 +418,11 @@ export const CHECKER_REGISTRY: { readonly [N in CheckName]: Checker<N> } = {
   spills,
   values_equal_key: valuesEqualKey,
   uses_query_steps: usesQuerySteps,
+  pivot_present: pivotPresent,
+  pivot_values: pivotValues,
+  pivot_filter: pivotFilter,
+  pivotchart_present: pivotchartPresent,
+  slicer_present: slicerPresent,
 };
 
 /** Runs one declared check on a question's answer cells (and, for `is_table`, the sheet's Tables). */

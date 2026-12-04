@@ -137,7 +137,8 @@ describe("L01-P1 golden fixtures (code-built)", () => {
   it("the reason templates name only the cell and the function", () => {
     for (const template of Object.values(REASON_TEMPLATES)) {
       // "Excel 2021" (unknown_function, 5.3) names the product, not a value.
-      expect(template.replace("{ref}", "").replace("{function}", "").replace("Excel 2021", "Excel")).not.toMatch(/[{}$]|\d/);
+      // The pivot reasons (6.4) also name a field, an area and what is expected.
+      expect(template.replace("{ref}", "").replace("{function}", "").replace("{field}", "").replace("{area}", "").replace("{expected}", "").replace("Excel 2021", "Excel")).not.toMatch(/[{}$]|\d/);
     }
   });
 
