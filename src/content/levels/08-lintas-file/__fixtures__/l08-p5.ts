@@ -43,7 +43,7 @@ export async function buildFixture(variant: Variant): Promise<Uint8Array> {
   }
 }
 
-const WRONG_SOURCE = (ref: string) => `Query Power Query untuk hasil di ${ref} belum membaca file ${P5_FILE}. Buat lewat Data → Get Data → From File → From Workbook.`;
+const WRONG_SOURCE = (ref: string) => `Query Power Query untuk hasil di ${ref} belum membaca file sumber. Buat lewat Data → Get Data → From File → From Workbook.`;
 
 export const EXPECTED: Readonly<Record<Variant, ExpectedGrade>> = {
   blank: { score: 0, correctCount: 0, questions: [wrong("Sel H2 masih kosong."), wrong("Sel J2 masih kosong.")] },

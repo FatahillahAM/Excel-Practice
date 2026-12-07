@@ -28,6 +28,7 @@ export async function buildFixture(variant: Variant): Promise<Uint8Array> {
       // Copy instead of Cut: the PivotTable is made from the log left on Data.
       return FIXTURE.build({ cut: false, pivot: FIXTURE.pivotOf(P4_PIVOT, PIVOT_ANCHOR) });
     case "file-lain":
+      // Any other workbook name is accepted (the source file's name is free).
       return FIXTURE.build({ pivot: FIXTURE.pivotOf(P4_PIVOT, PIVOT_ANCHOR, { connection: connection("C:\\Users\\peserta\\Documents\\sumber.xlsx") }) });
     case "dipindah":
       // Another PC, another folder: only the file name counts.
@@ -46,9 +47,9 @@ export const EXPECTED: Readonly<Record<Variant, ExpectedGrade>> = {
   "range-internal": {
     score: 60,
     correctCount: 2,
-    questions: [wrong(`PivotTable belum bersumber dari file lain. Buat lewat Insert → PivotTable → From External Data Source, lalu pilih file ${P4_FILE}.`), RIGHT, RIGHT],
+    questions: [wrong(`PivotTable belum bersumber dari file lain. Buat lewat Insert → PivotTable → From External Data Source, lalu pilih file sumber.`), RIGHT, RIGHT],
   },
-  "file-lain": { score: 60, correctCount: 2, questions: [wrong(`PivotTable sudah bersumber dari file lain, tapi file-nya bukan ${P4_FILE}.`), RIGHT, RIGHT] },
+  "file-lain": { score: 100, correctCount: 3, questions: [RIGHT, RIGHT, RIGHT] },
   dipindah: { score: 100, correctCount: 3, questions: [RIGHT, RIGHT, RIGHT] },
   "count-bukan-sum": {
     score: 40,

@@ -38,6 +38,7 @@ export async function buildFixture(variant: Variant): Promise<Uint8Array> {
       // Copy instead of Cut: the log stays on Data and the formulas read it there.
       return FIXTURE.build({ cut: false, cells: formulas("") });
     case "file-lain":
+      // Any other workbook name is accepted (the source file's name is free).
       return FIXTURE.build({ links: [sourceLink("sumber.xlsx")], cells: formulas("[1]Sumber!") });
     case "dipindah":
       // The source moved to another folder after saving: the link is broken, the cached values remain.
@@ -47,14 +48,13 @@ export async function buildFixture(variant: Variant): Promise<Uint8Array> {
   }
 }
 
-const NOT_LINKED = (ref: string) => `Rumus di ${ref} belum merujuk file lain. Data sumbernya harus diambil dari file ${P1_FILE}, bukan dari sheet di file ini.`;
-const OTHER_FILE = (ref: string) => `Rumus di ${ref} sudah merujuk file lain, tapi file yang dirujuk bukan ${P1_FILE}.`;
+const NOT_LINKED = (ref: string) => `Rumus di ${ref} belum merujuk file lain. Data sumbernya harus diambil dari file sumber, bukan dari sheet di file ini.`;
 
 export const EXPECTED: Readonly<Record<Variant, ExpectedGrade>> = {
   blank: { score: 0, correctCount: 0, questions: [wrong("Sel I2 masih kosong."), wrong("Sel I7 masih kosong.")] },
   correct: { score: 100, correctCount: 2, questions: [RIGHT, RIGHT] },
   "salinan-internal": { score: 0, correctCount: 0, questions: [wrong(NOT_LINKED("I2")), wrong(NOT_LINKED("I7"))] },
-  "file-lain": { score: 0, correctCount: 0, questions: [wrong(OTHER_FILE("I2")), wrong(OTHER_FILE("I7"))] },
+  "file-lain": { score: 100, correctCount: 2, questions: [RIGHT, RIGHT] },
   dipindah: { score: 100, correctCount: 2, questions: [RIGHT, RIGHT] },
   "nilai-diketik": { score: 0, correctCount: 0, questions: [wrong("Sel I2 berisi nilai yang diketik, bukan rumus."), wrong("Sel I7 berisi nilai yang diketik, bukan rumus.")] },
 };

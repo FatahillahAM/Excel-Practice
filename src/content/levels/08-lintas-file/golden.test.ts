@@ -90,6 +90,55 @@ describe("L08 code-built fixtures read as Excel 2021 saves them", () => {
   });
 });
 
+/**
+ * The source file may have any name (story level-8-nama-file-bebas-teks): each
+ * item's correct code-built fixture, read back, with the source renamed to
+ * `data-batch.xlsx` and its sheet to `Sheet1` (links, formulas, PivotTable
+ * cache source, Power Query M), still grades to 100.
+ */
+function renamedSource(reading: WorkbookReading, file: string): WorkbookReading {
+  const NEW_FILE = "data-batch.xlsx";
+  const NEW_SHEET = "Sheet1";
+  const escaped = file.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const sheets = Object.fromEntries(
+    Object.entries(reading.sheets).map(([name, cells]) => [
+      name,
+      Object.fromEntries(
+        Object.entries(cells).map(([ref, cell]) => [ref, cell.formula === null ? cell : { ...cell, formula: cell.formula.replace(new RegExp(escaped, "gi"), NEW_FILE).replace(/SUMBER!/gi, `${NEW_SHEET}!`) }]),
+      ),
+    ]),
+  );
+  return {
+    ...reading,
+    sheets,
+    externalLinks: reading.externalLinks?.map((link) => ({ ...link, file: link.file === null ? null : NEW_FILE, sheets: link.sheets.map(() => NEW_SHEET) })),
+    pivots: reading.pivots && {
+      ...reading.pivots,
+      tables: reading.pivots.tables.map((table) => (table.source?.file ? { ...table, source: { ...table.source, file: NEW_FILE } } : table)),
+    },
+    powerQuery: reading.powerQuery?.replace(new RegExp(escaped, "gi"), NEW_FILE).replace(/Item="Sumber"/g, `Item="${NEW_SHEET}"`),
+  };
+}
+
+describe("L08 the source file may have any name", () => {
+  it.each([
+    ["L08-P1", l08p1, P1_FILE],
+    ["L08-P2", l08p2, P2_FILE],
+    ["L08-P3", l08p3, P3_FILE],
+    ["L08-P4", l08p4, P4_FILE],
+    ["L08-P5", l08p5, P5_FILE],
+    ["L08-T", l08t, T_FILE],
+  ] as const)("%s: the correct work over data-batch.xlsx (sheet Sheet1) scores 100", async (_id, module, file) => {
+    const original = await readWorkbook(await (module.buildFixture as (variant: "correct") => Promise<Uint8Array>)("correct"));
+    const reading = renamedSource(original, file);
+    // The rename reached every source the checks read.
+    const text = JSON.stringify([reading.sheets.Data, reading.externalLinks, reading.pivots?.tables.map((table) => table.source), reading.powerQuery]);
+    expect(text.toLowerCase()).not.toContain(file);
+    expect(text).toContain("data-batch.xlsx");
+    expect(grade(module.FIXTURE.snapshot(), reading, 0).score).toBe(100);
+  });
+});
+
 /** The Excel 2021 suite of one item: graded, and the drift guard. */
 function excelSuite(id: string, module: ExcelModule<string>, savedAsAsked: (readings: Map<string, WorkbookReading>) => void) {
   const reason = `${id} Excel 2021 fixtures (${module.EXCEL_FIXTURES.map((name) => `${name}.xlsm`).join(", ")}) are not committed yet: see level-8-fixture-panduan.md › ${id}`;

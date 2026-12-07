@@ -1,7 +1,7 @@
 import { parseCell } from "../content/a1";
 import type { Check, CheckName } from "../content/checks";
 import type { ExamCellValue, ExamQuestion } from "../content/level-module";
-import { sameFileName } from "./file-name";
+import { ANY_SOURCE, sameFileName } from "./file-name";
 import { shiftFormula, tokenize, type FormulaToken } from "./formula";
 import type { Reason } from "./reasons";
 import { pivotchartPresent, pivotFilter, pivotPresent, pivotSourceExternal, pivotValues, slicerPresent } from "./pivot-checkers";
@@ -445,16 +445,19 @@ export function externalWorkbooks(formula: string): string[] {
 /**
  * `external_link`: every formula refers to another workbook (`no_external_link`
  * otherwise: only this file's cells, e.g. a copy of the data kept in it) and
- * one of them is `file` (`wrong_external_file`). `[n]` resolves through the
+ * one of them is `file` (`wrong_external_file`; without `file`, any resolved
+ * other workbook passes). `[n]` resolves through the
  * workbook's external links; only file names are compared, never folders.
  */
 export const externalLink: Checker<"external_link"> = (check, question, cells, context) => {
   const links = context?.externalLinks ?? [];
   return everyFormula(question, cells, (formula, _reading, ref) => {
     const books = externalWorkbooks(formula);
-    if (books.length === 0) return { kind: "no_external_link", ref, expected: check.file };
+    if (books.length === 0) return { kind: "no_external_link", ref, expected: check.file ?? ANY_SOURCE };
     const files = books.map((id) => (/^\d+$/.test(id) ? (links.find((link) => link.index === Number(id))?.file ?? null) : id));
-    return files.some((file) => file !== null && sameFileName(file, check.file)) ? null : { kind: "wrong_external_file", ref, expected: check.file };
+    const wanted = check.file;
+    const matches = (file: string | null) => file !== null && (wanted === undefined ? file.trim() !== "" : sameFileName(file, wanted));
+    return files.some(matches) ? null : { kind: wanted === undefined ? "no_external_link" : "wrong_external_file", ref, expected: wanted ?? ANY_SOURCE };
   });
 };
 
@@ -468,14 +471,16 @@ export function queryFiles(m: string): string[] {
 /**
  * `query_source_file`: the workbook has a Power Query (`no_query`) that reads
  * `file` with `File.Contents` (`query_wrong_source`; compared by file name,
- * never folder). The reasons name the answer range's top-left cell.
+ * never folder; without `file`, any `File.Contents`/`Web.Contents` source). The reasons name the answer range's top-left cell.
  */
 export const querySourceFile: Checker<"query_source_file"> = (check, _question, cells, context) => {
   if (cells.length === 0) throw new Error("A check needs at least one answer cell");
   const ref = cells[0].ref;
   const m = context?.powerQuery;
   if (m === undefined || m === null || m.trim() === "") return { ok: false, reason: { kind: "no_query", ref } };
-  return queryFiles(m).some((file) => sameFileName(file, check.file)) ? OK : { ok: false, reason: { kind: "query_wrong_source", ref, expected: check.file } };
+  const wanted = check.file;
+  const found = queryFiles(m).some((file) => (wanted === undefined ? file.trim() !== "" : sameFileName(file, wanted)));
+  return found ? OK : { ok: false, reason: { kind: "query_wrong_source", ref, expected: wanted ?? ANY_SOURCE } };
 };
 
 /** Every declared check's checker, by name (total: a check name without one does not type-check). */

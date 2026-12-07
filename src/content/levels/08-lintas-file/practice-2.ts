@@ -46,11 +46,11 @@ function build(random: Random, scenario: LinkScenario): GeneratedExam {
   const questions: ExamQuestion[] = [
     {
       number: 1,
-      prompt: `Di I2:I${last}, hitung total "Jumlah" tiap mesin di H2:H${last} dengan SUMIFS yang range-nya ada di file ${P2_FILE} (Jumlah di kolom E, Mesin di kolom B). ${sourceRows(P2_FILE, n)}`,
+      prompt: `Di I2:I${last}, hitung total "Jumlah" tiap mesin di H2:H${last} dengan SUMIFS yang range-nya ada di file sumber (Jumlah di kolom E, Mesin di kolom B). ${sourceRows(n)}`,
       points: 40,
       sheet: DATA_SHEET,
       range: `I2:I${last}`,
-      checks: linkChecks(P2_FILE, "SUMIFS"),
+      checks: linkChecks("SUMIFS"),
       key: columnKey("I", 2, machines.map((machine) => rows.filter((row) => row.machine === machine).reduce((sum, row) => sum + row.qty, 0))),
       hints: [
         "Bentuknya `=SUMIFS(` range Jumlah file sumber, range Mesin file sumber, `H2` `)`. Range dari file lain dipilih dengan klik setelah pindah ke file sumber.",
@@ -60,11 +60,11 @@ function build(random: Random, scenario: LinkScenario): GeneratedExam {
     },
     {
       number: 2,
-      prompt: `Di J2:J${last}, hitung banyak batch tiap mesin di H2:H${last} pada shift di ${P2_PARAM_CELL}, dengan COUNTIFS yang range-nya ada di file ${P2_FILE} (Mesin di kolom B, Shift di kolom D). ${sourceRows(P2_FILE, n)}`,
+      prompt: `Di J2:J${last}, hitung banyak batch tiap mesin di H2:H${last} pada shift di ${P2_PARAM_CELL}, dengan COUNTIFS yang range-nya ada di file sumber (Mesin di kolom B, Shift di kolom D). ${sourceRows(n)}`,
       points: 60,
       sheet: DATA_SHEET,
       range: `J2:J${last}`,
-      checks: linkChecks(P2_FILE, "COUNTIFS"),
+      checks: linkChecks("COUNTIFS"),
       key: columnKey("J", 2, machines.map((machine) => rows.filter((row) => row.machine === machine && row.shift === shift).length)),
       hints: ["`COUNTIFS` memakai dua pasang: range Mesin dengan `H2`, lalu range Shift dengan `$M$2`.", "Mesin yang tidak punya batch di shift itu hasilnya `0`, bukan kosong."],
       tip: tipOf(TIPS.countifsLink),

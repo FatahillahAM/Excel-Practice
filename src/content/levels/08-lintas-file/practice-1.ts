@@ -42,11 +42,11 @@ function build(random: Random, scenario: LinkScenario): GeneratedExam {
   const questions: ExamQuestion[] = [
     {
       number: 1,
-      prompt: `Di I2:I4, ambil "Jumlah" (kolom E) batch yang kodenya ada di H2:H4 dengan rumus yang merujuk langsung sel di file sumber, misalnya =${sourceRef(P1_FILE)}E5. Di file sumber, batch ${where}. ${sourceRows(P1_FILE, n)}`,
+      prompt: `Di I2:I4, ambil "Jumlah" (kolom E) batch yang kodenya ada di H2:H4 dengan rumus yang merujuk langsung sel di file sumber, misalnya =${sourceRef(P1_FILE)}E5. Di file sumber, batch ${where}. ${sourceRows(n)}`,
       points: 40,
       sheet: DATA_SHEET,
       range: "I2:I4",
-      checks: linkChecks(P1_FILE),
+      checks: linkChecks(),
       key: columnKey("I", 2, picked.map((i) => rows[i].qty)),
       hints: [
         "Ketik `=` di `I2`, pindah ke file sumber dengan Ctrl+Tab, klik sel Jumlah batch itu, lalu Enter.",
@@ -56,11 +56,11 @@ function build(random: Random, scenario: LinkScenario): GeneratedExam {
     },
     {
       number: 2,
-      prompt: `Di I7, hitung total "Jumlah" seluruh batch, dan di I8 total "Cacat", dengan SUM yang range-nya ada di file sumber (kolom E dan F). ${sourceRows(P1_FILE, n)}`,
+      prompt: `Di I7, hitung total "Jumlah" seluruh batch, dan di I8 total "Cacat", dengan SUM yang range-nya ada di file sumber (kolom E dan F). ${sourceRows(n)}`,
       points: 60,
       sheet: DATA_SHEET,
       range: "I7:I8",
-      checks: linkChecks(P1_FILE, "SUM"),
+      checks: linkChecks("SUM"),
       key: { I7: rows.reduce((sum, row) => sum + row.qty, 0), I8: rows.reduce((sum, row) => sum + row.rejects, 0) },
       hints: ["Ketik `=SUM(`, pindah ke file sumber, blok `E2` sampai baris terakhir, lalu tutup kurung dan Enter.", "Range-nya harus mencakup semua baris data, dari baris 2 sampai baris terakhir."],
       tip: tipOf(TIPS.editLinks),

@@ -45,7 +45,7 @@ describe("L08 items", () => {
     expect(lintasFile.lessons).toHaveLength(5);
   });
 
-  it.each(ITEMS)("%#: points as planned; the log on Data A1:F, answers from column H, every source check names the item's own file", (item, id, file, points) => {
+  it.each(ITEMS)("%#: points as planned; the log on Data A1:F, answers from column H, no source check names a file (any name passes)", (item, id, file, points) => {
     expect(file).toBe(sourceFile(id === "L08-T" ? "t" : `p${id.at(-1)}`));
     for (const scenario of scenarios) {
       const exam = item.generate(3, scenario);
@@ -53,10 +53,10 @@ describe("L08 items", () => {
       expect(LOG_HEADERS.map((_, i) => exam.cells[DATA_SHEET][`${"ABCDEF"[i]}1`]), id).toEqual([...LOG_HEADERS]);
       for (const q of exam.questions) {
         expect(q.range.charCodeAt(0), `${id} Q${q.number}: answers from column H`).toBeGreaterThanOrEqual("H".charCodeAt(0));
-        for (const check of q.checks) if ("file" in check) expect(check.file, `${id} Q${q.number}`).toBe(file);
+        for (const check of q.checks) expect("file" in check, `${id} Q${q.number}: no file named`).toBe(false);
       }
-      // The move step names the file and the last row of the log.
-      expect(exam.cells.Instructions.B4, id).toContain(`Save As ${file}`);
+      // The move step names the example file (any name allowed) and the last row of the log.
+      expect(exam.cells.Instructions.B4, id).toContain(`Nama file dan sheet-nya bebas, misalnya ${file} dengan sheet Sumber.`);
       expect(exam.cells.Instructions.B4, id).toContain(`A1:F${logOf(exam).length + 1}`);
       for (const q of exam.questions) expect(q.prompt, `${id} Q${q.number}`).toContain(`baris 2 sampai ${logOf(exam).length + 1}`);
     }

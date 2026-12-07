@@ -1,6 +1,6 @@
 import type { PivotArea, PivotSpec } from "../content/checks";
 import type { Checker, CheckOutcome } from "./checkers";
-import { sameFileName } from "./file-name";
+import { ANY_SOURCE, sameFileName } from "./file-name";
 import type { Reason, ReasonKind } from "./reasons";
 import type { PivotCellReading, PivotTableReading, PivotWorkbookReading } from "./workbook-reading";
 
@@ -239,13 +239,16 @@ export const slicerPresent: Checker<"slicer_present"> = (check, _question, cells
  * `pivot_source_external` (Level 8): the PivotTable takes its data from the
  * workbook `file` (`pivot_source_wrong_file` when another workbook;
  * `pivot_source_internal` when a range of this file or no file at all).
+ * Without `file`, any other workbook passes.
  * Only the file name counts: the folder in the connection is the learner's PC's.
  */
 export const pivotSourceExternal: Checker<"pivot_source_external"> = (check, _question, cells, context) => {
   const found = locate(cells, context?.pivots, check.pivot);
   if ("failure" in found) return found.failure;
-  if (found.pivot.source?.kind === "query") return fail("pivot_source_query", found.ref, { expected: check.file });
+  const expected = check.file ?? ANY_SOURCE;
+  if (found.pivot.source?.kind === "query") return fail("pivot_source_query", found.ref, { expected });
   const file = found.pivot.source?.file ?? null;
-  if (file === null) return fail("pivot_source_internal", found.ref, { expected: check.file });
-  return sameFileName(file, check.file) ? OK : fail("pivot_source_wrong_file", found.ref, { expected: check.file });
+  if (file === null || file.trim() === "") return fail("pivot_source_internal", found.ref, { expected });
+  if (check.file === undefined) return OK;
+  return sameFileName(file, check.file) ? OK : fail("pivot_source_wrong_file", found.ref, { expected });
 };
