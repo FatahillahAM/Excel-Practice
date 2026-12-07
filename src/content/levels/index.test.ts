@@ -64,7 +64,7 @@ describe("level registry", () => {
     expect(levels[6]).toMatchObject({ number: 7, name: "Pivot", phase: "v1", hintQuota: 2, contentVersion: 1 });
     expect(levels[6].items.map((item) => item.id)).toEqual(["L07-P1", "L07-P2", "L07-P3", "L07-P4", "L07-P5", "L07-T"]);
     expect(levels[6].functions).toEqual(["GETPIVOTDATA"]);
-    expect(levels[7]).toMatchObject({ number: 8, name: "Lintas file", phase: "v1", hintQuota: 1, contentVersion: 1 });
+    expect(levels[7]).toMatchObject({ number: 8, name: "Lintas file", phase: "v1", hintQuota: 1, contentVersion: 2 });
     expect(levels[7].items.map((item) => item.id)).toEqual(["L08-P1", "L08-P2", "L08-P3", "L08-P4", "L08-P5", "L08-T"]);
     expect(levels[7].functions).toEqual(["SUMIFS", "COUNTIFS", "XLOOKUP", "INDEX", "MATCH"]);
   });

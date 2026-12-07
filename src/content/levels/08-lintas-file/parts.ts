@@ -16,20 +16,21 @@ export { LOG_HEADERS, drawLog, logRow, pivotKey, pivotPresent, pivotSpec, pivotV
 /**
  * What every Level 8 item shares (plan › Keputusan desain, option A): the
  * exam is still one `.xlsm` from template v1. The batch log is written on
- * Data A1:F{n+1}; the learner's first step is to cut it into a new workbook,
- * rename its sheet `Sumber` and save it as `sumber-l08-pN.xlsx` (Test:
- * `sumber-l08-t.xlsx`) in the same folder. The questions live from column
- * H, so every formula, PivotTable and query must read the other file.
+ * Data A1:F{n+1}; the learner's first step is to cut it into a new workbook
+ * and save it in the same folder. The source file and its sheet may have any
+ * name: `sumber-l08-pN.xlsx` (Test: `sumber-l08-t.xlsx`) with sheet `Sumber`
+ * is only the prompts' example. The questions live from column H, so every
+ * formula, PivotTable and query must read the other file.
  *
- * Grading reads only the uploaded file: the formulas' cached results, the
- * external links' file names (never their folder), the PivotTable's cache
- * source and the Power Query M. Draw order is part of the content: changing
+ * Grading reads only the uploaded file: the formulas' cached results, and
+ * that the formulas, the PivotTable's cache source and the Power Query M read
+ * another workbook (any name; the checks carry no `file`). Draw order is part of the content: changing
  * it changes every exam (bump contentVersion).
  */
 
 export const SOURCE_SHEET = "Sumber";
 
-/** The source workbook's file name of an item (`p1`…`p5`, `t`). */
+/** The example source workbook file name of an item (`p1`…`p5`, `t`); any name is accepted. */
 export const sourceFile = (item: string) => `sumber-l08-${item}.xlsx`;
 
 /** `[sumber-l08-p1.xlsx]Sumber!`: how a formula refers to the source sheet. */
@@ -37,12 +38,12 @@ export const sourceRef = (file: string) => `[${file}]${SOURCE_SHEET}!`;
 
 export const FINISH_LINE = "Kalau sudah selesai, simpan juga file sumbernya, lalu klik Finish di file ini. File soal tidak perlu disimpan dulu: Finish mengirim salinannya.";
 
-/** "Data sumber ada di sheet Sumber file sumber-l08-p1.xlsx, baris 2 sampai 15." — every prompt names the data's last row. */
-export const sourceRows = (file: string, n: number) => `Data sumber ada di sheet Sumber file ${file}, baris 2 sampai ${n + 1}.`;
+/** "Data sumber ada di file sumber, baris 2 sampai 15." — every prompt names the data's last row. */
+export const sourceRows = (n: number) => `Data sumber ada di file sumber, baris 2 sampai ${n + 1}.`;
 
-/** The first step of every item: move the log out of this file. */
+/** The first step of every item: move the log out of this file (`file` is only the example name). */
 export const moveStep = (file: string, n: number) =>
-  `Langkah pertama: blok A1:F${n + 1} di sheet Data, tekan Ctrl+X, buat workbook baru dengan Ctrl+N, klik A1 lalu Ctrl+V. Ganti nama sheet-nya menjadi Sumber, lalu Save As ${file} (Excel Workbook) di folder yang sama dengan file soal ini. Biarkan file sumber tetap terbuka saat mengerjakan.`;
+  `Langkah pertama: blok A1:F${n + 1} di sheet Data, tekan Ctrl+X, buat workbook baru dengan Ctrl+N, klik A1 lalu Ctrl+V. Simpan workbook baru itu (Excel Workbook) di folder yang sama dengan file soal ini. Nama file dan sheet-nya bebas, misalnya ${file} dengan sheet Sumber. Biarkan file sumber tetap terbuka saat mengerjakan.`;
 
 /** The log of an item: Data A1:F{n+1}. */
 export const logCells = (rows: readonly LogRow[]) => tableCells("A", LOG_HEADERS, rows.map(logRow));
@@ -100,14 +101,14 @@ export const valuesCheck: Check = { name: "values_equal_key", tolerance: KEY_TOL
 export const formulaPresent: Check = { name: "formula_present" };
 /** Like Level 4's BASE_CHECKS: `=[1]Sumber!A1*0+1234` links, but the answer is typed. */
 export const notHardCoded: Check = { name: "not_hard_coded" };
-export const externalLink = (file: string): Check => ({ name: "external_link", file });
+export const externalLink: Check = { name: "external_link" };
 export const usesFunctions = (...functions: string[]): Check => ({ name: "uses_functions", functions });
-export const pivotSourceExternal = (pivot: PivotSpec, file: string): Check => ({ name: "pivot_source_external", pivot, file });
-export const querySourceFile = (file: string): Check => ({ name: "query_source_file", file });
+export const pivotSourceExternal = (pivot: PivotSpec): Check => ({ name: "pivot_source_external", pivot });
+export const querySourceFile: Check = { name: "query_source_file" };
 export const isTable = (ref: string, headers: readonly string[]): Check => ({ name: "is_table", ref, headers: [...headers] });
 
-/** The checks of a formula question that reads the source file: a formula, the link, the functions, the value (cached). */
-export const linkChecks = (file: string, ...functions: string[]): Check[] => [formulaPresent, notHardCoded, externalLink(file), ...(functions.length > 0 ? [usesFunctions(...functions)] : []), valueCheck];
+/** The checks of a formula question that reads the source file (any name): a formula, the link, the functions, the value (cached). */
+export const linkChecks = (...functions: string[]): Check[] => [formulaPresent, notHardCoded, externalLink, ...(functions.length > 0 ? [usesFunctions(...functions)] : []), valueCheck];
 
 /** The fields of a pivot question: Data sheet, the anchor, an empty key. */
 export const pivotAnswer = (anchor: string) => ({ sheet: DATA_SHEET, range: anchor, key: {} }) as const;

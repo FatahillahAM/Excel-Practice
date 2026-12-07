@@ -80,16 +80,15 @@ for (const id of ["L07-P1", "L07-P2", "L07-P3", "L07-P4", "L07-P5", "L07-T"]) {
     ) && exam.questions.some((question) => question.checks.some((check) => check.name === "pivot_values"));
 }
 
-// L08 (6.5): every question reads the item's own source file (`sumber-l08-p1.xlsx` … `sumber-l08-t.xlsx`) through
+// L08 (6.5): every question reads another workbook (any name: the checks carry no `file`) through
 // `external_link`, `pivot_source_external` or `query_source_file`, or grades the PivotTable that does (pivot_values,
 // pivot_present); keys are varied (one value typed everywhere cannot pass). The keys themselves are recomputed in each item's test.
 const SOURCE_CHECKS = new Set(["external_link", "pivot_source_external", "query_source_file"]);
 for (const id of ["L08-P1", "L08-P2", "L08-P3", "L08-P4", "L08-P5", "L08-T"]) {
-  const file = `sumber-l08-${id.slice(4).toLowerCase()}.xlsx`;
   KEY_CHECKS[id] = (exam) =>
     exam.questions.every((question) => {
       const sources = question.checks.filter((check) => SOURCE_CHECKS.has(check.name));
-      const namesFile = sources.every((check) => "file" in check && check.file === file);
+      const namesFile = sources.every((check) => !("file" in check));
       if (isPivotQuestion(question)) return namesFile && question.checks.every((check) => check.name !== "pivot_values" || variedPivotKeys(check.expected));
       return sources.length > 0 && namesFile && variedKeys(question.key);
     }) && exam.questions.some((question) => question.checks.some((check) => SOURCE_CHECKS.has(check.name)));

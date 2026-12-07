@@ -35,16 +35,16 @@ function build(random: Random, scenario: LinkScenario): GeneratedExam {
   const questions: ExamQuestion[] = [
     {
       number: 1,
-      prompt: `Buat PivotTable lewat Insert → PivotTable → From External Data Source → Choose Connection → Browse for More, pilih file ${P4_FILE}, lalu tabel Sumber$. Pilih Existing Worksheet dan isi Location dengan sel ${PIVOT_ANCHOR} di sheet Data. ${sourceRows(P4_FILE, n)}`,
+      prompt: `Buat PivotTable lewat Insert → PivotTable → From External Data Source → Choose Connection → Browse for More, pilih file sumber, lalu tabel sheet datanya (misalnya Sumber$). Pilih Existing Worksheet dan isi Location dengan sel ${PIVOT_ANCHOR} di sheet Data. ${sourceRows(n)}`,
       points: 40,
       ...answer,
-      checks: [pivotSourceExternal(P4_PIVOT, P4_FILE)],
-      hints: ["PivotTable dari range di file ini tidak dihitung: sumbernya harus koneksi ke file sumber.", "Di jendela Existing Connections, klik Browse for More, cari file sumber di folder yang sama, lalu pilih tabel `Sumber$`."],
+      checks: [pivotSourceExternal(P4_PIVOT)],
+      hints: ["PivotTable dari range di file ini tidak dihitung: sumbernya harus koneksi ke file sumber.", "Di jendela Existing Connections, klik Browse for More, cari file sumber di folder yang sama, lalu pilih tabel sheet datanya (namanya diakhiri `$`, misalnya `Sumber$`)."],
       tip: tipOf(TIPS.pivotExternal),
     },
     {
       number: 2,
-      prompt: `Di PivotTable itu, masukkan "Mesin" ke Rows dan "Jumlah" ke Values (Sum). ${sourceRows(P4_FILE, n)} Cukup satu PivotTable.`,
+      prompt: `Di PivotTable itu, masukkan "Mesin" ke Rows dan "Jumlah" ke Values (Sum). ${sourceRows(n)} Cukup satu PivotTable.`,
       points: 30,
       ...answer,
       checks: [pivotPresent(P4_PIVOT)],
@@ -53,7 +53,7 @@ function build(random: Random, scenario: LinkScenario): GeneratedExam {
     },
     {
       number: 3,
-      prompt: `Angka di PivotTable itu harus total "Jumlah" tiap "Mesin" dari seluruh data file sumber. ${sourceRows(P4_FILE, n)} Kalau file sumber kamu ubah, simpan lalu Refresh PivotTable-nya.`,
+      prompt: `Angka di PivotTable itu harus total "Jumlah" tiap "Mesin" dari seluruh data file sumber. ${sourceRows(n)} Kalau file sumber kamu ubah, simpan lalu Refresh PivotTable-nya.`,
       points: 30,
       ...answer,
       checks: [pivotValues(P4_PIVOT, pivotKey(rows, P4_PIVOT))],

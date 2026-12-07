@@ -183,11 +183,11 @@ export const CHECKERS = {
     .object({ name: z.literal("pivotchart_present"), pivot: pivotSpecSchema, chart: z.enum(PIVOT_CHART_TYPES) })
     .strict(),
   slicer_present: z.object({ name: z.literal("slicer_present"), pivot: pivotSpecSchema, field: pivotFieldName }).strict(),
-  external_link: z.object({ name: z.literal("external_link"), file: z.string().regex(SOURCE_FILE_RE) }).strict(),
+  external_link: z.object({ name: z.literal("external_link"), file: z.string().regex(SOURCE_FILE_RE).optional() }).strict(),
   pivot_source_external: z
-    .object({ name: z.literal("pivot_source_external"), pivot: pivotSpecSchema, file: z.string().regex(SOURCE_FILE_RE) })
+    .object({ name: z.literal("pivot_source_external"), pivot: pivotSpecSchema, file: z.string().regex(SOURCE_FILE_RE).optional() })
     .strict(),
-  query_source_file: z.object({ name: z.literal("query_source_file"), file: z.string().regex(SOURCE_FILE_RE) }).strict(),
+  query_source_file: z.object({ name: z.literal("query_source_file"), file: z.string().regex(SOURCE_FILE_RE).optional() }).strict(),
 } as const;
 
 export type CheckName = keyof typeof CHECKERS;

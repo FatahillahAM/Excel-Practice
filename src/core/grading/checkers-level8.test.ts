@@ -142,3 +142,50 @@ in
     expect(reason(check, [at("H2", undefined)], { tables: [], powerQuery: own }, "H2")).toMatch(/belum membaca file/);
   });
 });
+
+describe("Level 8 source checks without `file` (any other workbook)", () => {
+  const SPEC: PivotSpec = { rows: ["Mesin"], columns: [], filters: [], values: [{ field: "Jumlah", aggregation: "sum" }] };
+  const pivotCtx = (source?: PivotTableReading["source"]): CheckContext => ({
+    tables: [],
+    pivots: { tables: [{ name: "PivotTable1", sheet: "Data", ref: "H3:I7", rows: ["Mesin"], columns: [], filters: [], values: [{ field: "Jumlah", aggregation: "sum" }], cells: [], source }], charts: [], slicers: [] },
+  });
+
+  it("all three parse without file", () => {
+    expect(checkSchema.safeParse({ name: "external_link" }).success).toBe(true);
+    expect(checkSchema.safeParse({ name: "pivot_source_external", pivot: SPEC }).success).toBe(true);
+    expect(checkSchema.safeParse({ name: "query_source_file" }).success).toBe(true);
+  });
+
+  it("external_link passes any resolved other workbook; this file's cells or an unresolved link fail", () => {
+    const check: Check = { name: "external_link" };
+    const ctx: CheckContext = { tables: [], externalLinks: [{ index: 1, file: "data-batch.xlsx", sheets: ["Sheet1"] }] };
+    expect(reason(check, [at("I2", f("[1]Sheet1!E2"))], ctx)).toBeNull();
+    expect(reason(check, [at("I2", f("[apa saja.xlsx]Lembar!E2"))], { tables: [] })).toBeNull();
+    expect(reason(check, [at("I2", f("Sumber!E2"))], ctx)).toBe("Rumus di I2 belum merujuk file lain. Data sumbernya harus diambil dari file sumber, bukan dari sheet di file ini.");
+    expect(reason(check, [at("I2", f("[1]Sheet1!E2"))], { tables: [], externalLinks: [{ index: 1, file: null, sheets: [] }] })).toMatch(/belum merujuk file lain/);
+    expect(reason(check, [at("I2", f("[2]Sheet1!E2"))], ctx)).toMatch(/belum merujuk file lain/);
+  });
+
+  it("pivot_source_external passes any external file; internal and query sources fail", () => {
+    const check: Check = { name: "pivot_source_external", pivot: SPEC };
+    expect(reason(check, [at("H3", undefined)], pivotCtx({ kind: "external", file: "data-batch.xlsx" }), "H3")).toBeNull();
+    expect(reason(check, [at("H3", undefined)], pivotCtx({ kind: "worksheet", file: "lain.xlsx" }), "H3")).toBeNull();
+    expect(reason(check, [at("H3", undefined)], pivotCtx({ kind: "worksheet", file: null }), "H3")).toBe(
+      "PivotTable belum bersumber dari file lain. Buat lewat Insert → PivotTable → From External Data Source, lalu pilih file sumber.",
+    );
+    expect(reason(check, [at("H3", undefined)], pivotCtx({ kind: "query", file: null }), "H3")).toMatch(/query Power Query/);
+  });
+
+  it("query_source_file passes any File.Contents/Web.Contents source; a query without one fails", () => {
+    const check: Check = { name: "query_source_file" };
+    const file = `section Section1;\nshared Q = let Source = Excel.Workbook(File.Contents("C:\\x\\data-batch.xlsx"), null, true) in Source;`;
+    const web = `section Section1;\nshared Q = let Source = Excel.Workbook(Web.Contents("https://x/y/apa.xlsx"), null, true) in Source;`;
+    const local = `section Section1;\nshared Q = let Source = Excel.CurrentWorkbook(){[Name="Table1"]}[Content] in Source;`;
+    expect(reason(check, [at("H2", undefined)], { tables: [], powerQuery: file }, "H2")).toBeNull();
+    expect(reason(check, [at("H2", undefined)], { tables: [], powerQuery: web }, "H2")).toBeNull();
+    expect(reason(check, [at("H2", undefined)], { tables: [], powerQuery: local }, "H2")).toBe(
+      "Query Power Query untuk hasil di H2 belum membaca file sumber. Buat lewat Data → Get Data → From File → From Workbook.",
+    );
+    expect(reason(check, [at("H2", undefined)], { tables: [] }, "H2")).toMatch(/belum punya query/);
+  });
+});
