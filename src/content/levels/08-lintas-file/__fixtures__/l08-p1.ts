@@ -60,7 +60,7 @@ export const EXPECTED: Readonly<Record<Variant, ExpectedGrade>> = {
 };
 
 // Excel 2021 files (level-8-fixture-panduan.md › L08-P1).
-const files = excelFiles("L08-P1", FIXTURE, ["l08-p1-correct", "l08-p1-salinan", "l08-p1-dipindah"] as const, ["H1:I4", "H6:H8"]);
+const files = excelFiles("L08-P1", FIXTURE, ["l08-p1-correct", "l08-p1-salinan", "l08-p1-dipindah"] as const, ["H1:I1", "H2:H4", "H6:H8"]);
 export const { EXCEL_FIXTURES, excelFixturesPresent, readExcelFixture, driftGuardCells, PREFILLED } = files;
 export const EXPECTED_EXCEL: Readonly<Record<(typeof EXCEL_FIXTURES)[number], ExpectedGrade>> = {
   "l08-p1-correct": EXPECTED.correct,

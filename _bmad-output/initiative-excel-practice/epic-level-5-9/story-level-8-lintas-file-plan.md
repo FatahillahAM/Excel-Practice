@@ -3,7 +3,7 @@ title: 'Level 8 Lintas file'
 type: 'feature'
 ticket: 5
 created: '2026-12-03'
-status: draft
+status: built
 route: 'full'
 route_source: 'auto'
 review: ''
@@ -69,3 +69,4 @@ External link dan cara menulisnya; Edit Links, Change Source, dan Update Values 
 5. PR, merge, cek Production, tandai selesai.
 
 ## Review Triage Log
+- Review gabungan (2026-12-04): 0 blocker, 3 should-fix (not_hard_coded di linkChecks + aturan `*0`, Web.Contents untuk OneDrive/SharePoint, buang `?…#…` dari nama file), nit (ODBC DBQ, alasan khusus pivot dari query, sameFileName bersama, catatan Copy vs Cut) — diterapkan; 3-D ref dan defined name dilewati. User menyetujui teks. 9 fixture Excel 2021: semua skor sesuai harapan (termasuk link putus = 100, salinan = 0, range internal = 60). Dua asersi tes fixture diperbaiki: rentang drift guard P1 memuat sel jawaban I2:I4 (bug tes), dan cek "A2 kosong" dibuang karena beberapa file menyimpan log (Copy, celah yang diterima).
