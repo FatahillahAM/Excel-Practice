@@ -2,6 +2,7 @@ import { XMLParser, XMLValidator } from "fast-xml-parser";
 import path from "node:path";
 import JSZip from "jszip";
 import { columnIndex, columnLetters, normalizeFormula, shiftFormula } from "../../core/grading/formula.ts";
+import { readExternalLinks } from "./external.ts";
 import { readPivots, sheetIds } from "./pivot.ts";
 import { decodeXmlText, isDataMashup, readMashupSection } from "./power-query.ts";
 import { readSheetParts, resolvePartName } from "./template-patch.ts";
@@ -136,6 +137,7 @@ export async function readWorkbook(bytes: Uint8Array): Promise<WorkbookReading> 
     vbaModuleHashes: await readVbaFingerprint(parts),
     powerQuery: await readPowerQuery(zip, parts),
     pivots,
+    externalLinks: await readExternalLinks((name) => optionalText(parts, name), WORKBOOK_PART, await optionalText(parts, WORKBOOK_PART)),
   };
 }
 

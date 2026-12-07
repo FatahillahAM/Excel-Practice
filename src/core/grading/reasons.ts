@@ -41,7 +41,13 @@ export type ReasonKind =
   | "no_slicer"
   | "slicer_wrong_item"
   | "no_pivotchart"
-  | "pivotchart_type";
+  | "pivotchart_type"
+  | "no_external_link"
+  | "wrong_external_file"
+  | "pivot_source_internal"
+  | "pivot_source_query"
+  | "pivot_source_wrong_file"
+  | "query_wrong_source";
 
 /**
  * Why a check failed: the kind and the first cell (A1, without the sheet) it
@@ -138,6 +144,18 @@ export const REASON_TEMPLATES: Readonly<Record<ReasonKind, string>> = {
   no_pivotchart: "Belum ada PivotChart dari PivotTable ini. Klik PivotTable → PivotTable Analyze → PivotChart.",
   /** `pivotchart_present`: the PivotChart has another type. */
   pivotchart_type: "PivotChart sudah ada, tapi jenisnya belum {expected}.",
+  /** `external_link`: the formula refers to no other workbook (only this file's cells, e.g. a copy of the data kept here). */
+  no_external_link: "Rumus di {ref} belum merujuk file lain. Data sumbernya harus diambil dari file {expected}, bukan dari sheet di file ini.",
+  /** `external_link`: the formula refers to another workbook, but not to the one the prompt names. */
+  wrong_external_file: "Rumus di {ref} sudah merujuk file lain, tapi file yang dirujuk bukan {expected}.",
+  /** `pivot_source_external`: the PivotTable's source is a range of this workbook (or not a file). */
+  pivot_source_internal: "PivotTable belum bersumber dari file lain. Buat lewat Insert → PivotTable → From External Data Source, lalu pilih file {expected}.",
+  /** `pivot_source_external`: the PivotTable reads a Power Query query of this workbook, not the file. */
+  pivot_source_query: "PivotTable dibuat dari query Power Query di file ini. Seharusnya langsung dari file {expected}: Insert → PivotTable → From External Data Source → Choose Connection → Browse for More.",
+  /** `pivot_source_external`: the PivotTable reads another workbook, but not the one the prompt names. */
+  pivot_source_wrong_file: "PivotTable sudah bersumber dari file lain, tapi file-nya bukan {expected}.",
+  /** `query_source_file`: there is a query, but none reads the named file. */
+  query_wrong_source: "Query Power Query untuk hasil di {ref} belum membaca file {expected}. Buat lewat Data → Get Data → From File → From Workbook.",
 };
 
 /** The reason's Indonesian text: `{ref}` and `{function}` filled in. */

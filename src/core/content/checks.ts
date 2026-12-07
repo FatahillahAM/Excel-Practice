@@ -19,6 +19,9 @@ export const FUNCTION_NAME_RE = /^[A-Z][A-Z0-9]*(\.[A-Z0-9]+)*$/;
 /** A Power Query (M) library function as the query editor writes it (`Text.Trim`, `Table.Distinct`). */
 export const QUERY_STEP_RE = /^[A-Z][A-Za-z]*(\.[A-Z][A-Za-z]*)+$/;
 
+/** A source workbook's file name as a prompt names it (`sumber-l08-p1.xlsx`): no folder. */
+export const SOURCE_FILE_RE = /^[A-Za-z0-9][A-Za-z0-9._-]*\.xlsx$/;
+
 /**
  * The checkers and their parameters:
  * - `formula_present`: every answer cell holds a formula.
@@ -54,6 +57,17 @@ export const QUERY_STEP_RE = /^[A-Z][A-Za-z]*(\.[A-Z][A-Za-z]*)+$/;
  *   the workbook (`DataMashup`), not the answer cells: any query in the
  *   workbook counts, not only the one loaded into the answer range.
  *
+ * - `external_link` (Level 8): the formula of every answer cell refers to a
+ *   cell or range of another workbook whose file name is `file` (compared
+ *   without case; only the file name, never its folder, which is the
+ *   learner's PC's). Saved formulas write the workbook as `[1]` and the file
+ *   name lives in the workbook's external links. Its value is checked by
+ *   `value_equals_key`, from the formula's cached result (the source file
+ *   need not be there when grading).
+ * - `query_source_file` (Level 8): the workbook has a Power Query that reads
+ *   the file `file` (`File.Contents("…\sumber-l08-p5.xlsx")`, compared by
+ *   file name without case). It reads the queries, not the answer cells.
+ *
  * The PivotTable checks (Level 7, `pivot-grading.md`) read the workbook's
  * PivotTables, PivotCharts and Slicers, never the answer cells: the answer
  * range of a pivot question is the one cell the prompt asks the PivotTable to
@@ -73,6 +87,9 @@ export const QUERY_STEP_RE = /^[A-Z][A-Za-z]*(\.[A-Z][A-Za-z]*)+$/;
  *   exactly `item`.
  * - `pivotchart_present`: a PivotChart made from the PivotTable, of `chart` type.
  * - `slicer_present`: a Slicer for `field` linked to the PivotTable.
+ * - `pivot_source_external` (Level 8): the PivotTable takes its data from
+ *   the other workbook `file` (a connection, `cacheSource type="external"`,
+ *   or a range of that workbook), compared by file name without case.
  */
 /** The aggregations a pivot question asks for (Value Field Settings › Summarize value field by). */
 export const PIVOT_AGGREGATIONS = ["sum", "count", "average"] as const;
@@ -166,6 +183,11 @@ export const CHECKERS = {
     .object({ name: z.literal("pivotchart_present"), pivot: pivotSpecSchema, chart: z.enum(PIVOT_CHART_TYPES) })
     .strict(),
   slicer_present: z.object({ name: z.literal("slicer_present"), pivot: pivotSpecSchema, field: pivotFieldName }).strict(),
+  external_link: z.object({ name: z.literal("external_link"), file: z.string().regex(SOURCE_FILE_RE) }).strict(),
+  pivot_source_external: z
+    .object({ name: z.literal("pivot_source_external"), pivot: pivotSpecSchema, file: z.string().regex(SOURCE_FILE_RE) })
+    .strict(),
+  query_source_file: z.object({ name: z.literal("query_source_file"), file: z.string().regex(SOURCE_FILE_RE) }).strict(),
 } as const;
 
 export type CheckName = keyof typeof CHECKERS;
@@ -187,12 +209,15 @@ export const checkSchema = z.discriminatedUnion("name", [
   CHECKERS.pivot_filter,
   CHECKERS.pivotchart_present,
   CHECKERS.slicer_present,
+  CHECKERS.external_link,
+  CHECKERS.pivot_source_external,
+  CHECKERS.query_source_file,
 ]);
 
 export type Check = z.infer<typeof checkSchema>;
 
 /** The checks that read the workbook's PivotTables, PivotCharts and Slicers, not the answer cells. */
-export const PIVOT_CHECK_NAMES: readonly CheckName[] = ["pivot_present", "pivot_values", "pivot_filter", "pivotchart_present", "slicer_present"];
+export const PIVOT_CHECK_NAMES: readonly CheckName[] = ["pivot_present", "pivot_values", "pivot_filter", "pivotchart_present", "slicer_present", "pivot_source_external"];
 
 /** A pivot question: it declares a pivot check (its range is one anchor cell, its key empty). */
 export function isPivotQuestion(question: { checks: readonly { name: string }[] }): boolean {

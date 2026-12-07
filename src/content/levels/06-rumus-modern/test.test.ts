@@ -49,7 +49,7 @@ describe("the real L06 gate (registry: L01–L07)", () => {
   const practices = (level: number) => [1, 2, 3, 4, 5].map((n) => at(`L0${level}-P${n}`, 10));
   const passed = [1, 2, 3, 4].flatMap((n) => [...practices(n), at(`L0${n}-T`, 80)]);
 
-  it("Level 6 opens once Test L05 passes; its Test after five practices; passing it opens Level 7 (6.4), Levels 8–9 Under Construction", () => {
+  it("Level 6 opens once Test L05 passes; its Test after five practices; passing it opens Level 7 (6.4), Level 8 locked, Level 9 Under Construction", () => {
     const l05 = [...passed, ...practices(5)];
     expect(canStart(levelProgress([...l05, at("L05-T", 79)], real), real, "L06-P1")).toEqual({ ok: false, reason: "level_locked" });
     const open = [...l05, at("L05-T", 80)];
@@ -57,13 +57,14 @@ describe("the real L06 gate (registry: L01–L07)", () => {
     expect(canStart(levelProgress([...open, ...practices(6).slice(0, 4)], real), real, "L06-T")).toEqual({ ok: false, reason: "test_locked", toGo: 1 });
     expect(canStart(levelProgress([...open, ...practices(6)], real), real, "L06-T")).toEqual({ ok: true, practiceAgain: false });
     const done = levelProgress([...open, ...practices(6), at("L06-T", 80)], real);
-    expect(done.map((level) => level.state)).toEqual([...Array(6).fill("passed"), "active", ...Array(2).fill("under_construction")]);
+    expect(done.map((level) => level.state)).toEqual([...Array(6).fill("passed"), "active", "locked", "under_construction"]);
     expect(availableLevelsComplete(done)).toBe(false);
     expect(canStart(done, real, "L07-P1")).toEqual({ ok: true, practiceAgain: false });
-    expect(canStart(done, real, "L08-P1")).toEqual({ ok: false, reason: "under_construction" });
+    expect(canStart(done, real, "L08-P1")).toEqual({ ok: false, reason: "level_locked" });
+    expect(canStart(done, real, "L09-P1")).toEqual({ ok: false, reason: "under_construction" });
   });
 
   it("a passed Test L06 is no longer the end of what is available (Level 7 has content, data-driven)", () => {
-    expect(LAST_AVAILABLE_LEVEL).toBe(7);
+    expect(LAST_AVAILABLE_LEVEL).toBe(8);
   });
 });

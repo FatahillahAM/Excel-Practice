@@ -1,10 +1,11 @@
 import { parseCell } from "../content/a1";
 import type { Check, CheckName } from "../content/checks";
 import type { ExamCellValue, ExamQuestion } from "../content/level-module";
+import { sameFileName } from "./file-name";
 import { shiftFormula, tokenize, type FormulaToken } from "./formula";
 import type { Reason } from "./reasons";
-import { pivotchartPresent, pivotFilter, pivotPresent, pivotValues, slicerPresent } from "./pivot-checkers";
-import type { CellReading, PivotWorkbookReading, TableReading } from "./workbook-reading";
+import { pivotchartPresent, pivotFilter, pivotPresent, pivotSourceExternal, pivotValues, slicerPresent } from "./pivot-checkers";
+import type { CellReading, ExternalLinkReading, PivotWorkbookReading, TableReading } from "./workbook-reading";
 
 /**
  * Checker primitives (AD-3): level modules declare checks by name
@@ -42,6 +43,8 @@ export interface CheckContext {
   powerQuery?: string | null;
   /** The workbook's PivotTables, PivotCharts and Slicers (the pivot checks); absent: none. */
   pivots?: PivotWorkbookReading | null;
+  /** The workbook's external links, in `[n]` order (`external_link`); absent: none. */
+  externalLinks?: readonly ExternalLinkReading[];
 }
 
 export type Checker<N extends CheckName = CheckName> = (
@@ -110,11 +113,14 @@ function isReference(token: FormulaToken, next: FormulaToken | undefined, tableN
  * defined name and an external workbook index (`=[1]!Rate*2`) do not count.
  * A formula whose references were all deleted (`=#REF!*#REF!`) is
  * `error_value`: it once referred to cells, so `hard_coded` would be wrong.
+ * A reference multiplied by a literal zero only pads a typed answer
+ * (`=[1]Sumber!A1*0+1234`): `hard_coded` too.
  */
 export const notHardCoded: Checker<"not_hard_coded"> = (_check, question, cells, context) => {
   const tableNames = new Set((context?.tableNames ?? []).map((name) => name.toUpperCase()));
   return everyFormula(question, cells, (formula, _reading, ref) => {
     const tokens = solidTokens(formula);
+    if (tokens.some((token, i) => token.text === "*" && [tokens[i - 1], tokens[i + 1]].some((side) => side?.kind === "number" && Number(side.text) === 0))) return { kind: "hard_coded", ref };
     if (tokens.some((token, i) => isReference(token, tokens[i + 1], tableNames))) return null;
     return tokens.some((token) => token.kind === "error" && token.text.toUpperCase() === "#REF!")
       ? { kind: "error_value", ref }
@@ -406,6 +412,72 @@ export const usesQuerySteps: Checker<"uses_query_steps"> = (check, question, cel
   return missing === undefined ? OK : { ok: false, reason: { kind: "missing_query_step", ref, function: missing } };
 };
 
+export { sameFileName };
+
+/** A bracketed workbook in a quoted sheet name: `'[1]Sumber Data'`, `'C:\\x\\[sumber.xlsx]Sumber'`. */
+const QUOTED_WORKBOOK_RE = /^'[^']*?\[([^\]]+)\]/;
+
+/**
+ * The workbooks a formula's references name, as written: `1` for `[1]Sumber!E2`
+ * or `'[1]My Sheet'!E2` (the saved form), or a file name for
+ * `[sumber.xlsx]Sumber!E2`. A Table's structured reference (`Table1[Jumlah]`)
+ * and `[0]` (this workbook) are not one.
+ */
+export function externalWorkbooks(formula: string): string[] {
+  const tokens = solidTokens(formula);
+  const out: string[] = [];
+  tokens.forEach((token, i) => {
+    let id: string | null = null;
+    if (token.kind === "bracket") {
+      const next = tokens[i + 1];
+      const before = tokens[i - 1];
+      // `[1]Sumber!…` or `[1]!Name`; not `Table1[Jumlah]` (a name right before it).
+      const opensSheet = next?.text === "!" || ((next?.kind === "name" || next?.kind === "quoted") && tokens[i + 2]?.text === "!");
+      if (opensSheet && before?.kind !== "name") id = token.text.slice(1, -1);
+    } else if (token.kind === "quoted" && tokens[i + 1]?.text === "!") {
+      id = QUOTED_WORKBOOK_RE.exec(token.text)?.[1] ?? null;
+    }
+    if (id !== null && id.trim() !== "" && id.trim() !== "0") out.push(id.trim());
+  });
+  return out;
+}
+
+/**
+ * `external_link`: every formula refers to another workbook (`no_external_link`
+ * otherwise: only this file's cells, e.g. a copy of the data kept in it) and
+ * one of them is `file` (`wrong_external_file`). `[n]` resolves through the
+ * workbook's external links; only file names are compared, never folders.
+ */
+export const externalLink: Checker<"external_link"> = (check, question, cells, context) => {
+  const links = context?.externalLinks ?? [];
+  return everyFormula(question, cells, (formula, _reading, ref) => {
+    const books = externalWorkbooks(formula);
+    if (books.length === 0) return { kind: "no_external_link", ref, expected: check.file };
+    const files = books.map((id) => (/^\d+$/.test(id) ? (links.find((link) => link.index === Number(id))?.file ?? null) : id));
+    return files.some((file) => file !== null && sameFileName(file, check.file)) ? null : { kind: "wrong_external_file", ref, expected: check.file };
+  });
+};
+
+/** The paths in an M document's `File.Contents("…")` and `Web.Contents("…")` (OneDrive/SharePoint) calls (`""` unescaped). */
+export function queryFiles(m: string): string[] {
+  // Comments blanked out, strings kept (the path is one).
+  const code = m.replace(/"(?:[^"]|"")*"|\/\/[^\n]*|\/\*[\s\S]*?\*\//g, (part) => (part.startsWith('"') ? part : " "));
+  return Array.from(code.matchAll(/(?<![A-Za-z0-9_.#])(?:File|Web)\.Contents\s*\(\s*"((?:[^"]|"")*)"/g), (match) => match[1].replace(/""/g, '"'));
+}
+
+/**
+ * `query_source_file`: the workbook has a Power Query (`no_query`) that reads
+ * `file` with `File.Contents` (`query_wrong_source`; compared by file name,
+ * never folder). The reasons name the answer range's top-left cell.
+ */
+export const querySourceFile: Checker<"query_source_file"> = (check, _question, cells, context) => {
+  if (cells.length === 0) throw new Error("A check needs at least one answer cell");
+  const ref = cells[0].ref;
+  const m = context?.powerQuery;
+  if (m === undefined || m === null || m.trim() === "") return { ok: false, reason: { kind: "no_query", ref } };
+  return queryFiles(m).some((file) => sameFileName(file, check.file)) ? OK : { ok: false, reason: { kind: "query_wrong_source", ref, expected: check.file } };
+};
+
 /** Every declared check's checker, by name (total: a check name without one does not type-check). */
 export const CHECKER_REGISTRY: { readonly [N in CheckName]: Checker<N> } = {
   formula_present: formulaPresent,
@@ -423,6 +495,9 @@ export const CHECKER_REGISTRY: { readonly [N in CheckName]: Checker<N> } = {
   pivot_filter: pivotFilter,
   pivotchart_present: pivotchartPresent,
   slicer_present: slicerPresent,
+  external_link: externalLink,
+  pivot_source_external: pivotSourceExternal,
+  query_source_file: querySourceFile,
 };
 
 /** Runs one declared check on a question's answer cells (and, for `is_table`, the sheet's Tables). */

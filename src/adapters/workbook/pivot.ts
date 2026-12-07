@@ -1,6 +1,7 @@
 import { XMLParser, XMLValidator } from "fast-xml-parser";
 import path from "node:path";
 import { columnIndex, columnLetters } from "../../core/grading/formula.ts";
+import { readCacheSource, readConnections } from "./external.ts";
 import type {
   CellReading,
   PivotCellReading,
@@ -400,12 +401,15 @@ export async function readPivots(
   cellsOf: (sheet: string) => Readonly<Record<string, CellReading>>,
 ): Promise<PivotWorkbookReading> {
   const tables: PivotTableReading[] = [];
+  const connectionsPart = names.find((n) => /^xl\/connections\.xml$/i.test(n));
+  const connections = readConnections(connectionsPart === undefined ? null : await read(connectionsPart));
   const definitions: { sheet: PivotSheet; definition: PivotDefinition }[] = [];
   for (const sheet of sheets) {
     for (const part of await relatedParts(read, sheet.part, "/pivotTable")) {
       const [cachePart] = await relatedParts(read, part, "/pivotCacheDefinition");
-      const cacheFields = cachePart === undefined ? null : readCacheFields(await read(cachePart));
-      if (cacheFields === null) continue;
+      const cacheXml = cachePart === undefined ? null : await read(cachePart);
+      const cacheFields = readCacheFields(cacheXml);
+      if (cacheFields === null || cachePart === undefined) continue;
       const definition = readPivotDefinition(parsePivotXml(await read(part)), cacheFields);
       if (definition === null) continue;
       definitions.push({ sheet, definition });
@@ -418,6 +422,7 @@ export async function readPivots(
         filters: definition.filters,
         values: definition.values,
         cells: pivotCells(definition, cellsOf(sheet.name)),
+        source: await readCacheSource(read, cachePart, cacheXml, connections),
       });
     }
   }

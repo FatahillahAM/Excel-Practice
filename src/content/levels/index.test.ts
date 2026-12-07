@@ -41,8 +41,8 @@ describe("level registry", () => {
     expect(canStart(levelProgress(done, levels), levels, "L01-T")).toEqual({ ok: true, practiceAgain: false });
   });
 
-  it("lists Level 1 Fondasi (V1, 3 hints, content version 6) with Practices 1–5 and the Test, then Level 2 Logika (5.3), Level 3 Hitung bersyarat (5.4), Level 4 Cari data (5.5) Level 5 Rapikan data (6.2), Level 6 Rumus modern (6.3) and Level 7 Pivot (6.4)", () => {
-    expect(levels.map((level) => level.id)).toEqual(["01-fondasi", "02-logika", "03-hitung-bersyarat", "04-cari-data", "05-rapikan-data", "06-rumus-modern", "07-pivot"]);
+  it("lists Level 1 Fondasi (V1, 3 hints, content version 6) with Practices 1–5 and the Test, then Level 2 Logika (5.3), Level 3 Hitung bersyarat (5.4), Level 4 Cari data (5.5) Level 5 Rapikan data (6.2), Level 6 Rumus modern (6.3), Level 7 Pivot (6.4) and Level 8 Lintas file (6.5)", () => {
+    expect(levels.map((level) => level.id)).toEqual(["01-fondasi", "02-logika", "03-hitung-bersyarat", "04-cari-data", "05-rapikan-data", "06-rumus-modern", "07-pivot", "08-lintas-file"]);
     const [level] = levels;
     expect(level).toMatchObject({ number: 1, name: "Fondasi", phase: "v1", hintQuota: 3, contentVersion: 6 });
     expect(level.items.map((item) => item.id)).toEqual(["L01-P1", "L01-P2", "L01-P3", "L01-P4", "L01-P5", "L01-T"]);
@@ -64,6 +64,9 @@ describe("level registry", () => {
     expect(levels[6]).toMatchObject({ number: 7, name: "Pivot", phase: "v1", hintQuota: 2, contentVersion: 1 });
     expect(levels[6].items.map((item) => item.id)).toEqual(["L07-P1", "L07-P2", "L07-P3", "L07-P4", "L07-P5", "L07-T"]);
     expect(levels[6].functions).toEqual(["GETPIVOTDATA"]);
+    expect(levels[7]).toMatchObject({ number: 8, name: "Lintas file", phase: "v1", hintQuota: 1, contentVersion: 1 });
+    expect(levels[7].items.map((item) => item.id)).toEqual(["L08-P1", "L08-P2", "L08-P3", "L08-P4", "L08-P5", "L08-T"]);
+    expect(levels[7].functions).toEqual(["SUMIFS", "COUNTIFS", "XLOOKUP", "INDEX", "MATCH"]);
   });
 
   it("writes every Excel term of every hint, Tip and Materi card between backticks (5.5 content lint)", () => {
@@ -102,7 +105,8 @@ describe("level registry", () => {
     expect(findItem("L05-P1")?.level.id).toBe("05-rapikan-data");
     expect(findItem("L06-P1")?.level.id).toBe("06-rumus-modern");
     expect(findItem("L07-P1")?.level.id).toBe("07-pivot");
-    expect(findItem("L08-P1")).toBeNull();
+    expect(findItem("L08-P1")?.level.id).toBe("08-lintas-file");
+    expect(findItem("L09-P1")).toBeNull();
     expect(findItem("")).toBeNull();
   });
 });

@@ -2,12 +2,17 @@ export {
   CHECKER_REGISTRY,
   calledFunctions,
   declaresSpill,
+  externalLink,
+  externalWorkbooks,
   functionName,
   formulaPresent,
   hasReference,
   isEmptyCell,
   isTable,
   notHardCoded,
+  querySourceFile,
+  queryFiles,
+  sameFileName,
   runCheck,
   shiftedReference,
   spills,
@@ -44,14 +49,16 @@ export {
   tipSchema,
 } from "./result";
 export type { QuestionResult, Result, Tip } from "./result";
-export { findPivot, pivotchartPresent, pivotFilter, pivotPresent, pivotValues, slicerPresent } from "./pivot-checkers";
+export { findPivot, pivotchartPresent, pivotFilter, pivotPresent, pivotValues, slicerPresent, pivotSourceExternal } from "./pivot-checkers";
 export type {
   CellReading,
   CellType,
+  ExternalLinkReading,
   PivotCellReading,
   PivotChartReading,
   PivotDataFieldReading,
   PivotFilterReading,
+  PivotSourceReading,
   PivotSubtotal,
   PivotTableReading,
   PivotWorkbookReading,

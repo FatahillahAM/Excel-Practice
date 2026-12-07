@@ -80,6 +80,21 @@ for (const id of ["L07-P1", "L07-P2", "L07-P3", "L07-P4", "L07-P5", "L07-T"]) {
     ) && exam.questions.some((question) => question.checks.some((check) => check.name === "pivot_values"));
 }
 
+// L08 (6.5): every question reads the item's own source file (`sumber-l08-p1.xlsx` … `sumber-l08-t.xlsx`) through
+// `external_link`, `pivot_source_external` or `query_source_file`, or grades the PivotTable that does (pivot_values,
+// pivot_present); keys are varied (one value typed everywhere cannot pass). The keys themselves are recomputed in each item's test.
+const SOURCE_CHECKS = new Set(["external_link", "pivot_source_external", "query_source_file"]);
+for (const id of ["L08-P1", "L08-P2", "L08-P3", "L08-P4", "L08-P5", "L08-T"]) {
+  const file = `sumber-l08-${id.slice(4).toLowerCase()}.xlsx`;
+  KEY_CHECKS[id] = (exam) =>
+    exam.questions.every((question) => {
+      const sources = question.checks.filter((check) => SOURCE_CHECKS.has(check.name));
+      const namesFile = sources.every((check) => "file" in check && check.file === file);
+      if (isPivotQuestion(question)) return namesFile && question.checks.every((check) => check.name !== "pivot_values" || variedPivotKeys(check.expected));
+      return sources.length > 0 && namesFile && variedKeys(question.key);
+    }) && exam.questions.some((question) => question.checks.some((check) => SOURCE_CHECKS.has(check.name)));
+}
+
 /** Every text of a generated exam a learner reads: cells, prompts, hints and Tips. */
 function examTexts(exam: GeneratedExam): string[] {
   const cells = Object.values(exam.cells).flatMap((sheet) => Object.values(sheet).filter((value): value is string => typeof value === "string"));
@@ -95,10 +110,10 @@ function materiTexts(item: LevelItem): string[] {
 const ITEMS = levels.flatMap((level) => level.items.map((item) => [item.id, level, item] as const));
 const knownLessons = new Set(levels.flatMap((level) => (level.lessons ?? []).map((lesson) => `${level.id}/${lesson.id}`)));
 
-describe("every item of Levels 1–7 (5.6, 6.2, 6.3, 6.4)", () => {
-  it("has 35 Practice and 7 Test items, each with a key check", () => {
-    expect(ITEMS.filter(([, , item]) => item.kind === "practice")).toHaveLength(35);
-    expect(ITEMS.filter(([, , item]) => item.kind === "test")).toHaveLength(7);
+describe("every item of Levels 1–8 (5.6, 6.2, 6.3, 6.4, 6.5)", () => {
+  it("has 40 Practice and 8 Test items, each with a key check", () => {
+    expect(ITEMS.filter(([, , item]) => item.kind === "practice")).toHaveLength(40);
+    expect(ITEMS.filter(([, , item]) => item.kind === "test")).toHaveLength(8);
     expect(ITEMS.filter(([id]) => !id.startsWith("L01-")).every(([id]) => KEY_CHECKS[id] !== undefined)).toBe(true);
   });
 
