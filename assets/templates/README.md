@@ -2,7 +2,7 @@
 
 Folder ini menyimpan template ujian per versi (`exam.v<N>.xlsm`, spine AD-4) dan sumber VBA-nya di `vba/` untuk direview. Server tidak pernah membuat workbook dari nol: ia membuka template, mengisi sel dan custom property, lalu menutupnya lagi tanpa menyentuh tombol atau VBA.
 
-Panduan di bawah membuat `exam.v1.xlsm` untuk spike S1. Ikuti persis: patcher mengandalkan nama sheet, alamat sel, dan nama property ini. Bila layout final nanti berbeda, itu menjadi template baru `exam.v2.xlsm`, bukan perubahan pada v1.
+Template saat ini: `exam.v1.xlsm` (dirilis); `exam.v2.xlsm` dibuat lewat [Membuat `exam.v2.xlsm`](#membuat-examv2xlsm-timer-ujian-akhir-ticket-73). Panduan di bawah membuat `exam.v1.xlsm` untuk spike S1. Ikuti persis: patcher mengandalkan nama sheet, alamat sel, dan nama property ini. Bila layout final nanti berbeda, itu menjadi template baru `exam.v2.xlsm`, bukan perubahan pada v1.
 
 ## Layout v1
 
@@ -105,6 +105,63 @@ Langkah ini untuk `modFinish` versi S1, yang hanya menampilkan tiga property. Se
    - Sheet `Data`: tabel mulai A1; kolom angka rata kanan (angka, bukan teks).
 3. Bila ada bar **Enable Content**, klik. Klik **Finish**. MsgBox menampilkan tiga property; `WHE_AttemptToken` harus sama dengan token yang dicetak agent. Tekan **Ctrl+C** saat MsgBox terbuka untuk menyalin isinya, lalu tempel ke chat.
 4. Tutup tanpa menyimpan.
+
+## Membuat `exam.v2.xlsm` (timer Ujian Akhir, ticket 7.3)
+
+v2 = salinan `exam.v1.xlsm` dengan tiga perubahan VBA dan satu property baru. Sheet, sel, tombol, dan format tidak diubah.
+
+- `vba/modFinish.bas` (v2): menambah kode `TIME_LIMIT_PASSED` dan `FinishAuto` (Finish otomatis saat waktu habis: file diterima → workbook langsung ditutup tanpa kotak pesan; gagal/ditolak → kotak pesan seperti Finish dan workbook tetap terbuka supaya bisa di-upload lewat web). Sumber v1 dibekukan di `vba/v1/modFinish.bas`.
+- `vba/modTimer.bas` (baru): membaca `WHE_DeadlineUtc`. Bila isinya `TEMPLATE`/kosong (semua soal Level 1–9), timer tidak melakukan apa pun. Bila berisi deadline, status bar menampilkan **Sisa waktu m:ss** (diperbarui tiap ≤15 detik) dan di deadline menjalankan `FinishAuto`.
+- `vba/ThisWorkbook.txt`: kode yang ditempel di modul `ThisWorkbook` (`Workbook_Open`/`Workbook_Activate` → mulai timer, `Workbook_BeforeClose` → hentikan timer).
+
+Tidak perlu **Abandon** percobaan lama: file v1 yang sudah diunduh tetap dinilai dengan sidik jari v1.
+
+### 1. Siapkan file
+
+1. Dari branch kerja di GitHub, unduh (tombol **Download raw file**, jangan copy-paste isi `.bas`): `assets/templates/exam.v1.xlsm`, `assets/templates/vba/modFinish.bas`, `assets/templates/vba/modTimer.bas`, `assets/templates/vba/ThisWorkbook.txt`.
+2. Klik kanan `exam.v1.xlsm` → **Properties → General**, centang **Unblock** → **OK**. Ganti nama file menjadi `exam.v2.xlsm` (salinan; file v1 asli tidak dipakai lagi).
+3. Buka `exam.v2.xlsm` di Excel 2021. Bila ada bar **Enable Content**, klik.
+
+### 2. Ganti `modFinish`, impor `modTimer`
+
+1. **Alt+F11**. Di panel **Project**, buka **Modules** di bawah `VBAProject (exam.v2.xlsm)`, klik kanan `modFinish` → **Remove modFinish…** → **No** (tidak perlu export).
+2. Pilih `VBAProject (exam.v2.xlsm)` → **File → Import File…** → `modFinish.bas` (yang baru) → **Open**.
+3. **File → Import File…** lagi → `modTimer.bas` → **Open**. Folder **Modules** kini berisi `modFinish` dan `modTimer`.
+
+### 3. Tempel kode `ThisWorkbook`
+
+1. Di folder **Microsoft Excel Objects**, klik dua kali **ThisWorkbook**. Jendela kodenya harus kosong (bila ada `Option Explicit`, hapus juga).
+2. Buka `ThisWorkbook.txt` di Notepad, **Ctrl+A**, **Ctrl+C**, lalu klik di jendela kode ThisWorkbook dan **Ctrl+V**. Jangan mengetik apa pun lagi.
+3. **Debug → Compile VBAProject**. Tidak boleh ada pesan error; bila ada, salin teksnya ke chat dan berhenti.
+4. Jangan memberi password pada VBA project. Tutup Visual Basic Editor.
+
+### 4. Property keempat `WHE_DeadlineUtc`
+
+1. **File → Info → Properties → Advanced Properties → Custom**.
+2. Name `WHE_DeadlineUtc`, Type `Text`, Value `TEMPLATE` → **Add** → **OK**.
+3. Daftar kini berisi tepat empat property, semua bernilai `TEMPLATE`: `WHE_AttemptToken`, `WHE_ServerUrl`, `WHE_TemplateVersion`, `WHE_DeadlineUtc`.
+
+### 5. Uji cepat
+
+1. Klik tombol **Finish** → MsgBox "File ini tidak berisi data ujian yang lengkap." (tombol masih terhubung ke `Finish`). Bila "Cannot run the macro", klik kanan tombol → **Assign Macro** → `Finish` → **OK**.
+2. Status bar kiri bawah **tidak** menampilkan "Sisa waktu" (deadline masih `TEMPLATE`, timer diam).
+3. **Alt+F8**: daftar macro hanya berisi `Finish` (`FinishAuto` sengaja tersembunyi). `StartTimer`, `StopTimer`, `Tick` boleh ikut tampil; jangan dijalankan.
+
+### 6. Simpan dan kirim
+
+1. Klik sel **A1** di sheet `Instructions`. **Ctrl+S** (format `.xlsm`). Tutup Excel.
+2. Unggah `exam.v2.xlsm` ke `assets/templates/` di branch kerja (seperti [Mengirim template ke repo](#mengirim-template-ke-repo)), lalu beri tahu agent. Agent menjalankan `node scripts/spike-s1.ts --template assets/templates/exam.v2.xlsm`, menambah entri `2` di `src/adapters/workbook/templates.ts` (pin `modFinish`, `modTimer`, `ThisWorkbook`) dan mengubah `CURRENT_TEMPLATE_VERSION` menjadi `2`. Sebelum itu `templates.test.ts` sengaja gagal ("file v2 ada tanpa entri").
+
+### 7. Cek timer di laptop (Preview)
+
+Ujian Akhir masih Under Construction sampai 7.4, jadi Start `UA` belum bisa. Timer diuji dengan file soal biasa yang deadline-nya diisi tangan (property tidak ikut sidik jari VBA, jadi file tetap diterima):
+
+1. Matikan Vercel Authentication di Preview selama uji (lihat catatan Preview di bawah). Di Preview branch kerja, **Start** Level 1 · Practice 1, simpan file di folder kerja **non-trusted** dan **jangan** buka dulu.
+2. Hitung jam UTC sekarang + 3 menit (WIB − 7 jam), misalnya `2026-12-09T03:15:00Z`. Buka file dengan macro mati (folder non-trusted: klik **Enable Editing** bila diminta, tapi **jangan** klik **Enable Content**), **File → Info → Properties → Advanced Properties → Custom**, pilih `WHE_DeadlineUtc`, isi Value tadi → **Modify** → **OK**, **Ctrl+S**, tutup.
+3. Pindahkan file ke folder Trusted Location (atau Unblock) dan buka. Status bar: **Sisa waktu 2:5x**, terus turun.
+4. Diamkan. Di deadline file tersimpan, terkirim tanpa kotak pesan, lalu tertutup (Excel ikut tertutup bila tidak ada workbook lain). Web menampilkan hasil penilaian.
+5. Ulangi dengan Practice lain, tapi cabut Wi-Fi sebelum deadline: kotak "File belum terkirim…" muncul dan workbook tetap terbuka.
+6. Kirim hasil 4–5 ke chat. Penolakan `TIME_LIMIT_PASSED` (kiriman setelah deadline+30 s) baru bisa diuji end-to-end setelah item `UA` punya konten (7.4); kode itu sudah dites di server (7.2) dan teksnya dicek `modfinish-source.test.ts`.
 
 ## Mengganti `modFinish` di `exam.v1.xlsm`
 

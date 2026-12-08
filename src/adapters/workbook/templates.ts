@@ -44,6 +44,17 @@ export const templates: Readonly<Record<number, TemplateInfo>> = {
   },
 };
 
+/**
+ * Template v2 (ticket 7.3) adds `modTimer`, code in `ThisWorkbook` and the
+ * custom property `WHE_DeadlineUtc` (`TEMPLATE`) to a copy of v1
+ * (`assets/templates/README.md`). Once `exam.v2.xlsm` is committed, its entry
+ * goes above with the fingerprint printed by
+ * `node scripts/spike-s1.ts --template assets/templates/exam.v2.xlsm`
+ * (pins `modFinish`, `modTimer` and `ThisWorkbook`), and this constant becomes
+ * 2 for every item: the timer does nothing without a deadline. Until then
+ * every attempt stays on v1; `templates.test.ts` fails if the file is
+ * committed without its entry.
+ */
 export const CURRENT_TEMPLATE_VERSION = 1;
 
 /**

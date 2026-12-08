@@ -1,7 +1,9 @@
 Attribute VB_Name = "modFinish"
 Option Explicit
 
-' Finish button of the exam template (v1, story 2.9).
+' Finish button of the exam template (v2: v1 of story 2.9 plus ticket 7.3).
+' v1's source, imported into the released exam.v1.xlsm, is kept as it was in
+' vba/v1/modFinish.bas.
 ' Saves this workbook, saves a copy of it to the TEMP folder, posts the copy's
 ' bytes to WHE_ServerUrl & "/api/submissions/macro" as application/octet-stream
 ' with header X-Attempt-Token, deletes the copy and shows one message box for
@@ -11,6 +13,11 @@ Option Explicit
 ' The texts are macroMessages in src/messages/id.ts, the one source; a test
 ' checks that each is here. The file is ASCII: the em dash is ChrW$(8212).
 ' It posts only to WHE_ServerUrl. No key or password lives in this module.
+' FinishAuto is the same Finish, run by modTimer at WHE_DeadlineUtc (7.3): an
+' accepted file closes without the sent message box (nobody has to click OK
+' for the workbook to close); any other answer or error shows its message box
+' like Finish and the workbook stays open, so the user can upload it through
+' the web (the server still takes it until the deadline plus its grace).
 ' Identifiers are spelled so that none differs from another only by case:
 ' the VBA editor would re-case one of them and change the source.
 
@@ -53,6 +60,7 @@ Private Const MSG_NOT_THIS_ATTEMPT As String = "File ini bukan dari percobaan ya
 Private Const MSG_ALREADY_GRADED As String = "File ini sudah dinilai. Hasilnya ada di History, ya."
 Private Const MSG_IDENTITY_ALTERED As String = "Identitas file ini rusak atau berubah. Pakai file .xlsm asli dari Start dan jangan Save As ke format lain, ya."
 Private Const MSG_ATTEMPT_CLOSED As String = "Percobaan ini sudah ditutup, jadi file-nya nggak bisa dinilai. Mulai percobaan baru, ya."
+Private Const MSG_TIME_LIMIT_PASSED As String = "Waktu habis, jadi file ini nggak bisa dinilai. Percobaan ini dihitung tidak lolos."
 Private Const MSG_NOT_EXCEL As String = "Server nggak bisa membaca file ini sebagai file Excel. Upload file ini lewat web, ya."
 Private Const MSG_TOO_LARGE As String = "File ini terlalu besar (maksimal 4 MB). Pakai file .xlsm asli dari Start, ya."
 Private Const MSG_TLS_FAILED As String = "Koneksi aman ke server gagal. Biasanya karena tanggal dan jam laptop salah, bukan internet kamu. Cek jamnya lalu klik Finish lagi, atau upload lewat web, ya."
@@ -62,7 +70,19 @@ Private Const MSG_INCOMPLETE_NEXT As String = "Unduh ulang file ujian dari aplik
 Private Const LABEL_CODE As String = "Kode: "
 Private Const LABEL_DETAIL As String = "Detail: "
 
+' The Finish button.
 Public Sub Finish()
+    RunFinish False
+End Sub
+
+' Finish at the deadline, called by modTimer. The argument keeps it out of the
+' macro lists (Alt+F8, Assign Macro): only the button's Finish is offered.
+Public Sub FinishAuto(ByVal fromTimer As Boolean)
+    RunFinish fromTimer
+End Sub
+
+' quietIfSent: no message box when the file is accepted (FinishAuto).
+Private Sub RunFinish(ByVal quietIfSent As Boolean)
     Dim attemptToken As String
     Dim serverUrl As String
     Dim copyPath As String
@@ -149,7 +169,7 @@ Public Sub Finish()
         ShowRefusal SendFailedText(), LABEL_DETAIL & "HTTP " & httpStatus & ", " & errText & " (" & errNumber & ")"
         Exit Sub
     End If
-    If ShowAnswer(httpStatus, answerText) Then CloseWorkbook
+    If ShowAnswer(httpStatus, answerText, quietIfSent) Then CloseWorkbook
     Exit Sub
 
 Failed:
@@ -166,8 +186,9 @@ ReportFailure:
     ShowRefusal FailureText(stepNo, errNumber), LABEL_DETAIL & errText & " (" & errNumber & ")"
 End Sub
 
-' Shows the message box for the server's answer; True when the file was accepted.
-Private Function ShowAnswer(ByVal httpStatus As Long, ByVal answerText As String) As Boolean
+' Shows the message box for the server's answer, except for an accepted file
+' when quietIfSent; True when the file was accepted.
+Private Function ShowAnswer(ByVal httpStatus As Long, ByVal answerText As String, ByVal quietIfSent As Boolean) As Boolean
     Dim msg As String
     Dim boxStyle As VbMsgBoxStyle
     Dim codeText As String
@@ -193,6 +214,7 @@ Private Function ShowAnswer(ByVal httpStatus As Long, ByVal answerText As String
             If Len(codeText) > 0 Then msg = msg & " " & codeText
         End If
     End If
+    If ShowAnswer And quietIfSent Then Exit Function
     MsgBox msg, boxStyle, BOX_TITLE
 End Function
 
@@ -209,6 +231,8 @@ Private Function RejectionText(ByVal codeText As String) As String
         RejectionText = MSG_ATTEMPT_CLOSED
     Case "NOT_EXCEL"
         RejectionText = MSG_NOT_EXCEL
+    Case "TIME_LIMIT_PASSED"
+        RejectionText = MSG_TIME_LIMIT_PASSED
     Case Else
         RejectionText = ""
     End Select
