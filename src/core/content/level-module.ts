@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { expandRange } from "./a1";
-import { checkSchema, findM365Functions, isPivotQuestion } from "./checks";
+import { checkSchema, findM365Functions, isObjectQuestion, isPivotQuestion } from "./checks";
 import { isSeed } from "./random";
 
 /**
@@ -485,9 +485,9 @@ export const generatedExamSchema = z
       question.checks.forEach((check, c) => {
         if (check.name === "uses_functions" || check.name === "uses_any_function") addM365Issue(check.functions.join(" "), at("checks", c), ctx);
       });
-      const pivot = isPivotQuestion(question);
+      const pivot = isObjectQuestion(question);
       if (!pivot && !question.checks.some((check) => check.name === "value_equals_key" || check.name === "values_equal_key")) {
-        ctx.addIssue({ code: "custom", path: at("checks"), message: "Every question checks value_equals_key (or values_equal_key, or a pivot check)" });
+        ctx.addIssue({ code: "custom", path: at("checks"), message: "Every question checks value_equals_key (or values_equal_key, or a pivot, chart or conditional formatting check)" });
       }
       if (question.sheet === INSTRUCTIONS_SHEET || !TEMPLATE_SHEETS.includes(question.sheet)) {
         ctx.addIssue({ code: "custom", path: at("sheet"), message: `Answers cannot go on ${question.sheet}` });
@@ -499,9 +499,12 @@ export const generatedExamSchema = z
       }
       if (pivot) {
         // A pivot question (Level 7): one anchor cell the prompt names, an empty key (the expected values are in
-        // `pivot_values`), and its anchor may be every pivot question's (they grade one PivotTable).
+        // `pivot_values`), and its anchor may be every pivot question's (they grade one PivotTable). A chart or
+        // conditional formatting question (Level 9) likewise; its anchor is the first cell of the range it is
+        // about (data or another question's answer), so it may be written.
         if (cells.length !== 1) ctx.addIssue({ code: "custom", path: at("range"), message: `A pivot question's range is one anchor cell, not ${question.range}` });
         if (Object.keys(question.key).length > 0) ctx.addIssue({ code: "custom", path: at("key"), message: "A pivot question's key is empty" });
+        if (!isPivotQuestion(question)) return;
         for (const ref of cells) {
           if ((exam.cells[question.sheet] ?? {})[ref] !== undefined) {
             ctx.addIssue({ code: "custom", path: at("range"), message: `Answer cell ${question.sheet}!${ref} is written` });

@@ -47,7 +47,15 @@ export type ReasonKind =
   | "pivot_source_internal"
   | "pivot_source_query"
   | "pivot_source_wrong_file"
-  | "query_wrong_source";
+  | "query_wrong_source"
+  | "no_chart"
+  | "chart_type"
+  | "chart_wrong_values"
+  | "chart_wrong_categories"
+  | "no_conditional_format"
+  | "cf_wrong_rule"
+  | "cf_wrong_value"
+  | "cf_partial_range";
 
 /**
  * Why a check failed: the kind and the first cell (A1, without the sheet) it
@@ -156,6 +164,22 @@ export const REASON_TEMPLATES: Readonly<Record<ReasonKind, string>> = {
   pivot_source_wrong_file: "PivotTable sudah bersumber dari file lain, tapi file-nya bukan {expected}.",
   /** `query_source_file`: there is a query, but none reads the named file. */
   query_wrong_source: "Query Power Query untuk hasil di {ref} belum membaca file {expected}. Buat lewat Data → Get Data → From File → From Workbook.",
+  /** `chart_present`: no chart (other than PivotCharts) on any sheet. */
+  no_chart: "Belum ada grafik di file ini untuk data mulai {ref}. Blok datanya, lalu Insert → Charts.",
+  /** `chart_present`: charts exist, none of the asked type; `{expected}` is the type (`Line`). */
+  chart_type: "Sudah ada grafik, tapi belum ada grafik {expected} untuk data mulai {ref}.",
+  /** `chart_present`: a chart of the type exists, no series of it takes its values from the asked range; never names the range. */
+  chart_wrong_values: "Grafik {expected} sudah ada, tapi nilai seri-nya belum diambil dari range yang diminta soal (mulai {ref}). Cek lewat klik kanan grafik → Select Data.",
+  /** `chart_present`: the values are right, the category (axis label) range is not. */
+  chart_wrong_categories: "Nilai grafik {expected} (mulai {ref}) sudah benar, tapi label sumbunya belum dari range yang diminta soal. Cek lewat Select Data → Horizontal (Category) Axis Labels → Edit.",
+  /** `conditional_format`: no rule of the sheet touches the range; `{ref}` is its first cell. */
+  no_conditional_format: "Belum ada Conditional Formatting di range yang diminta soal (mulai {ref}). Blok range-nya, lalu Home → Conditional Formatting.",
+  /** `conditional_format`: rules touch the range, none of the asked kind; `{expected}` names it (`Highlight Cells Rules → Less Than`). */
+  cf_wrong_rule: "Conditional Formatting di range mulai {ref} belum memakai aturan {expected}.",
+  /** `conditional_format`: the asked operator is there, with another number; never names the number. */
+  cf_wrong_value: "Aturan {expected} di range mulai {ref} sudah ada, tapi angka batasnya belum sesuai soal.",
+  /** `conditional_format`: the asked rule covers only part of the range. */
+  cf_partial_range: "Aturan {expected} belum mencakup semua sel range mulai {ref}: blok dari baris pertama sampai baris data terakhir, lalu buat aturannya lagi atau ubah Applies to di Manage Rules.",
 };
 
 /** The reason's Indonesian text: `{ref}` and `{function}` filled in. */

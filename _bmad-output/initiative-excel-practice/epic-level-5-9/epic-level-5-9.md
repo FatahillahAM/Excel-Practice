@@ -53,6 +53,7 @@ Konten Level 5–9 dan adapter AI. Bukan: Ujian Akhir (epic 7).
 - Decision: 6.2 selesai — Level 5 di Production (L05-P1 graded, hintQuota 2), log Vercel tanpa warning/error; PR #45 CI hijau (user, 2026-12-03).
 - Decision: 6.3 selesai — Level 6 terbuka setelah Test L05 lulus (100), L06-P1 graded 100, penilaian tanpa restart; L7–9 Under Construction dan Materi 5 topik dicek user di Production; PR #46 CI hijau (user, 2026-12-03).
 - Decision: 6.4 selesai — Level 7 Pivot di Production: L07-P1–P5 dan Test 100, penilaian tanpa restart, log Vercel 24 jam tanpa runtime error; 8 fixture Excel 2021 hijau; PR #47 (user, 2026-12-04).
+- Decision: 6.5 selesai — Level 8 Lintas file di Production: L08-P1, P3–P5 dan Test 100 (P2 0 karena attempt lama mengunci nama file), penilaian tanpa restart, log Vercel 24 jam tanpa runtime error; 9 fixture Excel 2021 hijau; PR #48. Nama file dan sheet sumber dibuat bebas lewat PR #49 (user, 2026-12-07).
 
 - Decision: spike 6.1 selesai — semua fitur terbaca dari Excel 2021. pivot-grading: struktur (field/area/agregasi) + nilai; PivotChart dan Slicer cek keberadaan pada field yang benar. Power Query: tabel hasil + langkah M kunci (menggantikan Decision PQ sebelumnya). Level 8: external link rumus sebagai inti, Pivot dari file lain dinilai struktur + Materi Change Data Source. Parser dibuat di tiket level pemakainya (user, 2026-12-03).
 

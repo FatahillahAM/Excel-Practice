@@ -2,11 +2,12 @@ import { XMLParser, XMLValidator } from "fast-xml-parser";
 import path from "node:path";
 import JSZip from "jszip";
 import { columnIndex, columnLetters, normalizeFormula, shiftFormula } from "../../core/grading/formula.ts";
+import { readCharts, readConditionalFormats } from "./chart.ts";
 import { readExternalLinks } from "./external.ts";
 import { readPivots, sheetIds } from "./pivot.ts";
 import { decodeXmlText, isDataMashup, readMashupSection } from "./power-query.ts";
 import { readSheetParts, resolvePartName } from "./template-patch.ts";
-import type { CellReading, TableReading, WorkbookReading } from "@/core/grading/workbook-reading";
+import type { CellReading, ConditionalFormatReading, TableReading, WorkbookReading } from "@/core/grading/workbook-reading";
 import { readVbaModuleHashes, type VbaModuleHashes } from "./vba.ts";
 
 /**
@@ -31,7 +32,8 @@ import { readVbaModuleHashes, type VbaModuleHashes } from "./vba.ts";
  *
  * PivotTables, PivotCharts and Slicers are read by `pivot.ts` (per sheet
  * through its relationships; charts and Slicer caches by part name), with
- * the same tolerance: an unreadable part is left out.
+ * the same tolerance: an unreadable part is left out. Charts drawn on a sheet
+ * and its conditional formatting are read by `chart.ts` (Level 9), likewise.
  *
  * `WorkbookReading` and its cell types live in `src/core/grading/workbook-reading.ts`.
  */
@@ -114,19 +116,22 @@ export async function readWorkbook(bytes: Uint8Array): Promise<WorkbookReading> 
   const sharedStrings = await readSharedStrings(parts);
   const sheets = new Map<string, Record<string, CellReading>>();
   const tables = new Map<string, TableReading[]>();
+  const conditionalFormats = new Map<string, ConditionalFormatReading[]>();
   for (const [name, part] of sheetParts) {
     const xml = await parts.text(part);
     if (xml === null) throw new NotAWorkbookError(`sheet "${name}" points to missing part ${part}`);
     const doc = parseXml(xml, part);
     sheets.set(name, readSheet(name, doc, sharedStrings));
     tables.set(name, await readTables(parts, part, doc));
+    conditionalFormats.set(name, readConditionalFormats(xml));
   }
 
   const ids = sheetIds(await optionalText(parts, WORKBOOK_PART));
+  const sheetList = [...sheetParts].map(([name, part]) => ({ name, part, sheetId: ids.get(name) ?? null }));
   const pivots = await readPivots(
     (name) => optionalText(parts, name),
     Object.keys(zip.files),
-    [...sheetParts].map(([name, part]) => ({ name, part, sheetId: ids.get(name) ?? null })),
+    sheetList,
     (name) => sheets.get(name) ?? {},
   );
 
@@ -138,6 +143,8 @@ export async function readWorkbook(bytes: Uint8Array): Promise<WorkbookReading> 
     powerQuery: await readPowerQuery(zip, parts),
     pivots,
     externalLinks: await readExternalLinks((name) => optionalText(parts, name), WORKBOOK_PART, await optionalText(parts, WORKBOOK_PART)),
+    charts: await readCharts((name) => optionalText(parts, name), sheetList),
+    conditionalFormats: Object.fromEntries(conditionalFormats),
   };
 }
 

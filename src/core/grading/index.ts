@@ -50,9 +50,14 @@ export {
 } from "./result";
 export type { QuestionResult, Result, Tip } from "./result";
 export { findPivot, pivotchartPresent, pivotFilter, pivotPresent, pivotValues, slicerPresent, pivotSourceExternal } from "./pivot-checkers";
+export { CHART_TYPE_NAMES, boundsOf, chartPresent, conditionalFormat, covers, normalizeSheetRange, ruleName } from "./summary-checkers";
 export type {
   CellReading,
   CellType,
+  ChartPlotReading,
+  ChartReading,
+  ChartSeriesReading,
+  ConditionalFormatReading,
   ExternalLinkReading,
   PivotCellReading,
   PivotChartReading,
