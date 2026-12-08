@@ -136,7 +136,7 @@ function intAttr(node: XmlNode | undefined, name: string, fallback: number): num
 }
 
 /** The targets of a part's relationships of a type ending in `typeSuffix`, as part names. */
-async function relatedParts(read: PartText, part: string, typeSuffix: string): Promise<string[]> {
+export async function relatedParts(read: PartText, part: string, typeSuffix: string): Promise<string[]> {
   const directory = path.posix.dirname(part);
   const rels = parsePivotXml(await read(path.posix.join(directory, "_rels", `${path.posix.basename(part)}.rels`)));
   return children(child(rels ?? undefined, "Relationships"), "Relationship")

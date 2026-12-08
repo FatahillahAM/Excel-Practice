@@ -19,6 +19,9 @@ export const FUNCTION_NAME_RE = /^[A-Z][A-Z0-9]*(\.[A-Z0-9]+)*$/;
 /** A Power Query (M) library function as the query editor writes it (`Text.Trim`, `Table.Distinct`). */
 export const QUERY_STEP_RE = /^[A-Z][A-Za-z]*(\.[A-Z][A-Za-z]*)+$/;
 
+/** A sheet-qualified range as a chart series refers to it (`Data!$I$2:$I$7`, `'Ringkasan 1'!I2:I7`); `$` optional. */
+export const SHEET_RANGE_RE = new RegExp(`^(?:'(?:[^']|'')+'|[^'!:\\[\\]*?/\\\\]+)!${REF_PART}(:${REF_PART})?$`);
+
 /** A source workbook's file name as a prompt names it (`sumber-l08-p1.xlsx`): no folder. */
 export const SOURCE_FILE_RE = /^[A-Za-z0-9][A-Za-z0-9._-]*\.xlsx$/;
 
@@ -90,6 +93,18 @@ export const SOURCE_FILE_RE = /^[A-Za-z0-9][A-Za-z0-9._-]*\.xlsx$/;
  * - `pivot_source_external` (Level 8): the PivotTable takes its data from
  *   the other workbook `file` (a connection, `cacheSource type="external"`,
  *   or a range of that workbook), compared by file name without case.
+ *
+ * The Summary checks (Level 9) read the workbook's charts and conditional
+ * formatting, never the answer cells; like a pivot question, the answer
+ * range is one anchor cell the reasons name and the key is empty:
+ * - `chart_present`: a chart (any sheet) with a plot of `chartType` (`line`;
+ *   `column` and `bar` are a bar chart's `barDir`) that has a series whose
+ *   values refer to `values` (sheet-qualified; `$` and case ignored) and, when
+ *   given, whose categories refer to `categories`. Position, size, title and
+ *   style are not graded.
+ * - `conditional_format`: the question's sheet has a conditional formatting
+ *   rule of `rule` (`cellIs` with its operator and number, or `dataBar`)
+ *   whose `sqref` covers every cell of `range`. Colours are not graded.
  */
 /** The aggregations a pivot question asks for (Value Field Settings › Summarize value field by). */
 export const PIVOT_AGGREGATIONS = ["sum", "count", "average"] as const;
@@ -117,6 +132,19 @@ export const PIVOT_AREAS = ["rows", "columns", "filters", "values"] as const;
 export type PivotArea = (typeof PIVOT_AREAS)[number];
 /** The PivotChart types a question may ask for. */
 export const PIVOT_CHART_TYPES = ["clustered_column", "clustered_bar"] as const;
+
+/** The chart types a `chart_present` question may ask for (a bar chart's `barDir` gives column or bar). */
+export const CHART_TYPES = ["line", "column", "bar"] as const;
+export type ChartType = (typeof CHART_TYPES)[number];
+/** The `cellIs` operators of Highlight Cells Rules, as Excel saves them. */
+export const CELL_IS_OPERATORS = ["lessThan", "greaterThan", "lessThanOrEqual", "greaterThanOrEqual", "equal", "notEqual"] as const;
+export type CellIsOperator = (typeof CELL_IS_OPERATORS)[number];
+
+export const conditionalRuleSchema = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("cellIs"), operator: z.enum(CELL_IS_OPERATORS), value: z.number().finite() }).strict(),
+  z.object({ type: z.literal("dataBar") }).strict(),
+]);
+export type ConditionalRule = z.infer<typeof conditionalRuleSchema>;
 
 export const CHECKERS = {
   formula_present: z.object({ name: z.literal("formula_present") }).strict(),
@@ -188,6 +216,15 @@ export const CHECKERS = {
     .object({ name: z.literal("pivot_source_external"), pivot: pivotSpecSchema, file: z.string().regex(SOURCE_FILE_RE).optional() })
     .strict(),
   query_source_file: z.object({ name: z.literal("query_source_file"), file: z.string().regex(SOURCE_FILE_RE).optional() }).strict(),
+  chart_present: z
+    .object({
+      name: z.literal("chart_present"),
+      chartType: z.enum(CHART_TYPES),
+      values: z.string().regex(SHEET_RANGE_RE),
+      categories: z.string().regex(SHEET_RANGE_RE).optional(),
+    })
+    .strict(),
+  conditional_format: z.object({ name: z.literal("conditional_format"), range: z.string().regex(PLAIN_RANGE_RE), rule: conditionalRuleSchema }).strict(),
 } as const;
 
 export type CheckName = keyof typeof CHECKERS;
@@ -212,6 +249,8 @@ export const checkSchema = z.discriminatedUnion("name", [
   CHECKERS.external_link,
   CHECKERS.pivot_source_external,
   CHECKERS.query_source_file,
+  CHECKERS.chart_present,
+  CHECKERS.conditional_format,
 ]);
 
 export type Check = z.infer<typeof checkSchema>;
@@ -222,6 +261,19 @@ export const PIVOT_CHECK_NAMES: readonly CheckName[] = ["pivot_present", "pivot_
 /** A pivot question: it declares a pivot check (its range is one anchor cell, its key empty). */
 export function isPivotQuestion(question: { checks: readonly { name: string }[] }): boolean {
   return question.checks.some((check) => (PIVOT_CHECK_NAMES as readonly string[]).includes(check.name));
+}
+
+/** The checks that read the workbook's charts and conditional formatting (Level 9), not the answer cells. */
+export const SUMMARY_CHECK_NAMES: readonly CheckName[] = ["chart_present", "conditional_format"];
+
+/** A Summary object question: it declares a chart or conditional formatting check (one anchor cell, an empty key). */
+export function isSummaryObjectQuestion(question: { checks: readonly { name: string }[] }): boolean {
+  return question.checks.some((check) => (SUMMARY_CHECK_NAMES as readonly string[]).includes(check.name));
+}
+
+/** A question graded on a workbook object (PivotTable, chart, conditional formatting): one anchor cell, an empty key. */
+export function isObjectQuestion(question: { checks: readonly { name: string }[] }): boolean {
+  return isPivotQuestion(question) || isSummaryObjectQuestion(question);
 }
 
 /**

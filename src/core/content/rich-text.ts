@@ -35,7 +35,7 @@ export const plainText = (text: string) => richSegments(text).map((segment) => s
 const FUNCTION_KEYS = new Set(Array.from({ length: 12 }, (_, i) => `F${i + 1}`));
 
 /** Uppercase words in content that are not Excel function names (company forms, product codes). */
-export const UPPERCASE_ALLOWLIST: ReadonlySet<string> = new Set(["PT", "CV", "UHT", "PCB", "LED", "HVS", "QC", "PPIC", "SMT", "OK", "PO", "SKU", "ID", "UD", "NIK"]);
+export const UPPERCASE_ALLOWLIST: ReadonlySet<string> = new Set(["PT", "CV", "UHT", "PCB", "LED", "HVS", "QC", "PPIC", "SMT", "OK", "PO", "SKU", "ID", "UD", "NIK", "KPI"]);
 
 const REF = String.raw`\$?[A-Z]{1,3}\$?[1-9]\d{0,6}`;
 /**

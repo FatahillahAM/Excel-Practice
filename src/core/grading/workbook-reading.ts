@@ -167,6 +167,44 @@ export interface PivotWorkbookReading {
   slicers: SlicerReading[];
 }
 
+/** One series of a chart plot (`c:ser`): the formulas of its values and categories as saved (`Data!$I$2:$I$7`). */
+export interface ChartSeriesReading {
+  /** `c:val/c:numRef/c:f` (or `numLit`-less `strRef`); `null` when the series has no reference. */
+  values: string | null;
+  /** `c:cat/c:numRef/c:f` or `c:cat/c:strRef/c:f` (or `multiLvlStrRef`); `null` without categories. */
+  categories: string | null;
+}
+
+/** One plot of a chart (`c:lineChart`, `c:barChart`, …). */
+export interface ChartPlotReading {
+  /** As `PivotChartReading.type`: `column` or `bar` for a bar chart (`c:barDir`), `column3D`/`bar3D`, else the element's name without `Chart` (`line`, `line3D`, `pie`, …). */
+  type: string;
+  /** `c:grouping` (`standard`, `clustered`, `stacked`, …), `null` when absent. */
+  grouping: string | null;
+  series: ChartSeriesReading[];
+}
+
+/** One chart drawn on a worksheet (sheet → drawing → `xl/charts/chartN.xml`), Level 9. */
+export interface ChartReading {
+  /** The worksheet whose drawing holds it. */
+  sheet: string;
+  /** Whether it is a PivotChart (`c:pivotSource`). */
+  pivot: boolean;
+  plots: ChartPlotReading[];
+}
+
+/** One conditional formatting rule of a sheet (`conditionalFormatting/cfRule`), Level 9. */
+export interface ConditionalFormatReading {
+  /** The ranges the rule applies to (`sqref`, space-separated), A1 without `$` (`C2:C17`, `E5`). */
+  ranges: string[];
+  /** `cfRule@type` (`cellIs`, `dataBar`, `colorScale`, `expression`, …). */
+  type: string;
+  /** `cfRule@operator` (`lessThan`, …), `null` when absent. */
+  operator: string | null;
+  /** The rule's `formula` texts, in order (`700`, `$O$2`). */
+  formulas: string[];
+}
+
 export interface WorkbookReading {
   /** Per sheet name, per A1 reference (`H3`): only cells with a formula or a value. */
   sheets: Record<string, Record<string, CellReading>>;
@@ -201,4 +239,14 @@ export interface WorkbookReading {
    * is missing or unreadable is left out. Absent in readings built by hand (tests): none.
    */
   externalLinks?: ExternalLinkReading[];
+  /**
+   * The charts drawn on the worksheets (`src/adapters/workbook/chart.ts`), Level 9;
+   * an unreadable part is left out. Absent in readings built by hand (tests): none.
+   */
+  charts?: ChartReading[];
+  /**
+   * Per sheet name, its conditional formatting rules in document order, Level 9.
+   * Absent in readings built by hand (tests): none.
+   */
+  conditionalFormats?: Record<string, ConditionalFormatReading[]>;
 }

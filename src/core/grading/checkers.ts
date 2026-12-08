@@ -5,7 +5,8 @@ import { ANY_SOURCE, sameFileName } from "./file-name";
 import { shiftFormula, tokenize, type FormulaToken } from "./formula";
 import type { Reason } from "./reasons";
 import { pivotchartPresent, pivotFilter, pivotPresent, pivotSourceExternal, pivotValues, slicerPresent } from "./pivot-checkers";
-import type { CellReading, ExternalLinkReading, PivotWorkbookReading, TableReading } from "./workbook-reading";
+import { chartPresent, conditionalFormat } from "./summary-checkers";
+import type { CellReading, ChartReading, ConditionalFormatReading, ExternalLinkReading, PivotWorkbookReading, TableReading } from "./workbook-reading";
 
 /**
  * Checker primitives (AD-3): level modules declare checks by name
@@ -45,6 +46,10 @@ export interface CheckContext {
   pivots?: PivotWorkbookReading | null;
   /** The workbook's external links, in `[n]` order (`external_link`); absent: none. */
   externalLinks?: readonly ExternalLinkReading[];
+  /** The workbook's charts (`chart_present`); absent: none. */
+  charts?: readonly ChartReading[];
+  /** The conditional formatting rules of the question's sheet (`conditional_format`); absent: none. */
+  conditionalFormats?: readonly ConditionalFormatReading[];
 }
 
 export type Checker<N extends CheckName = CheckName> = (
@@ -503,6 +508,8 @@ export const CHECKER_REGISTRY: { readonly [N in CheckName]: Checker<N> } = {
   external_link: externalLink,
   pivot_source_external: pivotSourceExternal,
   query_source_file: querySourceFile,
+  chart_present: chartPresent,
+  conditional_format: conditionalFormat,
 };
 
 /** Runs one declared check on a question's answer cells (and, for `is_table`, the sheet's Tables). */

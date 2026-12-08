@@ -25,8 +25,9 @@ import * as l04p5 from "./04-cari-data/practice-5";
 import * as l04t from "./04-cari-data/test";
 import { variedKeys } from "./05-rapikan-data/parts";
 import { variedKeys as variedL06 } from "./06-rumus-modern/parts";
-import { isPivotQuestion } from "@/core/content/checks";
+import { isObjectQuestion, isPivotQuestion, isSummaryObjectQuestion } from "@/core/content/checks";
 import { PIVOT_ANCHOR, variedPivotKeys } from "./07-pivot/parts";
+import { variedKeys as variedL09 } from "./09-summary/parts";
 
 /** Two seeds per item × scenario: enough to prove the seed changes Data, cheap enough for CI. */
 const SEEDS = [1, 2] as const;
@@ -94,6 +95,16 @@ for (const id of ["L08-P1", "L08-P2", "L08-P3", "L08-P4", "L08-P5", "L08-T"]) {
     }) && exam.questions.some((question) => question.checks.some((check) => SOURCE_CHECKS.has(check.name)));
 }
 
+// L09 (6.6): every question is either a value question (keys varied: one value typed everywhere cannot pass) or a
+// chart / conditional formatting question (one anchor cell, empty key); P4, P5 and the Test grade such an object.
+// The keys themselves are recomputed in the level's items.test.ts.
+for (const id of ["L09-P1", "L09-P2", "L09-P3", "L09-P4", "L09-P5", "L09-T"]) {
+  KEY_CHECKS[id] = (exam) =>
+    exam.questions.every((question) =>
+      isObjectQuestion(question) ? isSummaryObjectQuestion(question) && Object.keys(question.key).length === 0 && !question.range.includes(":") : variedL09(question.key),
+    ) && (["L09-P1", "L09-P2", "L09-P3"].includes(id) || exam.questions.some(isSummaryObjectQuestion));
+}
+
 /** Every text of a generated exam a learner reads: cells, prompts, hints and Tips. */
 function examTexts(exam: GeneratedExam): string[] {
   const cells = Object.values(exam.cells).flatMap((sheet) => Object.values(sheet).filter((value): value is string => typeof value === "string"));
@@ -109,10 +120,10 @@ function materiTexts(item: LevelItem): string[] {
 const ITEMS = levels.flatMap((level) => level.items.map((item) => [item.id, level, item] as const));
 const knownLessons = new Set(levels.flatMap((level) => (level.lessons ?? []).map((lesson) => `${level.id}/${lesson.id}`)));
 
-describe("every item of Levels 1–8 (5.6, 6.2, 6.3, 6.4, 6.5)", () => {
-  it("has 40 Practice and 8 Test items, each with a key check", () => {
-    expect(ITEMS.filter(([, , item]) => item.kind === "practice")).toHaveLength(40);
-    expect(ITEMS.filter(([, , item]) => item.kind === "test")).toHaveLength(8);
+describe("every item of Levels 1–9 (5.6, 6.2, 6.3, 6.4, 6.5, 6.6)", () => {
+  it("has 45 Practice and 9 Test items, each with a key check", () => {
+    expect(ITEMS.filter(([, , item]) => item.kind === "practice")).toHaveLength(45);
+    expect(ITEMS.filter(([, , item]) => item.kind === "test")).toHaveLength(9);
     expect(ITEMS.filter(([id]) => !id.startsWith("L01-")).every(([id]) => KEY_CHECKS[id] !== undefined)).toBe(true);
   });
 

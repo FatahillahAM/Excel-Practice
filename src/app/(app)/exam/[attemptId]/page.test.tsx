@@ -91,7 +91,7 @@ describe("Exam page", () => {
     mocks.readAttempt.mockResolvedValue({ ok: true, value: { ...ATTEMPT, itemId: "L01-T" } });
     expect(await render()).not.toContain('data-slot="materi-trigger"');
 
-    mocks.readAttempt.mockResolvedValue({ ok: true, value: { ...ATTEMPT, itemId: "L09-P1" } });
+    mocks.readAttempt.mockResolvedValue({ ok: true, value: { ...ATTEMPT, itemId: "L10-P1" } });
     expect(await render()).not.toContain('data-slot="materi-trigger"');
   });
 

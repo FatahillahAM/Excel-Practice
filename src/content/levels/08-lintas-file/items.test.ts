@@ -137,7 +137,7 @@ describe("L08 Materi", () => {
     }
   });
 
-  it("the registry ends at Level 8 (Level 9 Under Construction)", () => {
-    expect(LAST_AVAILABLE_LEVEL).toBe(8);
+  it("the registry goes on after Level 8 (Level 9 has content since 6.6)", () => {
+    expect(LAST_AVAILABLE_LEVEL).toBeGreaterThan(8);
   });
 });
