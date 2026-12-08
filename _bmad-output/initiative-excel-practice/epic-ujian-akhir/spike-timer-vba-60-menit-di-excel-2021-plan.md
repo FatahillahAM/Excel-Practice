@@ -27,4 +27,15 @@ Buktikan `Application.OnTime` di workbook .xlsm bisa menjalankan "Finish otomati
 
 ## Hasil (diisi setelah spike)
 
+| # | Hasil | Bukti |
+|---|---|---|
+| 1 | Lulus: jalan tepat di deadline (terlambat 0 s), simpan, Excel ditutup | log 13:15–13:17 |
+| 2 | Lulus dengan catatan: OnTime menunggu edit mode selesai; tertutup setelah Enter (terlambat 9 s), teks yang diketik ikut tersimpan | log 13:28–13:30, laporan user |
+| 3 | Belum | |
+| 4 | Belum | |
+| 5 | Belum | |
+| 6 | Lulus: dibuka setelah deadline lewat langsung simpan dan tutup | log 13:22–13:23, 13:30:38 |
+
+Catatan: file yang deadline-nya lewat tidak bisa dibuka untuk diperbaiki tanpa mematikan macro (Trusted Location mengabaikan Shift); reset lewat folder non-trusted → Advanced Properties → hapus `WHE_DeadlineUtc`. Untuk v2 ini perilaku yang diinginkan.
+
 ## Review Triage Log
