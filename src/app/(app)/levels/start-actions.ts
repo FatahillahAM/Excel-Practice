@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import {
   createAttempt,
   deleteOpenAttempt,
-  findOpenAttemptId,
+  findOpenAttempt,
   listProgressAttempts,
   uploadGeneratedFile,
   writeSnapshot,
@@ -25,6 +25,7 @@ import {
   type ExamSnapshot,
   type GeneratedExam,
 } from "@/core/content/level-module";
+import { closeIfExpired } from "@/app/api/attempts/lazy-close";
 import { canStart, levelProgress, toGradedAttempts, type StartRefusal } from "@/core/progress";
 import { findItem, levels } from "@/content/levels";
 import type { StartError } from "@/messages/id";
@@ -129,6 +130,7 @@ async function start(formData: FormData): Promise<StartState | { redirectTo: str
     scenarioId: scenario.id,
     seed,
     hintQuota: level.hintQuota,
+    ...(level.timeLimitS === undefined ? {} : { timeLimitS: level.timeLimitS }),
     questions: exam.questions,
   } satisfies ExamSnapshot);
   if (!checkedSnapshot.success) {
@@ -158,15 +160,43 @@ async function start(formData: FormData): Promise<StartState | { redirectTo: str
     return { status: "error", error: "startFailed" };
   }
 
-  const created = await createAttempt(supabase, {
-    itemId: item.id,
-    tokenSha256: hash,
-    templateVersion: generated.templateVersion,
-  });
+  const row = { itemId: item.id, tokenSha256: hash, templateVersion: generated.templateVersion };
+  let created = await createAttempt(supabase, row);
+  if (!created.ok && created.reason === "open_attempt_exists") {
+    // A final-exam attempt past its deadline still holds the one-in-progress index until it is closed (7.2, lazy close).
+    const open = await findOpenAttempt(supabase, user.id);
+    const closed = open.ok && open.value !== null && (await closeIfExpired(open.value));
+    if (!closed) return { status: "blocked", attemptId: open.ok ? (open.value?.id ?? null) : null };
+    created = await createAttempt(supabase, row);
+  }
   if (!created.ok) {
     if (created.reason === "failed") return { status: "error", error: "startFailed" };
-    const open = await findOpenAttemptId(supabase, user.id);
-    return { status: "blocked", attemptId: open.ok ? open.value : null };
+    const open = await findOpenAttempt(supabase, user.id);
+    return { status: "blocked", attemptId: open.ok ? (open.value?.id ?? null) : null };
+  }
+
+  if (typeof created.deadlineAt === "string") {
+    // Timed item (Ujian Akhir): the file carries the database's deadline as `WHE_DeadlineUtc` (7.2), known only after the insert.
+    try {
+      generated = await generateExamWorkbook({
+        token,
+        serverUrl: requestOrigin(await headers()),
+        cells: exam.cells,
+        deadlineUtc: created.deadlineAt,
+      });
+    } catch (error) {
+      const deleted = await deleteOpenAttempt(supabase, created.id).catch(() => false);
+      console.error(
+        JSON.stringify({
+          event: "attempt.generate_failed",
+          ...context,
+          attemptId: created.id,
+          deleted,
+          name: error instanceof Error ? error.name : typeof error,
+        }),
+      );
+      return { status: "error", error: "startFailed" };
+    }
   }
 
   const written = await writeStartSnapshot(user.id, created.id, snapshot);

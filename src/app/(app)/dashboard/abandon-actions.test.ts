@@ -7,7 +7,11 @@ const mocks = vi.hoisted(() => ({
   revalidatePath: vi.fn(),
   getSessionUser: vi.fn(),
   abandon: vi.fn(),
+  readAttempt: vi.fn(),
+  closeExpiredAttempt: vi.fn(),
 }));
+const SERVICE = { service: true };
+vi.mock("@/adapters/supabase/service", () => ({ createServiceClient: () => SERVICE }));
 const SUPABASE = { session: true };
 vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
@@ -15,7 +19,12 @@ vi.mock("@/adapters/supabase/auth", () => ({ getSessionUser: mocks.getSessionUse
 vi.mock("@/adapters/supabase/server", () => ({ createClient: async () => SUPABASE }));
 vi.mock("@/adapters/supabase/attempts", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/adapters/supabase/attempts")>();
-  return { isAttemptId: actual.isAttemptId, abandon: mocks.abandon };
+  return {
+    isAttemptId: actual.isAttemptId,
+    abandon: mocks.abandon,
+    readAttempt: mocks.readAttempt,
+    closeExpiredAttempt: mocks.closeExpiredAttempt,
+  };
 });
 
 import { abandonAttempt, type AbandonState } from "./abandon-actions";
@@ -34,6 +43,7 @@ let logs: { mock: { calls: unknown[][] } };
 let errors: { mock: { calls: unknown[][] } };
 beforeEach(() => {
   mocks.getSessionUser.mockResolvedValue({ id: "user-1", email: null });
+  mocks.readAttempt.mockResolvedValue({ ok: true, value: { id: ID, status: "open", deadlineAt: null } });
   logs = vi.spyOn(console, "log").mockImplementation(() => {});
   errors = vi.spyOn(console, "error").mockImplementation(() => {});
 });
@@ -117,5 +127,19 @@ describe("abandonAttempt", () => {
     for (const line of [...logs.mock.calls, ...errors.mock.calls]) {
       expect(String(line[0])).not.toMatch(/token|sha256|@/i);
     }
+  });
+});
+
+describe("abandonAttempt: the final exam's time limit (7.2)", () => {
+  it("closes a final-exam attempt past deadline + grace by time instead of abandoning it", async () => {
+    mocks.readAttempt.mockResolvedValue({
+      ok: true,
+      value: { id: ID, status: "open", deadlineAt: new Date(Date.now() - 60_000).toISOString() },
+    });
+    mocks.closeExpiredAttempt.mockResolvedValue({ ok: true, value: true });
+    expect(await abandonAttempt(IDLE, form())).toEqual({ status: "done" });
+    expect(mocks.closeExpiredAttempt).toHaveBeenCalledWith(SERVICE, ID);
+    expect(mocks.abandon).not.toHaveBeenCalled();
+    expectRevalidated();
   });
 });

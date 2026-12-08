@@ -15,6 +15,13 @@ export const RejectionCode = {
   ALREADY_GRADED: "ALREADY_GRADED",
   /** The attempt was abandoned or closed. */
   ATTEMPT_CLOSED: "ATTEMPT_CLOSED",
+  /**
+   * The final exam's time limit passed (deadline + 30 s grace, ticket 7.2):
+   * the attempt is, or is now, `closed` by time. Added after template v1:
+   * v1's Finish macro shows its generic "send failed" text for it; template
+   * v2 (ticket 7.3) maps it to its own message box.
+   */
+  TIME_LIMIT_PASSED: "TIME_LIMIT_PASSED",
 } as const;
 
 export type RejectionCode = (typeof RejectionCode)[keyof typeof RejectionCode];

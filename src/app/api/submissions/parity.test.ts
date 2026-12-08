@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   downloadSubmissionFile: vi.fn(),
   loadForGrading: vi.fn(),
   changeStatus: vi.fn(),
+  closeExpiredAttempt: vi.fn(),
 }));
 vi.mock("next/server", () => ({ after: mocks.after }));
 vi.mock("@/adapters/supabase/auth", () => ({ getSessionUser: mocks.getSessionUser }));
@@ -21,6 +22,7 @@ vi.mock("@/adapters/supabase/attempts", () => ({
   downloadSubmissionFile: mocks.downloadSubmissionFile,
   loadForGrading: mocks.loadForGrading,
   changeStatus: mocks.changeStatus,
+  closeExpiredAttempt: mocks.closeExpiredAttempt,
 }));
 
 import { CURRENT_TEMPLATE_VERSION } from "@/adapters/workbook/templates";
@@ -146,5 +148,31 @@ describe("macro and upload grade the same Excel 2021-saved file to the same Resu
     const upload = await gradeThrough("upload", bytes);
     expect(upload).toEqual(macro);
     expect(macro).toEqual(resultOf(EXPECTED_EXCEL[name], snapshot));
+  });
+});
+
+describe("the final exam's time limit (7.2): both channels refuse a late file with the same code", () => {
+  it.each(["macro", "upload"] as const)("%s: TIME_LIMIT_PASSED, nothing stored, the attempt closed", async (channel) => {
+    stored = null;
+    status = "open";
+    mocks.findAttemptByTokenHash.mockImplementation(async () => ({
+      ok: true,
+      value: { id: ATTEMPT_ID, userId: USER_ID, status, templateVersion: CURRENT_TEMPLATE_VERSION, deadlineAt: "2026-12-08T10:00:00Z" },
+    }));
+    mocks.closeExpiredAttempt.mockResolvedValue({ ok: true, value: true });
+    const headers: Record<string, string> = { "content-type": "application/octet-stream" };
+    if (channel === "macro") headers["x-attempt-token"] = FIXTURE_TOKEN;
+    const request = new Request(`https://example.test/api/submissions/${channel}`, {
+      method: "POST",
+      headers,
+      body: Buffer.from(files.get(VARIANTS[0])!),
+    });
+    const response = await (channel === "macro" ? macroPOST : uploadPOST)(request);
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ ok: false, code: "TIME_LIMIT_PASSED" });
+    expect(mocks.closeExpiredAttempt).toHaveBeenCalledWith(SERVICE, ATTEMPT_ID);
+    expect(mocks.storeSubmissionFile).not.toHaveBeenCalled();
+    expect(mocks.markReceived).not.toHaveBeenCalled();
+    expect(mocks.after).not.toHaveBeenCalled();
   });
 });

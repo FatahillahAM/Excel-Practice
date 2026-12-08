@@ -86,6 +86,12 @@ export const examMessages = {
   gradingFailed: "Penilaian gagal. Coba lagi, ya — file kamu aman.",
   /** Try again did not go through (the Login "network" row). */
   retryFailed: "Koneksi lagi bermasalah. Coba lagi sebentar, ya.",
+  /** Ujian Akhir (7.2): the time left reached 0 while the attempt is still open (upload off; the macro's auto-Finish may still arrive within the grace). */
+  timeUp: "Waktu habis, kirim lewat Finish sedang diproses.",
+  /** Ujian Akhir: the attempt was closed by the time limit. */
+  closedByTime: "Waktu habis, percobaan dihitung tidak lolos.",
+  /** Exam Timer announcements (EXPERIENCE.md › Exam Timer): only at 10, 5 and 1 minutes left. */
+  minutesLeft: (minutes: number) => `Sisa waktu ${minutes} menit.`,
 } as const;
 
 /** Results (EXPERIENCE.md › Results). */
@@ -135,6 +141,8 @@ export const uploadMessages = {
   ALREADY_GRADED: "File ini sudah dinilai. Hasilnya ada di History, ya.",
   /** "Rejected — attempt already closed" row. */
   ATTEMPT_CLOSED: "Percobaan ini sudah ditutup, jadi file-nya nggak bisa dinilai. Mulai percobaan baru, ya.",
+  /** "Rejected — time limit passed" row (Ujian Akhir, 7.2): sent after the deadline and its grace; the attempt counts as not passed. */
+  TIME_LIMIT_PASSED: "Waktu habis, jadi file ini nggak bisa dinilai. Percobaan ini dihitung tidak lolos.",
   /** "Too large" row (Upload + macro): larger than 4 MiB, refused before sending or by the server's 413. */
   FILE_TOO_LARGE: "File ini terlalu besar (maksimal 4 MB). Pakai file .xlsm asli dari Start, ya.",
   /** The request failed or the server faulted (the Login "network" row). */
@@ -158,6 +166,8 @@ export const macroMessages = {
   ALREADY_GRADED: uploadMessages.ALREADY_GRADED,
   IDENTITY_ALTERED: uploadMessages.IDENTITY_ALTERED,
   ATTEMPT_CLOSED: uploadMessages.ATTEMPT_CLOSED,
+  /** Template v2 only (ticket 7.3 adds it to `modFinish.bas`): v1 shows `sendFailed` for this code. */
+  TIME_LIMIT_PASSED: uploadMessages.TIME_LIMIT_PASSED,
   /** "Not an Excel file" (Macro) row: unlike the Upload row it says to upload this same file. */
   NOT_EXCEL: "Server nggak bisa membaca file ini sebagai file Excel. Upload file ini lewat web, ya.",
   /** "Too large" row: larger than `MAX_SUBMISSION_BYTES` locally, or HTTP 413; the same text as upload. */

@@ -4,6 +4,7 @@ import { getSessionUser } from "@/adapters/supabase/auth";
 import { createClient } from "@/adapters/supabase/server";
 import { itemLabel } from "@/core/content/level-module";
 import { elapsedSeconds } from "@/core/services/attempts";
+import { closeIfExpired } from "@/app/api/attempts/lazy-close";
 import { findItem } from "@/content/levels";
 import { formatElapsed } from "./exam/[attemptId]/exam-time";
 
@@ -45,6 +46,8 @@ export async function loadOpenAttempt(): Promise<OpenAttempt | null | "failed"> 
     if (!read.ok) return "failed";
     if (read.value === null) return null;
     const attempt = read.value;
+    // A final-exam attempt past its deadline is closed on this read (7.2, lazy close): no card, Start is free.
+    if (await closeIfExpired(attempt)) return null;
     // After the session read: request time, so the page is dynamic.
     const elapsed = elapsedSeconds(attempt.startedAt, Date.now());
     return { attempt, elapsed };

@@ -11,7 +11,8 @@ import { UNAUTHENTICATED } from "@/adapters/supabase/auth-rules";
 import { createClient } from "@/adapters/supabase/server";
 import { createServiceClient } from "@/adapters/supabase/service";
 import { GRADING_RESTART_AFTER_S, GRADING_RESTART_CAP, scheduleGrading } from "@/app/api/submissions/grading";
-import { elapsedSeconds } from "@/core/services/attempts";
+import { elapsedSeconds, remainingSeconds } from "@/core/services/attempts";
+import { closeIfExpired } from "../../lazy-close";
 
 export interface AttemptStatusData {
   status: AttemptStatus;
@@ -19,6 +20,10 @@ export interface AttemptStatusData {
   elapsedSeconds: number;
   /** The Result to move to (`/results/<resultId>`): the attempt id once it is `graded` with a stored Result that passes `resultSchema`, else `null`. */
   resultId: string | null;
+  /** Final exam only (7.2): ISO `deadline_at`, else `null`. */
+  deadlineAt: string | null;
+  /** Final exam only: whole seconds until `deadline_at` (no grace), never negative; `null` without a time limit. */
+  remainingSeconds: number | null;
 }
 
 export type AttemptStatusBody = { ok: true; data: AttemptStatusData } | { ok: false; code: string };
@@ -65,11 +70,16 @@ export async function GET(_request: Request, { params }: { params: Promise<{ att
 
   let status = attempt.value.status;
   if (status === "received") status = await restartIfStuck(attempt.value);
+  // 7.2: an open final-exam attempt past deadline + grace is closed on this poll (no cron).
+  if (status === "open" && (await closeIfExpired(attempt.value))) status = "closed";
 
+  const now = Date.now();
   const data: AttemptStatusData = {
     status,
-    elapsedSeconds: elapsedSeconds(attempt.value.startedAt, Date.now()),
+    elapsedSeconds: elapsedSeconds(attempt.value.startedAt, now),
     resultId,
+    deadlineAt: attempt.value.deadlineAt ?? null,
+    remainingSeconds: remainingSeconds(attempt.value.deadlineAt ?? null, now),
   };
   return json({ ok: true, data }, 200);
 }

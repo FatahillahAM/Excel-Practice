@@ -10,7 +10,8 @@ const mocks = vi.hoisted(() => ({
   ensureProfile: vi.fn(),
   createAttempt: vi.fn(),
   deleteOpenAttempt: vi.fn(),
-  findOpenAttemptId: vi.fn(),
+  findOpenAttempt: vi.fn(),
+  closeExpiredAttempt: vi.fn(),
   listProgressAttempts: vi.fn(),
   uploadGeneratedFile: vi.fn(),
   generateExamWorkbook: vi.fn(),
@@ -34,7 +35,8 @@ vi.mock("@/adapters/supabase/profiles", () => ({
 vi.mock("@/adapters/supabase/attempts", () => ({
   createAttempt: mocks.createAttempt,
   deleteOpenAttempt: mocks.deleteOpenAttempt,
-  findOpenAttemptId: mocks.findOpenAttemptId,
+  findOpenAttempt: mocks.findOpenAttempt,
+  closeExpiredAttempt: mocks.closeExpiredAttempt,
   listProgressAttempts: mocks.listProgressAttempts,
   uploadGeneratedFile: mocks.uploadGeneratedFile,
   writeSnapshot: mocks.writeSnapshot,
@@ -96,7 +98,8 @@ beforeEach(() => {
   mocks.ensureProfile.mockResolvedValue("created");
   mocks.createAttempt.mockResolvedValue({ ok: true, id: ID });
   mocks.deleteOpenAttempt.mockResolvedValue(true);
-  mocks.findOpenAttemptId.mockResolvedValue({ ok: true, value: OTHER_ID });
+  mocks.findOpenAttempt.mockResolvedValue({ ok: true, value: { id: OTHER_ID, status: "received", deadlineAt: null } });
+  mocks.closeExpiredAttempt.mockResolvedValue({ ok: true, value: false });
   mocks.uploadGeneratedFile.mockResolvedValue(true);
   mocks.listProgressAttempts.mockResolvedValue({ ok: true, value: [] });
   mocks.writeSnapshot.mockResolvedValue(true);
@@ -445,13 +448,45 @@ describe("startAttempt", () => {
   it("refuses a second Start (unique index) and links to the attempt in progress", async () => {
     mocks.createAttempt.mockResolvedValue({ ok: false, reason: "open_attempt_exists" });
     expect(await start()).toEqual({ status: "blocked", attemptId: OTHER_ID });
-    expect(mocks.findOpenAttemptId).toHaveBeenCalledWith(SUPABASE, "user-1");
+    expect(mocks.findOpenAttempt).toHaveBeenCalledWith(SUPABASE, "user-1");
+    expect(mocks.closeExpiredAttempt).not.toHaveBeenCalled();
     expect(mocks.uploadGeneratedFile).not.toHaveBeenCalled();
   });
 
   it("still refuses when the attempt in progress cannot be read", async () => {
     mocks.createAttempt.mockResolvedValue({ ok: false, reason: "open_attempt_exists" });
-    mocks.findOpenAttemptId.mockResolvedValue({ ok: false });
+    mocks.findOpenAttempt.mockResolvedValue({ ok: false });
     expect(await start()).toEqual({ status: "blocked", attemptId: null });
+  });
+
+  it("closes a final-exam attempt past its deadline (lazy close, 7.2), then starts", async () => {
+    const expired = { id: OTHER_ID, status: "open", deadlineAt: new Date(Date.now() - 3_600_000).toISOString() };
+    mocks.createAttempt
+      .mockResolvedValueOnce({ ok: false, reason: "open_attempt_exists" })
+      .mockResolvedValueOnce({ ok: true, id: ID, deadlineAt: null });
+    mocks.findOpenAttempt.mockResolvedValue({ ok: true, value: expired });
+    mocks.closeExpiredAttempt.mockResolvedValue({ ok: true, value: true });
+    expect(await start()).toEqual({ redirected: `/exam/${ID}?download=1` });
+    expect(mocks.closeExpiredAttempt).toHaveBeenCalledWith(SERVICE, OTHER_ID);
+    expect(mocks.createAttempt).toHaveBeenCalledTimes(2);
+  });
+
+  it("stays blocked by a final-exam attempt whose time is not up", async () => {
+    const running = { id: OTHER_ID, status: "open", deadlineAt: new Date(Date.now() + 600_000).toISOString() };
+    mocks.createAttempt.mockResolvedValue({ ok: false, reason: "open_attempt_exists" });
+    mocks.findOpenAttempt.mockResolvedValue({ ok: true, value: running });
+    expect(await start()).toEqual({ status: "blocked", attemptId: OTHER_ID });
+    expect(mocks.closeExpiredAttempt).not.toHaveBeenCalled();
+    expect(mocks.createAttempt).toHaveBeenCalledTimes(1);
+  });
+
+  it("writes WHE_DeadlineUtc into the file when the database stamped a deadline (timed item)", async () => {
+    const deadline = "2026-12-08T11:00:00+00:00";
+    mocks.createAttempt.mockResolvedValue({ ok: true, id: ID, deadlineAt: deadline });
+    expect(await start()).toEqual({ redirected: `/exam/${ID}?download=1` });
+    expect(mocks.generateExamWorkbook).toHaveBeenCalledTimes(2);
+    expect(mocks.generateExamWorkbook.mock.calls[1][0]).toMatchObject({ deadlineUtc: deadline });
+    const bytes = mocks.uploadGeneratedFile.mock.calls[0][2] as Uint8Array;
+    expect((await readWorkbook(bytes)).properties.WHE_DeadlineUtc).toBe("2026-12-08T11:00:00.000Z");
   });
 });

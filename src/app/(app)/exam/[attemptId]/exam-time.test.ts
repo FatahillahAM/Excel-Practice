@@ -5,8 +5,11 @@ import {
   formatElapsed,
   isGradingSlow,
   reanchor,
+  reanchorRemaining,
   receivedAnchorOnChange,
+  remainingAt,
   slowGradingWaitMs,
+  timerAnnouncement,
 } from "./exam-time";
 
 describe("formatElapsed", () => {
@@ -104,5 +107,48 @@ describe("receivedAnchorOnChange", () => {
     expect(receivedAnchorOnChange("open", "grading_failed", 5_000)).toBeNull();
     expect(receivedAnchorOnChange("received", "graded", 5_000)).toBeNull();
     expect(receivedAnchorOnChange("open", "open", 5_000)).toBeNull();
+  });
+});
+
+describe("remainingAt (Ujian Akhir, 7.2)", () => {
+  it("counts down whole seconds from the server's base", () => {
+    expect(remainingAt(600, 1000, 1000)).toBe(600);
+    expect(remainingAt(600, 1000, 1999)).toBe(600);
+    expect(remainingAt(600, 1000, 2000)).toBe(599);
+    expect(remainingAt(600, 1000, 61_000)).toBe(540);
+  });
+
+  it("never goes negative", () => {
+    expect(remainingAt(5, 0, 60_000)).toBe(0);
+    expect(remainingAt(-3, 0, 0)).toBe(0);
+  });
+
+  it("shows the base when the clock went backwards", () => {
+    expect(remainingAt(600, 5000, 1000)).toBe(600);
+  });
+});
+
+describe("timerAnnouncement", () => {
+  it.each([
+    [3600, null],
+    [601, null],
+    [600, 10],
+    [301, 10],
+    [300, 5],
+    [61, 5],
+    [60, 1],
+    [1, 1],
+    [0, null],
+  ])("%d s left → %s", (remaining, minutes) => {
+    expect(timerAnnouncement(remaining)).toBe(minutes);
+  });
+});
+
+describe("reanchorRemaining", () => {
+  it("keeps the smaller value on a 0–1 s lag, else takes the server's", () => {
+    expect(reanchorRemaining(100, 101)).toBe(100);
+    expect(reanchorRemaining(100, 100)).toBe(100);
+    expect(reanchorRemaining(100, 90)).toBe(90);
+    expect(reanchorRemaining(100, 110)).toBe(110);
   });
 });

@@ -47,6 +47,11 @@ export interface Attempt {
    * The status endpoint escalates to `grading_failed` at `GRADING_RESTART_CAP`.
    */
   gradingRestarts: number;
+  /**
+   * ISO 8601 `deadline_at`, stamped by the database on Start for the final
+   * exam (`UA`) only (migration 20261208000001); `null` for every other item.
+   */
+  deadlineAt: string | null;
 }
 
 /** What a submission path needs of an attempt found by its token hash. */
@@ -56,6 +61,8 @@ export interface AttemptIdentity {
   userId: string;
   status: AttemptStatus;
   templateVersion: number;
+  /** `deadline_at` (final exam only), else `null`. */
+  deadlineAt: string | null;
 }
 
 /** A read that can fail: `ok: false` when the database could not answer (already logged). */
@@ -75,7 +82,7 @@ export type ChangeStatusResult =
 export type AbandonResult = ChangeStatusResult | { outcome: "not_found" };
 
 export type CreateAttemptResult =
-  | { ok: true; id: string }
+  | { ok: true; id: string; /** `deadline_at` the database stamped (final exam only), else `null`. */ deadlineAt: string | null }
   | { ok: false; reason: "open_attempt_exists" | "failed" };
 
 export const ATTEMPT_FILES_BUCKET = "attempt-files";
@@ -88,7 +95,7 @@ const UNIQUE_VIOLATION = "23505";
 /** The partial unique index on attempts in progress (migration 20261102000001). */
 const IN_PROGRESS_INDEX = "attempts_one_in_progress_idx";
 export const ATTEMPT_COLUMNS =
-  "id, user_id, item_id, status, template_version, started_at, received_at, grading_requested_at, grading_restarts";
+  "id, user_id, item_id, status, template_version, started_at, received_at, grading_requested_at, grading_restarts, deadline_at";
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** `attempt-files/<attemptId>/generated.xlsm` (Consistency Conventions › Storage paths). */
@@ -130,7 +137,7 @@ export async function createAttempt(
         token_sha256: attempt.tokenSha256,
         template_version: attempt.templateVersion,
       })
-      .select("id")
+      .select("id, deadline_at")
       .single();
     if (error) {
       const names = `${error.message ?? ""} ${(error as { details?: string }).details ?? ""}`;
@@ -140,12 +147,13 @@ export async function createAttempt(
       logError("attempt.create_failed", error.code);
       return { ok: false, reason: "failed" };
     }
-    const id = (data as { id?: unknown } | null)?.id;
+    const row = data as { id?: unknown; deadline_at?: unknown } | null;
+    const id = row?.id;
     if (typeof id !== "string") {
       logError("attempt.create_failed", "no_id");
       return { ok: false, reason: "failed" };
     }
-    return { ok: true, id };
+    return { ok: true, id, deadlineAt: typeof row?.deadline_at === "string" ? row.deadline_at : null };
   } catch (error) {
     logError("attempt.create_failed", errorName(error));
     return { ok: false, reason: "failed" };
@@ -319,7 +327,7 @@ export async function findAttemptByTokenHash(
   try {
     const { data, error } = await service
       .from(TABLE)
-      .select("id, user_id, status, template_version")
+      .select("id, user_id, status, template_version, deadline_at")
       .eq("token_sha256", tokenSha256)
       .maybeSingle();
     if (error) {
@@ -327,10 +335,16 @@ export async function findAttemptByTokenHash(
       return { ok: false };
     }
     if (!data) return { ok: true, value: null };
-    const row = data as Pick<AttemptRow, "id" | "status" | "template_version"> & { user_id: string };
+    const row = data as Pick<AttemptRow, "id" | "status" | "template_version" | "deadline_at"> & { user_id: string };
     return {
       ok: true,
-      value: { id: row.id, userId: row.user_id, status: row.status, templateVersion: row.template_version },
+      value: {
+        id: row.id,
+        userId: row.user_id,
+        status: row.status,
+        templateVersion: row.template_version,
+        deadlineAt: row.deadline_at ?? null,
+      },
     };
   } catch (error) {
     logError("attempt.find_by_token_failed", errorName(error));
@@ -416,6 +430,29 @@ export async function claimGradingRestart(service: SupabaseClient, attemptId: st
     return { ok: true, value: data === true };
   } catch (error) {
     logError("attempt.claim_restart_failed", errorName(error));
+    return { ok: false };
+  }
+}
+
+/**
+ * The lazy close (ticket 7.2, service role only): `close_expired_attempt`
+ * (migration 20261208000001) moves an `open` final-exam attempt to `closed`
+ * once `deadline_at` + 30 s has passed on the database's clock. `value:
+ * true` when the attempt is closed by time (now or before); `false` while
+ * time is left, for an attempt without a deadline or one that left `open`;
+ * `ok: false` when the database could not answer (logged).
+ */
+export async function closeExpiredAttempt(service: SupabaseClient, attemptId: string): Promise<Read<boolean>> {
+  if (!isAttemptId(attemptId)) return { ok: true, value: false };
+  try {
+    const { data, error } = await service.rpc("close_expired_attempt", { p_attempt_id: attemptId });
+    if (error) {
+      logError("attempt.close_expired_failed", error.code);
+      return { ok: false };
+    }
+    return { ok: true, value: data === true };
+  } catch (error) {
+    logError("attempt.close_expired_failed", errorName(error));
     return { ok: false };
   }
 }
@@ -869,6 +906,7 @@ interface AttemptRow {
   received_at: string | null;
   grading_requested_at: string | null;
   grading_restarts: number;
+  deadline_at?: string | null;
 }
 
 function toAttempt(row: AttemptRow): Attempt {
@@ -882,6 +920,7 @@ function toAttempt(row: AttemptRow): Attempt {
     receivedAt: row.received_at,
     gradingRequestedAt: row.grading_requested_at ?? null,
     gradingRestarts: row.grading_restarts ?? 0,
+    deadlineAt: row.deadline_at ?? null,
   };
 }
 

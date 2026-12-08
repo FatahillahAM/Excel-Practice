@@ -5,6 +5,7 @@ import {
   ATTEMPT_COLUMNS,
   changeStatus,
   claimGradingRestart,
+  closeExpiredAttempt,
   createAttempt,
   deleteOpenAttempt,
   downloadGeneratedFile,
@@ -81,11 +82,11 @@ describe("createAttempt", () => {
 
   it("inserts only item, token hash and template version (never the snapshot), and returns the new id", async () => {
     const { client, from, calls } = fakeClient({ data: { id: ID }, error: null });
-    expect(await createAttempt(client, attempt)).toEqual({ ok: true, id: ID });
+    expect(await createAttempt(client, attempt)).toEqual({ ok: true, id: ID, deadlineAt: null });
     expect(from).toHaveBeenCalledWith("attempts");
     expect(calls).toEqual([
       ["insert", [{ item_id: "L01-P1", token_sha256: HASH, template_version: 1 }]],
-      ["select", ["id"]],
+      ["select", ["id, deadline_at"]],
       ["single", []],
     ]);
   });
@@ -217,6 +218,7 @@ describe("findOpenAttempt", () => {
         receivedAt: row.received_at,
         gradingRequestedAt: row.grading_requested_at,
         gradingRestarts: 1,
+        deadlineAt: null,
       },
     });
     expect(calls).toEqual([
@@ -281,6 +283,7 @@ describe("readAttempt", () => {
         receivedAt: null,
         gradingRequestedAt: null,
         gradingRestarts: 0,
+        deadlineAt: null,
       },
     });
     expect(calls[1]).toEqual(["eq", ["id", ID]]);
@@ -386,10 +389,10 @@ describe("findAttemptByTokenHash (service role)", () => {
     const { client, calls } = fakeClient({ data: { id: ID, user_id: "user-1", status: "open", template_version: 1 }, error: null });
     expect(await findAttemptByTokenHash(client, HASH)).toEqual({
       ok: true,
-      value: { id: ID, userId: "user-1", status: "open", templateVersion: 1 },
+      value: { id: ID, userId: "user-1", status: "open", templateVersion: 1, deadlineAt: null },
     });
     expect(calls).toEqual([
-      ["select", ["id, user_id, status, template_version"]],
+      ["select", ["id, user_id, status, template_version, deadline_at"]],
       ["eq", ["token_sha256", HASH]],
       ["maybeSingle", []],
     ]);
@@ -461,6 +464,41 @@ describe("changeStatus (AD-5)", () => {
     });
     expect(await changeStatus(threw.client, ID, "open", "abandon")).toEqual({ outcome: "failed" });
     expect(errors).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("closeExpiredAttempt (service role, 7.2 lazy close)", () => {
+  function fakeRpc(answer: () => Promise<Result>) {
+    const rpc = vi.fn(answer);
+    return { client: { rpc } as unknown as SupabaseClient, rpc };
+  }
+
+  it("calls close_expired_attempt with the attempt id and answers its boolean", async () => {
+    const { client, rpc } = fakeRpc(async () => ({ data: true, error: null }));
+    expect(await closeExpiredAttempt(client, ID)).toEqual({ ok: true, value: true });
+    expect(rpc).toHaveBeenCalledWith("close_expired_attempt", { p_attempt_id: ID });
+    expect(await closeExpiredAttempt(fakeRpc(async () => ({ data: false, error: null })).client, ID)).toEqual({ ok: true, value: false });
+  });
+
+  it("is false for a segment that is not a uuid, not ok on an error or a throw (logged)", async () => {
+    const { client, rpc } = fakeRpc(async () => ({ data: true, error: null }));
+    expect(await closeExpiredAttempt(client, "nope")).toEqual({ ok: true, value: false });
+    expect(rpc).not.toHaveBeenCalled();
+    expect(await closeExpiredAttempt(fakeRpc(async () => ({ data: null, error: { code: "42501", message: "x" } })).client, ID)).toEqual({ ok: false });
+    expect(await closeExpiredAttempt(fakeRpc(() => Promise.reject(new TypeError("x"))).client, ID)).toEqual({ ok: false });
+    expect(errors.mock.calls.map(([line]) => JSON.parse(String(line)))).toEqual([
+      { event: "attempt.close_expired_failed", code: "42501" },
+      { event: "attempt.close_expired_failed", code: "TypeError" },
+    ]);
+  });
+
+  it("maps deadline_at from createAttempt's insert", async () => {
+    const { client } = fakeClient({ data: { id: ID, deadline_at: "2026-12-08T11:00:00+00:00" }, error: null });
+    expect(await createAttempt(client, { itemId: "UA", tokenSha256: HASH, templateVersion: 1 })).toEqual({
+      ok: true,
+      id: ID,
+      deadlineAt: "2026-12-08T11:00:00+00:00",
+    });
   });
 });
 

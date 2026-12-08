@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { findAttemptByTokenHash, markReceived, storeSubmissionFile } from "@/adapters/supabase/attempts";
+import { closeExpiredAttempt, findAttemptByTokenHash, markReceived, storeSubmissionFile } from "@/adapters/supabase/attempts";
 import { createServiceClient } from "@/adapters/supabase/service";
 import { workbookPort } from "@/adapters/workbook/submission";
 import type { SubmissionPorts } from "@/core/submission";
@@ -45,12 +45,16 @@ export function serviceSubmissionPorts(
         const found = await findAttemptByTokenHash(client, hash);
         if (!found.ok || found.value === null) return found;
         if (ownerId !== null && found.value.userId !== ownerId) return { ok: true, value: null };
-        const { id, status, templateVersion } = found.value;
-        return { ok: true, value: { id, status, templateVersion } };
+        const { id, status, templateVersion, deadlineAt } = found.value;
+        return { ok: true, value: { id, status, templateVersion, deadlineAt } };
       },
       markReceived: async (attemptId) => {
         const client = serviceClient();
         return client === null ? { ok: false } : markReceived(client, attemptId);
+      },
+      closeIfExpired: async (attemptId) => {
+        const client = serviceClient();
+        return client === null ? { ok: false } : closeExpiredAttempt(client, attemptId);
       },
     },
     files: {

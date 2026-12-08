@@ -28,13 +28,16 @@ import {
  * no upload progress), input disabled. Rejected: the reason in `role="alert"`
  * with the pick-again control. Accepted or duplicate: `onReceived(status)`,
  * and the exam screen moves on (the Dropzone is rendered only while `open`).
+ * `disabled` (Ujian Akhir at 0 seconds left, 7.2): nothing can be picked or dropped.
  */
 export function UploadDropzone({
   onReceived,
   onSessionLost,
+  disabled = false,
 }: {
   onReceived: (status: AttemptStatus) => void;
   onSessionLost: () => void;
+  disabled?: boolean;
 }) {
   const [state, setState] = useState<DropzoneState>({ kind: "ready" });
   const [dragOver, setDragOver] = useState(false);
@@ -44,7 +47,7 @@ export function UploadDropzone({
   const uploading = state.kind === "uploading";
 
   async function send(file: File | null) {
-    if (file === null || inFlight.current) return;
+    if (file === null || inFlight.current || disabled) return;
     if (tooLarge(file.size)) {
       setState({ kind: "rejected", message: uploadMessages.FILE_TOO_LARGE });
       return;
@@ -81,8 +84,8 @@ export function UploadDropzone({
 
   function onDragOver(event: DragEvent<HTMLElement>) {
     event.preventDefault();
-    event.dataTransfer.dropEffect = uploading ? "none" : "copy";
-    if (!uploading && !dragOver) setDragOver(true);
+    event.dataTransfer.dropEffect = uploading || disabled ? "none" : "copy";
+    if (!uploading && !disabled && !dragOver) setDragOver(true);
   }
 
   const rejected = state.kind === "rejected" ? state.message : null;
@@ -132,13 +135,14 @@ export function UploadDropzone({
               ? "border-dashed border-input-border text-muted-foreground hover:border-primary hover:text-foreground"
               : "",
           uploading ? "sr-only" : "",
+          disabled ? "cursor-not-allowed opacity-60" : "",
         ].join(" ")}
       >
         <input
           ref={input}
           type="file"
           accept={UPLOAD_ACCEPT}
-          disabled={uploading}
+          disabled={uploading || disabled}
           className="sr-only"
           onChange={(event) => {
             const file = pickFile(event.currentTarget.files);

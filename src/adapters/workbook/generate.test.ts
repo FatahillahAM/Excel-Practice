@@ -47,6 +47,21 @@ describe("generateExamWorkbook", () => {
     expect(matchesTemplate((await readWorkbook(bytes)).vbaModuleHashes, templateVersion)).toBe(true);
   });
 
+  it("writes WHE_DeadlineUtc as ISO UTC only when a deadline is given (Ujian Akhir, 7.2), keeping the fingerprint", async () => {
+    const timed = await generateExamWorkbook({
+      token: newToken(),
+      serverUrl: SERVER_URL,
+      cells: {},
+      deadlineUtc: "2026-12-08 17:00:00+07",
+    });
+    const reading = await readWorkbook(timed.bytes);
+    expect(reading.properties.WHE_DeadlineUtc).toBe("2026-12-08T10:00:00.000Z");
+    expect(matchesTemplate(reading.vbaModuleHashes, timed.templateVersion)).toBe(true);
+
+    const untimed = await generateExamWorkbook({ token: newToken(), serverUrl: SERVER_URL, cells: {} });
+    expect((await readWorkbook(untimed.bytes)).properties).not.toHaveProperty("WHE_DeadlineUtc");
+  });
+
   it.each([[""], ["TEMPLATE"], ["a".repeat(44)], [`${"a".repeat(42)}=`]])("refuses token %j", async (token) => {
     await expect(generateExamWorkbook({ token, serverUrl: SERVER_URL, cells: {} })).rejects.toThrow(/token/);
   });

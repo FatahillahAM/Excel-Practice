@@ -1,7 +1,7 @@
 ---
 title: "Mesin percobaan berbatas waktu"
 ticket: 2
-status: draft
+status: built
 ---
 
 ## Intent
@@ -63,5 +63,17 @@ Dev dulu (Supabase dev, `supabase db push` / MCP `apply_migration`), jalankan te
 1. **Toleransi kiriman macro**: rekomendasi **30 s** (spike ≤ 9 s + simpan/upload; cukup longgar untuk PC kantor lambat, cukup ketat agar tidak jadi waktu tambahan). Alternatif 15 s atau 60 s.
 2. **Penutupan**: rekomendasi **lazy close saja, tanpa cron**; progress (7.5) memperlakukan `open` lewat deadline sebagai `closed`. Alternatif: tambah Vercel Cron / `pg_cron` tiap 5 menit agar baris DB rapi walau user tidak membuka app (tidak mengubah hasil).
 3. **Kode tolak terlambat + `WHE_DeadlineUtc` di 7.2**: rekomendasi **kode baru `TIME_LIMIT_PASSED`** dan menulis `WHE_DeadlineUtc` sudah di 7.2 (v1 mengabaikan; 7.3 hanya VBA). Alternatif: pakai `ATTEMPT_CLOSED` yang ada (tanpa bump versi, pesan kurang jelas) dan menunda property ke 7.3.
+
+**Diputuskan user (2026-12-08): ketiga rekomendasi disetujui.**
+
+1. Grace **30 s** (`FINAL_EXAM_GRACE_S = 30`; DB `interval '30 seconds'`).
+2. **Tanpa cron**: lazy close di status route, `submit()`, Start (saat index satu-attempt menolak), Dashboard (`open-attempt.ts`), Abandon; 7.5 memperlakukan `open` lewat deadline sebagai `closed`.
+3. **Kode baru `TIME_LIMIT_PASSED`** (rejection-codes, `uploadMessages`, `macroMessages`, EXPERIENCE.md) dan Start menulis **`WHE_DeadlineUtc`** (ISO UTC) untuk attempt `UA`.
+
+Catatan implementasi:
+- Template v1 (`exam.v1.xlsm`, `modFinish.bas`) **tidak diubah**: v1 sudah dirilis dan sidik jarinya dipin. `modfinish-source.test.ts` mengecualikan kode/teks pasca-v1 (`AFTER_V1 = {TIME_LIMIT_PASSED}`); v1 menampilkan `sendFailed` untuk kode ini (lalu upload web menampilkan pesan `TIME_LIMIT_PASSED`). **Template v2 di 7.3 membawa sisi VBA**: `Case "TIME_LIMIT_PASSED"` + teks `macroMessages.TIME_LIMIT_PASSED`, timer dari `WHE_DeadlineUtc`, lalu `AFTER_V1` dikosongkan.
+- `custom.xml` v1 tidak punya `WHE_DeadlineUtc`: `patchTemplate` mendapat `addProperties` yang menambahkan property Text baru tanpa menyentuh `vbaProject.bin`. Karena deadline baru diketahui setelah insert, Start membuat ulang workbook (token sama) untuk attempt yang punya `deadline_at`; gagal → baris dihapus (kompensasi yang sama).
+- Batas waktu Preview: trigger membaca `app_meta.final_exam_time_limit_s` (bila ada, bilangan bulat positif) — hanya diisi di project dev; prod tidak punya baris itu (60 menit).
+- Fence: `open → received` lewat deadline+grace ditolak 23514 constraint `attempts_deadline`; `open → closed` hanya untuk attempt ber-deadline yang lewat deadline+grace (juga untuk superuser). Tes kontrak lama yang memakai `closed` kini membuat attempt `UA` kedaluwarsa dulu (`expire()`).
 
 ## Review Triage Log

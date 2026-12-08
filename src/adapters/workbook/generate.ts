@@ -19,6 +19,12 @@ export interface ExamWorkbookInput {
   serverUrl: string;
   /** Instructions and Data cells, per sheet name and A1 reference. */
   cells: TemplatePatch["cells"];
+  /**
+   * `WHE_DeadlineUtc` (Ujian Akhir only, ticket 7.2): the attempt's
+   * `deadline_at` as ISO 8601 UTC. Added to the file's custom properties;
+   * template v1 ignores it, template v2's timer (7.3) reads it.
+   */
+  deadlineUtc?: string;
 }
 
 export interface GeneratedWorkbook {
@@ -44,6 +50,14 @@ export async function generateExamWorkbook(input: ExamWorkbookInput): Promise<Ge
       WHE_TemplateVersion: String(templateVersion),
     },
     cells: input.cells,
+    ...(input.deadlineUtc === undefined ? {} : { addProperties: { WHE_DeadlineUtc: toIsoUtc(input.deadlineUtc) } }),
   });
   return { bytes, templateVersion };
+}
+
+/** ISO 8601 UTC with milliseconds (`2026-12-08T10:00:00.000Z`) of any timestamp Postgres or JS writes; throws for one that does not parse. */
+function toIsoUtc(value: string): string {
+  const ms = Date.parse(value);
+  if (Number.isNaN(ms)) throw new Error("Deadline must be a timestamp");
+  return new Date(ms).toISOString();
 }

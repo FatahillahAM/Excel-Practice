@@ -69,6 +69,8 @@ export interface ExamSnapshot {
   seed: number;
   /** The level's `hintQuota` at Start (CAP-7). */
   hintQuota: number;
+  /** The time limit in seconds at Start, for a timed item only (Ujian Akhir, 7.2); the database enforces `deadline_at`. */
+  timeLimitS?: number;
   questions: ExamQuestion[];
 }
 
@@ -101,6 +103,8 @@ export interface LevelModule<S extends Scenario = Scenario> {
   functions: readonly string[];
   /** Hints per attempt (CAP-7). */
   hintQuota: number;
+  /** Time limit in seconds for a timed module (the final exam `UA`, 7.2); absent for levels. */
+  timeLimitS?: number;
   /** The scenario bank, shared by the level's items (≥10 in V1). */
   scenarios: readonly S[];
   /** The level's scenario shape (extends `scenarioSchema`); every scenario must pass it. */
@@ -542,6 +546,9 @@ export const generatedExamSchema = z
  * seed, the level's hint quota and the questions with their keys, hints and
  * Tips. A snapshot without them (v1) fails here and is not graded (U5).
  */
+/** Upper bound of a timed item's limit (two hours; the final exam is one). */
+export const MAX_TIME_LIMIT_S = 7200;
+
 export const examSnapshotSchema = z
   .object({
     version: z.literal(SNAPSHOT_VERSION),
@@ -549,6 +556,7 @@ export const examSnapshotSchema = z
     scenarioId: scenarioSchema.shape.id,
     seed: z.number().refine(isSeed, "Seed is a uint32"),
     hintQuota: z.number().int().min(0).max(MAX_HINT_QUOTA),
+    timeLimitS: z.number().int().positive().max(MAX_TIME_LIMIT_S).optional(),
     questions: z.array(examQuestionSchema).min(1).max(MAX_QUESTIONS),
   })
   .strict()
@@ -572,6 +580,7 @@ export const levelModuleSchema = z
     contentVersion: z.number().int().positive(),
     functions: z.array(z.string().trim().min(1)).min(1),
     hintQuota: z.number().int().min(0).max(MAX_HINT_QUOTA),
+    timeLimitS: z.number().int().positive().max(MAX_TIME_LIMIT_S).optional(),
     scenarios: z.array(scenarioSchema),
     scenarioSchema: z.custom<z.ZodType>(
       (value) => typeof (value as { safeParse?: unknown } | null)?.safeParse === "function",

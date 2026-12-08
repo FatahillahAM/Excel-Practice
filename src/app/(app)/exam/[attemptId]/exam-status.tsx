@@ -14,7 +14,10 @@ import {
   formatElapsed,
   isGradingSlow,
   reanchor,
+  reanchorRemaining,
   receivedAnchorOnChange,
+  remainingAt,
+  timerAnnouncement,
   slowGradingWaitMs,
   type Anchor,
 } from "./exam-time";
@@ -65,7 +68,10 @@ export function isEnded(status: AttemptStatus): boolean {
   return status === "abandoned" || status === "closed" || status === "graded";
 }
 
-type StatusBody = { ok?: boolean; data?: { status?: AttemptStatus; elapsedSeconds?: number; resultId?: string | null } };
+type StatusBody = {
+  ok?: boolean;
+  data?: { status?: AttemptStatus; elapsedSeconds?: number; resultId?: string | null; remainingSeconds?: number | null };
+};
 
 /** Where a status answer sends the exam screen: `/results/<resultId>` once `graded` with a Result (AD-11), else `null`. */
 export function resultPath(body: unknown): string | null {
@@ -110,6 +116,14 @@ export function resultPath(body: unknown): string | null {
  * `received` at once (the slow message counts from 0); `unchanged` waits for
  * the next poll; `error` puts the network message in the alert and the
  * button comes back. Polling goes on throughout.
+ *
+ * Timed attempt (Ujian Akhir, 7.2: `initialRemaining` is a number): line 1
+ * shows "Time left mm:ss" counting down from the server's seconds (same
+ * anchor rule, re-anchored to `remainingSeconds` on every poll) instead of
+ * the elapsed time; a separate live region speaks only at 10, 5 and 1
+ * minutes left. At 0 while still `open` the Dropzone is disabled and the
+ * screen says the Finish send is being processed; polling goes on until
+ * `received` or `closed`. `closed` says the attempt counts as not passed.
  */
 export function ExamStatus({
   attemptId,
@@ -118,6 +132,7 @@ export function ExamStatus({
   initialElapsed,
   initialReceivedSeconds,
   hints = null,
+  initialRemaining = null,
 }: {
   attemptId: string;
   itemLabel: string;
@@ -128,12 +143,17 @@ export function ExamStatus({
   initialReceivedSeconds: number | null;
   /** The attempt's hint state at server render (only while `open`); `null` hides the hint group. */
   hints?: HintState | null;
+  /** Timed attempt only (Ujian Akhir): seconds left until the deadline at server render; `null` when untimed. */
+  initialRemaining?: number | null;
 }) {
   const router = useRouter();
   const [status, setStatus] = useState<AttemptStatus>(initialStatus);
   const [elapsed, setElapsed] = useState(initialElapsed);
   const [receivedSeconds, setReceivedSeconds] = useState(initialReceivedSeconds ?? 0);
   const [tick, setTick] = useState(0);
+  const timed = initialRemaining !== null;
+  const [remaining, setRemaining] = useState(initialRemaining ?? 0);
+  const remainingAnchor = useRef<Anchor>({ base: initialRemaining ?? 0, at: null });
   /** The next poll goes now instead of after `POLL_MS` (a hint press found the attempt no longer open). */
   const pollNow = useRef(false);
 
@@ -223,6 +243,19 @@ export function ExamStatus({
     return () => window.clearInterval(timer);
   }, [status, lost]);
 
+  // Seconds left (timed attempt): one step down a second from the last anchor, while open and above 0.
+  useEffect(() => {
+    if (!timed || lost || status !== "open") return;
+    const anchor = remainingAnchor.current;
+    if (anchor.at === null) anchor.at = performance.now();
+    const timer = window.setInterval(() => {
+      const { base, at } = remainingAnchor.current;
+      const now = performance.now();
+      setRemaining(remainingAt(base, at ?? now, now));
+    }, TICK_MS);
+    return () => window.clearInterval(timer);
+  }, [timed, status, lost]);
+
   // The slow-grading message once the attempt has been received for 15 s.
   useEffect(() => {
     if (lost || status !== "received" || isGradingSlow(status, receivedSeconds)) return;
@@ -271,6 +304,14 @@ export function ExamStatus({
           elapsedAnchor.current = { base: next, at: now };
           setElapsed(next);
         }
+        const left = body.data?.remainingSeconds;
+        if (timed && typeof left === "number" && Number.isFinite(left)) {
+          const now = performance.now();
+          const { base, at } = remainingAnchor.current;
+          const nextLeft = reanchorRemaining(remainingAt(base, at ?? now, now), left);
+          remainingAnchor.current = { base: nextLeft, at: now };
+          setRemaining(nextLeft);
+        }
         const next = body.data?.status;
         if (typeof next === "string") applyStatus(next);
       } catch {
@@ -284,7 +325,7 @@ export function ExamStatus({
       window.clearTimeout(timer);
     };
     // `tick` re-arms the timer after every poll, also when the status did not change.
-  }, [attemptId, status, tick, lost, leaving, applyStatus, router]);
+  }, [attemptId, status, tick, lost, leaving, applyStatus, router, timed]);
 
   if (lost) {
     return (
@@ -305,6 +346,9 @@ export function ExamStatus({
   const slow = isGradingSlow(status, receivedSeconds);
   const failed = status === "grading_failed";
   const retryFailed = retryError && !retryPending;
+  /** Timed and out of time while still open: the macro's send may still arrive within the grace. */
+  const timeUp = timed && open && remaining <= 0;
+  const announce = timed && open ? timerAnnouncement(remaining) : null;
 
   return (
     <div className="flex w-full flex-col items-center">
@@ -315,12 +359,24 @@ export function ExamStatus({
           {open && (
             <>
               {" · "}
-              <span className="font-mono font-bold tabular-nums">{formatElapsed(elapsed)}</span>
+              {timed ? (
+                <span data-testid="time-left">
+                  Time left <span className="font-mono font-bold tabular-nums">{formatElapsed(remaining)}</span>
+                </span>
+              ) : (
+                <span className="font-mono font-bold tabular-nums">{formatElapsed(elapsed)}</span>
+              )}
             </>
           )}
         </p>
+        {timed && (
+          <p role="status" aria-live="polite" lang="id" className="sr-only" data-testid="timer-announcement">
+            {announce === null ? "" : examMessages.minutesLeft(announce)}
+          </p>
+        )}
         <div role="status" lang="id" className="text-muted-foreground">
-          {open && <p className="mt-1">{examMessages.finishHint}</p>}
+          {open && !timeUp && <p className="mt-1">{examMessages.finishHint}</p>}
+          {timeUp && <p className="mt-1">{examMessages.timeUp}</p>}
           {slow && <p className="mt-1">{examMessages.gradingSlow}</p>}
         </div>
         {open && (
@@ -345,6 +401,11 @@ export function ExamStatus({
           </form>
         </div>
       )}
+      {timed && status === "closed" && (
+        <p role="alert" lang="id" className="mt-3 text-sm font-medium text-destructive">
+          {examMessages.closedByTime}
+        </p>
+      )}
       {ended && (
         <Link href="/dashboard" className="mt-2 font-bold text-primary underline-offset-4 hover:underline">
           Back to Dashboard
@@ -365,12 +426,12 @@ export function ExamStatus({
                 pollNow.current = true;
                 setTick((n) => n + 1);
               }}
-              beside={<UploadDropzone onReceived={applyStatus} onSessionLost={() => setLost(true)} />}
+              beside={<UploadDropzone onReceived={applyStatus} onSessionLost={() => setLost(true)} disabled={timeUp} />}
             />
           </div>
         ) : (
           <div className="mt-[26px] w-full max-w-[400px]">
-            <UploadDropzone onReceived={applyStatus} onSessionLost={() => setLost(true)} />
+            <UploadDropzone onReceived={applyStatus} onSessionLost={() => setLost(true)} disabled={timeUp} />
           </div>
         ))}
       {!open && hintState !== null && (
