@@ -1,8 +1,6 @@
 ---
-title: 'Spike timer VBA 60 menit di Excel 2021'
-type: 'spike'
+title: "Spike timer VBA 60 menit di Excel 2021"
 ticket: 1
-created: '2026-12-08'
 status: built
 ---
 
