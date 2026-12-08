@@ -1,7 +1,7 @@
 ---
 title: "Mesin percobaan berbatas waktu"
 ticket: 2
-status: built
+status: done
 ---
 
 ## Intent
