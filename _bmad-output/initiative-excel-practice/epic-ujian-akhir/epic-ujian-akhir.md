@@ -51,6 +51,7 @@ Ujian Akhir saja. Bukan: Level 5–9 (epic 6).
 - Decision: skenario Ujian Akhir memakai bank skenario + generator saat build (≥20 skenario, data dari seed baru tiap percobaan), bukan AI runtime Claude API. Mengubah SPEC CAP-14 / content-generation.md (user, rekomendasi agent, 2026-12-08).
 - Decision: data mentah dikirim dengan pola Level 8 — satu .xlsm berisi beberapa sheet data, peserta memindahkan tiap sheet ke file sendiri (nama bebas); tanpa unduhan zip (user, 2026-12-08).
 - Decision: batas 60 menit ditegakkan server (deadline, tolak kiriman terlambat) dan template v2 dengan timer VBA Application.OnTime yang menjalankan Finish otomatis; diawali spike di Excel 2021 (user, 2026-12-08).
+- Decision: 7.1 selesai — timer VBA OnTime terbukti di Excel 2021 (6/6 tes: tepat waktu, edit mode/dialog menunda beberapa detik, workbook lain tetap terbuka, BeforeClose membatalkan, buka setelah deadline langsung Finish); pola dipakai di template v2 (user, 2026-12-08).
 
 - Waits on epic-level-5-9 because: butuh Level 9 dan penilaian Pivot.
 - Parked (dari epic 3, refactor sweep 3.10, 2026-11-19): setiap soal wajib punya 1–3 hint walau `hintQuota` level 0 (3.4); putuskan saat konten Ujian Akhir ditulis (hint opsional, atau tidak disimpan, bila jatah 0).
