@@ -42,3 +42,9 @@ Template `exam.v2.xlsm` = v1 + timer VBA dari spike 7.1: membaca `WHE_DeadlineUt
 2. File v2 dengan deadline: status bar hitung mundur, di deadline terkirim dan tertutup tanpa klik; tanpa deadline tidak ada timer.
 3. Kiriman setelah deadline + 30 s menampilkan teks `TIME_LIMIT_PASSED` di Excel (diuji penuh di 7.4).
 4. Typecheck, lint, vitest hijau.
+
+## Keputusan user (2026-12-08)
+
+- Setelah v2 terdaftar, semua item (L1–L9 dan UA) memakai v2.
+- Finish otomatis yang gagal kirim menampilkan pesan dan workbook tetap terbuka.
+- Uji laptop timer di Preview memakai file Practice dengan WHE_DeadlineUtc diisi manual; uji TIME_LIMIT_PASSED penuh menunggu 7.4.
