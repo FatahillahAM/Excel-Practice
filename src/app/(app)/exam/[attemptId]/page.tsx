@@ -12,7 +12,7 @@ import { createServiceClient } from "@/adapters/supabase/service";
 import { MateriSheet } from "@/components/materi/materi-sheet";
 import { surfaceTitle } from "@/components/shell/nav-items";
 import { itemLabel } from "@/core/content/level-module";
-import { elapsedSeconds, type HintState } from "@/core/services/attempts";
+import { elapsedSeconds, remainingSeconds, type HintState } from "@/core/services/attempts";
 import { findItem, itemView } from "@/content/levels";
 import { shellMessages } from "@/messages/id";
 import { ExamStatus } from "./exam-status";
@@ -55,7 +55,7 @@ async function Exam({ params }: { params: Promise<{ attemptId: string }> }) {
   const loaded = await loadAttempt(attemptId, path);
   if (loaded === "failed") return <LoadFailed path={path} />;
   if (loaded === null) notFound();
-  const { attempt, elapsed, receivedSeconds, hints } = loaded;
+  const { attempt, elapsed, receivedSeconds, hints, remaining } = loaded;
 
   const { item, level, materi } = itemView(attempt.itemId);
   const label = item ? itemLabel(item) : attempt.itemId;
@@ -73,6 +73,7 @@ async function Exam({ params }: { params: Promise<{ attemptId: string }> }) {
           initialElapsed={elapsed}
           initialReceivedSeconds={receivedSeconds}
           hints={hints}
+          initialRemaining={remaining}
         />
       </section>
       {/* The Practice's Materi, open again any time (5.7); the Test and unknown items have none. */}
@@ -93,7 +94,14 @@ async function Exam({ params }: { params: Promise<{ attemptId: string }> }) {
 }
 
 /** An attempt as read at render, with the server's seconds since Start and since `grading_requested_at` (else `received_at`) (AD-8). */
-type LoadedAttempt = { attempt: Attempt; elapsed: number; receivedSeconds: number | null; hints: HintState | null };
+type LoadedAttempt = {
+  attempt: Attempt;
+  elapsed: number;
+  receivedSeconds: number | null;
+  hints: HintState | null;
+  /** Ujian Akhir (7.2): seconds until `deadline_at` at render; `null` when untimed. */
+  remaining: number | null;
+};
 
 /** The attempt through the user's session (RLS); `null` when it is missing or not theirs. */
 async function loadAttempt(attemptId: string, path: string): Promise<LoadedAttempt | null | "failed"> {
@@ -121,6 +129,7 @@ async function loadAttempt(attemptId: string, path: string): Promise<LoadedAttem
       // Since the current grading was requested (a Try again counts from 0), else since the first file.
       receivedSeconds: receivedFrom === null ? null : elapsedSeconds(receivedFrom, now),
       hints,
+      remaining: remainingSeconds(attempt.deadlineAt ?? null, now),
     };
   } catch (error) {
     // `redirect()` and Next's prerender interrupts are not failures.

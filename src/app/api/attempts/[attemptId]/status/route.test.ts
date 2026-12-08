@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   createServiceClient: vi.fn(),
   loadForGrading: vi.fn(),
   changeStatus: vi.fn(),
+  closeExpiredAttempt: vi.fn(),
   after: vi.fn(),
 }));
 const SUPABASE = { session: true };
@@ -20,6 +21,7 @@ vi.mock("@/adapters/supabase/attempts", () => ({
   readAttempt: mocks.readAttempt,
   hasValidResult: mocks.hasValidResult,
   claimGradingRestart: mocks.claimGradingRestart,
+  closeExpiredAttempt: mocks.closeExpiredAttempt,
   // The grading run the restart schedules (`runGrading`), as far as this test lets it go.
   loadForGrading: mocks.loadForGrading,
   changeStatus: mocks.changeStatus,
@@ -72,7 +74,7 @@ describe("GET /api/attempts/<attemptId>/status", () => {
     const res = await get();
     expect(res.status).toBe(200);
     expect(res.headers.get("cache-control")).toBe("no-store");
-    expect(await res.json()).toEqual({ ok: true, data: { status, elapsedSeconds: 125, resultId: null } });
+    expect(await res.json()).toEqual({ ok: true, data: { status, elapsedSeconds: 125, resultId: null, deadlineAt: null, remainingSeconds: null } });
     expect(mocks.readAttempt).toHaveBeenCalledWith(SUPABASE, ID);
   });
 
@@ -86,14 +88,14 @@ describe("GET /api/attempts/<attemptId>/status", () => {
     mocks.readAttempt.mockResolvedValue({ ok: true, value: attempt("graded") });
     mocks.hasValidResult.mockResolvedValue({ ok: true, value: true });
     const res = await get();
-    expect(await res.json()).toEqual({ ok: true, data: { status: "graded", elapsedSeconds: 125, resultId: ID } });
+    expect(await res.json()).toEqual({ ok: true, data: { status: "graded", elapsedSeconds: 125, resultId: ID, deadlineAt: null, remainingSeconds: null } });
     expect(mocks.hasValidResult).toHaveBeenCalledWith(SUPABASE, ID);
   });
 
   it("answers graded without a valid stored Result (graded by SQL, or failing resultSchema) with resultId null", async () => {
     mocks.readAttempt.mockResolvedValue({ ok: true, value: attempt("graded") });
     mocks.hasValidResult.mockResolvedValue({ ok: true, value: false });
-    expect(await (await get()).json()).toEqual({ ok: true, data: { status: "graded", elapsedSeconds: 125, resultId: null } });
+    expect(await (await get()).json()).toEqual({ ok: true, data: { status: "graded", elapsedSeconds: 125, resultId: null, deadlineAt: null, remainingSeconds: null } });
   });
 
   it("answers 500 when the Result cannot be read", async () => {
@@ -142,7 +144,7 @@ describe("GET /api/attempts/<attemptId>/status", () => {
       mocks.loadForGrading.mockResolvedValue({ ok: true, value: null });
       const res = await get();
       expect(res.status).toBe(200);
-      expect(await res.json()).toEqual({ ok: true, data: { status: "received", elapsedSeconds: 125, resultId: null } });
+      expect(await res.json()).toEqual({ ok: true, data: { status: "received", elapsedSeconds: 125, resultId: null, deadlineAt: null, remainingSeconds: null } });
       expect(mocks.claimGradingRestart).toHaveBeenCalledWith(SERVICE, ID);
       expect(mocks.after).toHaveBeenCalledTimes(1);
       expect(lines(logs)).toEqual([{ event: "grading.restart_scheduled", attemptId: ID }]);
@@ -178,7 +180,7 @@ describe("GET /api/attempts/<attemptId>/status", () => {
       mocks.claimGradingRestart.mockResolvedValue({ ok: false });
       const res = await get();
       expect(res.status).toBe(200);
-      expect(await res.json()).toEqual({ ok: true, data: { status: "received", elapsedSeconds: 125, resultId: null } });
+      expect(await res.json()).toEqual({ ok: true, data: { status: "received", elapsedSeconds: 125, resultId: null, deadlineAt: null, remainingSeconds: null } });
       mocks.claimGradingRestart.mockRejectedValue(new TypeError("fetch failed"));
       expect((await get()).status).toBe(200);
       expect(mocks.after).not.toHaveBeenCalled();
@@ -207,7 +209,7 @@ describe("GET /api/attempts/<attemptId>/status", () => {
       mocks.changeStatus.mockResolvedValue({ outcome: "changed", status: "grading_failed" });
       const res = await get();
       expect(res.status).toBe(200);
-      expect(await res.json()).toEqual({ ok: true, data: { status: "grading_failed", elapsedSeconds: 125, resultId: null } });
+      expect(await res.json()).toEqual({ ok: true, data: { status: "grading_failed", elapsedSeconds: 125, resultId: null, deadlineAt: null, remainingSeconds: null } });
       expect(mocks.changeStatus).toHaveBeenCalledWith(SERVICE, ID, "received", "grade_error", "grading.restart_cap_failed", {
         gradingRequestedAt: STUCK,
       });
@@ -220,7 +222,7 @@ describe("GET /api/attempts/<attemptId>/status", () => {
       mocks.readAttempt.mockResolvedValue({ ok: true, value: attempt("received", STUCK, 3) });
       for (const outcome of ["lost", "failed"]) {
         mocks.changeStatus.mockResolvedValue({ outcome });
-        expect(await (await get()).json()).toEqual({ ok: true, data: { status: "received", elapsedSeconds: 125, resultId: null } });
+        expect(await (await get()).json()).toEqual({ ok: true, data: { status: "received", elapsedSeconds: 125, resultId: null, deadlineAt: null, remainingSeconds: null } });
       }
       expect(mocks.claimGradingRestart).not.toHaveBeenCalled();
     });
@@ -239,5 +241,51 @@ describe("GET /api/attempts/<attemptId>/status", () => {
       expect(mocks.claimGradingRestart).not.toHaveBeenCalled();
       expect(mocks.after).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe("GET /api/attempts/<attemptId>/status: the final exam's time limit (7.2)", () => {
+  /** A `UA` attempt started 01:00:00 with its deadline at 01:02:05.900 + `offsetS` (NOW is 01:02:05.900). */
+  const timed = (status: string, offsetS: number) => ({
+    ...attempt(status),
+    itemId: "UA",
+    deadlineAt: new Date(NOW + offsetS * 1000).toISOString(),
+  });
+
+  it("answers the seconds left until the deadline (no grace) and the deadline", async () => {
+    const value = timed("open", 600.4);
+    mocks.readAttempt.mockResolvedValue({ ok: true, value });
+    expect(await (await get()).json()).toEqual({
+      ok: true,
+      data: { status: "open", elapsedSeconds: 125, resultId: null, deadlineAt: value.deadlineAt, remainingSeconds: 601 },
+    });
+    expect(mocks.closeExpiredAttempt).not.toHaveBeenCalled();
+  });
+
+  it("answers 0 left inside the grace, without closing", async () => {
+    mocks.readAttempt.mockResolvedValue({ ok: true, value: timed("open", -20) });
+    const body = await (await get()).json();
+    expect(body.data).toMatchObject({ status: "open", remainingSeconds: 0 });
+    expect(mocks.closeExpiredAttempt).not.toHaveBeenCalled();
+  });
+
+  it("closes an open attempt past deadline + grace on the poll (lazy close) and answers closed", async () => {
+    mocks.readAttempt.mockResolvedValue({ ok: true, value: timed("open", -31) });
+    mocks.closeExpiredAttempt.mockResolvedValue({ ok: true, value: true });
+    const body = await (await get()).json();
+    expect(body.data).toMatchObject({ status: "closed", remainingSeconds: 0 });
+    expect(mocks.closeExpiredAttempt).toHaveBeenCalledWith(SERVICE, ID);
+  });
+
+  it("answers open when the database does not close it (its clock decides)", async () => {
+    mocks.readAttempt.mockResolvedValue({ ok: true, value: timed("open", -31) });
+    mocks.closeExpiredAttempt.mockResolvedValue({ ok: true, value: false });
+    expect((await (await get()).json()).data.status).toBe("open");
+  });
+
+  it("never closes a received attempt after the deadline: it was sent on time", async () => {
+    mocks.readAttempt.mockResolvedValue({ ok: true, value: timed("received", -600) });
+    expect((await (await get()).json()).data.status).toBe("received");
+    expect(mocks.closeExpiredAttempt).not.toHaveBeenCalled();
   });
 });

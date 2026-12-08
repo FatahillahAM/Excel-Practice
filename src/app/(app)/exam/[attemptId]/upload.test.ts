@@ -75,6 +75,7 @@ describe("Upload Dropzone logic", () => {
       ATTEMPT_CLOSED: "Percobaan ini sudah ditutup, jadi file-nya nggak bisa dinilai. Mulai percobaan baru, ya.",
       NOT_EXCEL: "Ini bukan file Excel. Pilih file .xlsm dari percobaan ini, ya.",
       FILE_TOO_LARGE: "File ini terlalu besar (maksimal 4 MB). Pakai file .xlsm asli dari Start, ya.",
+      TIME_LIMIT_PASSED: "Waktu habis, jadi file ini nggak bisa dinilai. Percobaan ini dihitung tidak lolos.",
     });
     expect(uploadMessages.failed).toBe(loginMessages.network);
   });

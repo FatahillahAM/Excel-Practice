@@ -4,8 +4,10 @@ const mocks = vi.hoisted(() => ({
   getSessionUser: vi.fn(),
   findOpenAttempt: vi.fn(),
   createClient: vi.fn(),
+  closeExpiredAttempt: vi.fn(),
 }));
 const SUPABASE = { session: true };
+const SERVICE = { service: true };
 vi.mock("next/navigation", () => ({
   unstable_rethrow: (error: unknown) => {
     if ((error as { url?: string })?.url) throw error;
@@ -13,7 +15,11 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("@/adapters/supabase/auth", () => ({ getSessionUser: mocks.getSessionUser }));
 vi.mock("@/adapters/supabase/server", () => ({ createClient: mocks.createClient }));
-vi.mock("@/adapters/supabase/attempts", () => ({ findOpenAttempt: mocks.findOpenAttempt }));
+vi.mock("@/adapters/supabase/attempts", () => ({
+  findOpenAttempt: mocks.findOpenAttempt,
+  closeExpiredAttempt: mocks.closeExpiredAttempt,
+}));
+vi.mock("@/adapters/supabase/service", () => ({ createServiceClient: () => SERVICE }));
 
 import { attemptCardView, attemptTitle, loadOpenAttempt } from "./open-attempt";
 
@@ -99,5 +105,22 @@ describe("loadOpenAttempt", () => {
     mocks.getSessionUser.mockRejectedValue(interrupt);
     await expect(loadOpenAttempt()).rejects.toBe(interrupt);
     expect(console.error).not.toHaveBeenCalled();
+  });
+});
+
+describe("loadOpenAttempt: the final exam's time limit (7.2)", () => {
+  const timed = (offsetMs: number) => ({ ...ATTEMPT, itemId: "UA", deadlineAt: new Date(Date.now() + offsetMs).toISOString() });
+
+  it("closes a final-exam attempt past deadline + grace on this read: no card", async () => {
+    mocks.findOpenAttempt.mockResolvedValue({ ok: true, value: timed(-31_000) });
+    mocks.closeExpiredAttempt.mockResolvedValue({ ok: true, value: true });
+    expect(await loadOpenAttempt()).toBeNull();
+    expect(mocks.closeExpiredAttempt).toHaveBeenCalledWith(SERVICE, ID);
+  });
+
+  it("keeps the card while time is left", async () => {
+    mocks.findOpenAttempt.mockResolvedValue({ ok: true, value: timed(60_000) });
+    expect(await loadOpenAttempt()).toMatchObject({ attempt: { id: ID } });
+    expect(mocks.closeExpiredAttempt).not.toHaveBeenCalled();
   });
 });

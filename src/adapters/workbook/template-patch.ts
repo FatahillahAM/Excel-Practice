@@ -14,6 +14,12 @@ export type CellValue = string | number;
 export interface TemplatePatch {
   /** Custom document properties to set. Each must already exist in the template as a Text property. */
   properties: Readonly<Record<string, string>>;
+  /**
+   * Text properties to add after the template was released (7.2:
+   * `WHE_DeadlineUtc` on template v1, whose `custom.xml` lacks it); one the
+   * template already has is set like `properties`. The VBA project is untouched.
+   */
+  addProperties?: Readonly<Record<string, string>>;
   /** Values per sheet name, keyed by A1 reference (`B4`). */
   cells: Readonly<Record<string, Readonly<Record<string, CellValue>>>>;
 }
@@ -37,7 +43,8 @@ export async function patchTemplate(
   );
   const zip = await JSZip.loadAsync(bytes);
 
-  const propertyNames = Object.keys(patch.properties);
+  const added = patch.addProperties ?? {};
+  const propertyNames = [...Object.keys(patch.properties), ...Object.keys(added)];
   if (propertyNames.length > 0) {
     const xml = await readPart(zip, CUSTOM_PROPERTIES_PART);
     if (xml === null) {
@@ -45,7 +52,8 @@ export async function patchTemplate(
         `Custom document property "${propertyNames[0]}" not found: template has no ${CUSTOM_PROPERTIES_PART}`,
       );
     }
-    writePart(zip, CUSTOM_PROPERTIES_PART, setCustomProperties(xml, patch.properties));
+    const withAdded = addCustomProperties(xml, added);
+    writePart(zip, CUSTOM_PROPERTIES_PART, setCustomProperties(withAdded, { ...patch.properties, ...added }));
   }
 
   if (writesBySheet.length > 0) {
@@ -132,6 +140,32 @@ function setCustomProperties(
     throw new Error(`Custom document property "${missing}" not found in template`);
   }
   return out;
+}
+
+const CUSTOM_PROPERTY_FMTID = "{D5CDD505-2E9C-101B-9397-08002B2CF9AE}";
+const VT_NS = "http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes";
+
+/** Appends an empty Text property for each name `xml` lacks (next free `pid`); `setCustomProperties` then fills it. */
+function addCustomProperties(xml: string, properties: Readonly<Record<string, string>>): string {
+  const names = Object.keys(properties);
+  if (names.length === 0) return xml;
+  const existing = new Set<string>();
+  let maxPid = 1;
+  for (const [, attrs] of xml.matchAll(PROPERTY_RE)) {
+    const name = attributeValue(attrs, "name");
+    if (name !== null) existing.add(name);
+    const pid = Number(attributeValue(attrs, "pid"));
+    if (Number.isInteger(pid) && pid > maxPid) maxPid = pid;
+  }
+  const missing = names.filter((name) => !existing.has(name));
+  if (missing.length === 0) return xml;
+  const vt = namespacePrefix(xml, VT_NS);
+  const close = xml.lastIndexOf("</Properties>");
+  if (vt === null || close === -1) throw new Error(`${CUSTOM_PROPERTIES_PART} cannot take a new property`);
+  const added = missing
+    .map((name, i) => `<property fmtid="${CUSTOM_PROPERTY_FMTID}" pid="${maxPid + 1 + i}" name="${escapeXml(name)}"><${vt}:lpwstr></${vt}:lpwstr></property>`)
+    .join("");
+  return xml.slice(0, close) + added + xml.slice(close);
 }
 
 // ---------------------------------------------------------------------------

@@ -29,7 +29,7 @@ vi.mock("@/adapters/supabase/profiles", () => ({
 vi.mock("@/adapters/supabase/attempts", () => ({
   createAttempt: mocks.createAttempt,
   deleteOpenAttempt: async () => true,
-  findOpenAttemptId: async () => ({ ok: true, value: null }),
+  findOpenAttempt: async () => ({ ok: true, value: null }),
   listProgressAttempts: mocks.listProgressAttempts,
   uploadGeneratedFile: async () => true,
   writeSnapshot: async () => true,

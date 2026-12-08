@@ -10,6 +10,13 @@ import { macroMessages } from "@/messages/id";
 // (assets/templates/README.md). The texts live once, in `macroMessages`; this
 // test holds the `.bas` to them, and to the server contract it posts against.
 
+/**
+ * Codes and texts added after template v1, which `modFinish.bas` (v1's
+ * source, imported into the released `exam.v1.xlsm`) does not carry yet:
+ * template v2 (ticket 7.3) adds them to the `.bas`, then this list empties.
+ */
+const AFTER_V1 = new Set<string>(["TIME_LIMIT_PASSED"]);
+
 const repoRoot = fileURLToPath(new URL("../../..", import.meta.url));
 const BAS = path.join(repoRoot, "assets/templates/vba/modFinish.bas");
 
@@ -37,11 +44,11 @@ describe("modFinish.bas", () => {
     expect(text.endsWith("\r\n")).toBe(true);
   });
 
-  it.each(Object.entries(macroMessages))("holds macroMessages.%s verbatim", async (_key, text) => {
+  it.each(Object.entries(macroMessages).filter(([key]) => !AFTER_V1.has(key)))("holds macroMessages.%s verbatim", async (_key, text) => {
     expect(await source()).toContain(vbaExpression(text));
   });
 
-  it.each(REJECTION_CODES)("maps the rejection code %s to its own message", async (code) => {
+  it.each(REJECTION_CODES.filter((code) => !AFTER_V1.has(code)))("maps the rejection code %s to its own message", async (code) => {
     const bas = await source();
     const assigned = bas.match(new RegExp(`Case "${code}"\\r\\n\\s+RejectionText = (\\w+)\\r\\n`));
     expect(assigned, code).not.toBeNull();

@@ -71,6 +71,7 @@ Santai and encouraging (Duolingo-like), addresses the user as *kamu*. Language s
 | Rejected — already graded | Upload + macro | "File ini sudah dinilai. Hasilnya ada di History, ya." |
 | Rejected — identity altered or damaged | Upload + macro | "Identitas file ini rusak atau berubah. Pakai file .xlsm asli dari Start dan jangan Save As ke format lain, ya." |
 | Rejected — attempt already closed | Upload + macro | "Percobaan ini sudah ditutup, jadi file-nya nggak bisa dinilai. Mulai percobaan baru, ya." |
+| Rejected — time limit passed (Ujian Akhir) | Upload + macro (macro from template v2) | "Waktu habis, jadi file ini nggak bisa dinilai. Percobaan ini dihitung tidak lolos." |
 | Not an Excel file | Upload | "Ini bukan file Excel. Pilih file .xlsm dari percobaan ini, ya." |
 | Not an Excel file | Macro | "Server nggak bisa membaca file ini sebagai file Excel. Upload file ini lewat web, ya." |
 | Too large | Upload + macro | "File ini terlalu besar (maksimal 4 MB). Pakai file .xlsm asli dari Start, ya." |

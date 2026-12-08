@@ -119,6 +119,15 @@ describe.skipIf(!DATABASE_URL)("supabase migrations contract (Postgres)", () => 
     });
   }
 
+  /**
+   * Makes `id` a final-exam attempt whose deadline + grace has passed
+   * (superuser: no role is granted `item_id` or `deadline_at` updates), so
+   * the fence lets it move `open → closed` (migration 20261208000001).
+   */
+  async function expire(id: string) {
+    await db.query("update public.attempts set item_id = 'UA', deadline_at = now() - interval '1 hour' where id = $1", [id]);
+  }
+
   async function row(id: string): Promise<{ status: string; user_id: string; received_at: Date | null }> {
     const { rows } = await db.query("select status, user_id, received_at from public.attempts where id = $1", [id]);
     return rows[0];
@@ -151,6 +160,8 @@ describe.skipIf(!DATABASE_URL)("supabase migrations contract (Postgres)", () => 
       abandoned: ["abandoned"],
       closed: ["closed"],
     };
+    // `closed` happens only by time (7.2): a final-exam attempt past its deadline.
+    if (status === "closed") await expire(id);
     for (const next of steps[status]) {
       // A new `graded` row carries its Result (attempts_graded_has_result).
       const result = next === "graded" ? JSON.stringify(RESULT) : null;
@@ -501,6 +512,8 @@ describe.skipIf(!DATABASE_URL)("supabase migrations contract (Postgres)", () => 
 
     it.each(PAIRS)("service role: %s → %s follows the diagram", async (from, to) => {
       const { id } = await attemptIn(from);
+      // `open → closed` is the time limit's edge: only a final-exam attempt past deadline + grace (7.2).
+      if (from === "open" && to === "closed") await expire(id);
       // A new `graded` row carries its Result; no other target sends one.
       const update =
         to === "graded"
@@ -813,6 +826,8 @@ describe.skipIf(!DATABASE_URL)("supabase migrations contract (Postgres)", () => 
       "refuses the owner moving an open attempt to %s (RLS, 42501)",
       async (to) => {
         const { uid, id } = await attemptIn("open");
+        // Past its deadline, so the fence lets `open → closed` through to RLS (migration 20261208000001).
+        if (to === "closed") await expire(id);
         await expectSqlError(
           asUser(uid, (q) => q.query("update public.attempts set status = $2 where id = $1", [id, to])),
           "42501",
@@ -1198,6 +1213,7 @@ describe.skipIf(!DATABASE_URL)("supabase migrations contract (Postgres)", () => 
     /** One of `uid`'s attempts moved along AD-5 `steps` (superuser; `graded` carries `result`), `started_at` set. */
     async function historyAttempt(uid: string, steps: string[], result: unknown, startedAt: string): Promise<string> {
       const id = await start(uid);
+      if (steps.includes("closed")) await expire(id);
       for (const next of steps) {
         if (next === "graded") {
           await db.query("update public.attempts set status = $2, result = $3 where id = $1", [id, next, JSON.stringify(result)]);
@@ -1283,6 +1299,7 @@ describe.skipIf(!DATABASE_URL)("supabase migrations contract (Postgres)", () => 
       const earlier = await grade(a, "2026-11-01T01:00:00Z");
       await grade(b, "2026-11-02T01:00:00Z");
       const closed = await start(a);
+      await expire(closed);
       await db.query("update public.attempts set status = 'closed' where id = $1", [closed]);
       await expectSqlError(
         db.query("update public.attempts set result = $2 where id = $1", [closed, JSON.stringify(RESULT)]),
@@ -1497,6 +1514,159 @@ describe.skipIf(!DATABASE_URL)("supabase migrations contract (Postgres)", () => 
         "2026-10-10", "2026-10-11", "2026-10-12", "2026-10-13", "2026-10-14", "2026-11-17", "2026-11-19",
       ]);
       expect((await as("authenticated", null, (q) => q.query("select public.streak_days()"))).rowCount).toBe(0);
+    });
+  });
+
+  describe("final exam time limit (7.2, migration 20261208000001)", () => {
+    /** Start of the final exam through the user's session. */
+    function startUa(uid: string): Promise<string> {
+      return asUser(uid, async (q) => {
+        const { rows } = await q.query(
+          "insert into public.attempts (item_id, token_sha256, template_version) values ('UA', $1, 1) returning id",
+          [hash()],
+        );
+        return rows[0].id as string;
+      });
+    }
+    const deadlineOf = async (id: string) =>
+      (await db.query("select started_at, deadline_at from public.attempts where id = $1", [id])).rows[0] as {
+        started_at: Date;
+        deadline_at: Date | null;
+      };
+    /** Moves the deadline `seconds` into the past (superuser). */
+    const deadlineAgo = (id: string, seconds: number) =>
+      db.query("update public.attempts set deadline_at = now() - make_interval(secs => $2) where id = $1", [id, seconds]);
+    const closeExpired = (id: string) =>
+      asService(async (q) => (await q.query("select public.close_expired_attempt($1) as closed", [id])).rows[0].closed as boolean);
+
+    it("stamps deadline_at = started_at + 60 min for UA on insert, and null for every other item", async () => {
+      const uid = await newUser();
+      const ua = await deadlineOf(await startUa(uid));
+      expect(ua.deadline_at!.getTime() - ua.started_at.getTime()).toBe(3600 * 1000);
+      const other = await deadlineOf(await start(await newUser()));
+      expect(other.deadline_at).toBeNull();
+    });
+
+    it("takes a shorter limit from app_meta.final_exam_time_limit_s (dev/Preview only)", async () => {
+      await db.query("insert into public.app_meta (key, value) values ('final_exam_time_limit_s', '120')");
+      try {
+        const ua = await deadlineOf(await startUa(await newUser()));
+        expect(ua.deadline_at!.getTime() - ua.started_at.getTime()).toBe(120 * 1000);
+      } finally {
+        await db.query("delete from public.app_meta where key = 'final_exam_time_limit_s'");
+      }
+    });
+
+    it("cannot be written by the session or the service role (42501), and ignores a value the superuser inserts", async () => {
+      const uid = await newUser();
+      await expectSqlError(
+        asUser(uid, (q) =>
+          q.query("insert into public.attempts (item_id, token_sha256, template_version, deadline_at) values ('UA', $1, 1, now() + interval '9 hours')", [hash()]),
+        ),
+        "42501",
+      );
+      const id = await startUa(uid);
+      await expectSqlError(asUser(uid, (q) => q.query("update public.attempts set deadline_at = now() + interval '9 hours' where id = $1", [id])), "42501");
+      await expectSqlError(asService((q) => q.query("update public.attempts set deadline_at = now() + interval '9 hours' where id = $1", [id])), "42501");
+      expect(await asUser(uid, async (q) => (await q.query("select deadline_at from public.attempts where id = $1", [id])).rows[0].deadline_at)).not.toBeNull();
+
+      const other = await newUser();
+      const { rows } = await db.query(
+        "insert into public.attempts (user_id, item_id, token_sha256, template_version, deadline_at) values ($1, 'UA', $2, 1, now() + interval '9 hours') returning started_at, deadline_at",
+        [other, hash()],
+      );
+      expect(rows[0].deadline_at.getTime() - rows[0].started_at.getTime()).toBe(3600 * 1000);
+    });
+
+    it("checks deadline_at is set exactly for UA (attempts_deadline_only_ua)", async () => {
+      const ua = await startUa(await newUser());
+      await expectSqlError(db.query("update public.attempts set deadline_at = null where id = $1", [ua]), "23514", "attempts_deadline_only_ua");
+      const other = await start(await newUser());
+      await expectSqlError(db.query("update public.attempts set deadline_at = now() where id = $1", [other]), "23514", "attempts_deadline_only_ua");
+    });
+
+    it("accepts open → received up to deadline + 30 s, and refuses it later (23514, attempts_deadline)", async () => {
+      const onTime = await startUa(await newUser());
+      await deadlineAgo(onTime, 20);
+      await asService((q) => q.query("update public.attempts set status = 'received' where id = $1 and status = 'open'", [onTime]));
+      expect((await row(onTime)).status).toBe("received");
+
+      const late = await startUa(await newUser());
+      await deadlineAgo(late, 31);
+      await expectSqlError(
+        asService((q) => q.query("update public.attempts set status = 'received' where id = $1 and status = 'open'", [late])),
+        "23514",
+        "attempts_deadline",
+      );
+      expect((await row(late)).status).toBe("open");
+    });
+
+    it("refuses open → closed before deadline + grace, and for an item without a deadline (23514, attempts_deadline)", async () => {
+      const ua = await startUa(await newUser());
+      await expectSqlError(db.query("update public.attempts set status = 'closed' where id = $1", [ua]), "23514", "attempts_deadline");
+      await deadlineAgo(ua, 25);
+      await expectSqlError(db.query("update public.attempts set status = 'closed' where id = $1", [ua]), "23514", "attempts_deadline");
+      const other = await start(await newUser());
+      await expectSqlError(
+        asService((q) => q.query("update public.attempts set status = 'closed' where id = $1", [other])),
+        "23514",
+        "attempts_deadline",
+      );
+    });
+
+    it("close_expired_attempt: false before deadline + grace, closes after (no result, no received_at), then stays true", async () => {
+      const id = await startUa(await newUser());
+      expect(await closeExpired(id)).toBe(false);
+      expect((await row(id)).status).toBe("open");
+      await deadlineAgo(id, 31);
+      expect(await closeExpired(id)).toBe(true);
+      const { rows } = await db.query("select status, result, received_at from public.attempts where id = $1", [id]);
+      expect(rows[0]).toEqual({ status: "closed", result: null, received_at: null });
+      expect(await closeExpired(id)).toBe(true);
+    });
+
+    it("close_expired_attempt: false for an item without a deadline, a missing attempt, and a UA sent on time", async () => {
+      expect(await closeExpired((await attemptIn("open")).id)).toBe(false);
+      expect(await closeExpired(randomUUID())).toBe(false);
+      const sent = await startUa(await newUser());
+      await db.query("update public.attempts set status = 'received' where id = $1", [sent]);
+      await deadlineAgo(sent, 600);
+      expect(await closeExpired(sent)).toBe(false);
+      expect((await row(sent)).status).toBe("received");
+    });
+
+    it("close_expired_attempt is not executable by the session or anon (42501)", async () => {
+      const uid = await newUser();
+      const id = await startUa(uid);
+      await deadlineAgo(id, 31);
+      await expectSqlError(asUser(uid, (q) => q.query("select public.close_expired_attempt($1)", [id])), "42501");
+      await expectSqlError(as("anon", null, (q) => q.query("select public.close_expired_attempt($1)", [id])), "42501");
+      expect((await row(id)).status).toBe("open");
+    });
+
+    it("an expired UA blocks Start until it is closed; then Start is free", async () => {
+      const uid = await newUser();
+      const id = await startUa(uid);
+      await deadlineAgo(id, 31);
+      await expectSqlError(start(uid), "23505");
+      expect(await closeExpired(id)).toBe(true);
+      await expect(start(uid)).resolves.toMatch(/^[0-9a-f-]{36}$/);
+    });
+
+    it("reveal_hint refuses a UA attempt (snapshot hintQuota 0): quota_used, no row", async () => {
+      const uid = await newUser();
+      const id = await startUa(uid);
+      await asService((q) =>
+        q.query("update public.attempts set snapshot = $3 where id = $1 and user_id = $2 and snapshot is null", [
+          id,
+          uid,
+          JSON.stringify({ ...fixtureSnapshot(), hintQuota: 0, timeLimitS: 3600 }),
+        ]),
+      );
+      const answer = await asService(async (q) => (await q.query("select public.reveal_hint($1, 1, 0) as a", [id])).rows[0].a);
+      expect(answer).toMatchObject({ code: "quota_used", quota: 0, used: 0 });
+      const { rows } = await db.query("select count(*)::int as n from public.hint_reveals where attempt_id = $1", [id]);
+      expect(rows[0].n).toBe(0);
     });
   });
 

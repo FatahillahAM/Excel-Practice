@@ -357,3 +357,91 @@ describe("ExamStatus in the DOM", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("ExamStatus in the DOM: the final exam's timer (7.2)", () => {
+  const timedAnswer = (status: string, remainingSeconds: number): Answer => ({
+    http: 200,
+    body: { ok: true, data: { status, elapsedSeconds: 60, resultId: null, deadlineAt: "2026-12-08T10:00:00Z", remainingSeconds } },
+  });
+
+  function showTimed(initialRemaining: number, initialStatus: "open" | "received" = "open") {
+    return render(
+      <ExamStatus
+        attemptId={ID}
+        itemLabel="Ujian Akhir"
+        initialStatus={initialStatus}
+        initialElapsed={60}
+        initialReceivedSeconds={null}
+        hints={{ quota: 0, used: 0, revealed: [], questions: [{ number: 1, hintCount: 3 }] }}
+        initialRemaining={initialRemaining}
+      />,
+    );
+  }
+
+  it("shows Time left counting down from the server's seconds, never the elapsed time", async () => {
+    fallback = timedAnswer("open", 3600);
+    showTimed(3600);
+    expect(screen.getByTestId("time-left").textContent).toBe("Time left 1:00:00");
+    // The poll re-anchors to the server, so let one pass between polls only.
+    fallback = { http: 500 };
+    await pass(1000);
+    expect(screen.getByTestId("time-left").textContent).toBe("Time left 59:59");
+  });
+
+  it("announces only at 10, 5 and 1 minutes left", async () => {
+    fallback = { http: 500 };
+    showTimed(602);
+    const region = screen.getByTestId("timer-announcement");
+    expect(region.getAttribute("aria-live")).toBe("polite");
+    expect(region.textContent).toBe("");
+    await pass(1000);
+    expect(region.textContent).toBe("");
+    await pass(1000);
+    expect(region.textContent).toBe(examMessages.minutesLeft(10));
+    await pass(5000);
+    expect(region.textContent).toBe(examMessages.minutesLeft(10));
+  });
+
+  it("renders no HintPanel for quota 0", () => {
+    fallback = { http: 500 };
+    showTimed(600);
+    expect(screen.queryByRole("button", { name: /hint/i })).toBeNull();
+    expect(screen.queryByRole("combobox")).toBeNull();
+  });
+
+  it("at 0 while open: disables the upload, says the Finish send is being processed, keeps polling", async () => {
+    fallback = timedAnswer("open", 0);
+    const { container } = showTimed(2);
+    const input = container.querySelector('input[type="file"]') as HTMLInputElement;
+    expect(input.disabled).toBe(false);
+    expect(screen.getByText(examMessages.finishHint)).toBeTruthy();
+    await pass(POLL_MS);
+    expect(screen.getByTestId("time-left").textContent).toBe("Time left 00:00");
+    expect((container.querySelector('input[type="file"]') as HTMLInputElement).disabled).toBe(true);
+    expect(screen.getByText(examMessages.timeUp)).toBeTruthy();
+    expect(screen.queryByText(examMessages.finishHint)).toBeNull();
+    const polls = fetchMock.mock.calls.length;
+    await pass(POLL_MS);
+    expect(fetchMock.mock.calls.length).toBeGreaterThan(polls);
+  });
+
+  it("closed by time: says the attempt counts as not passed, offers Dashboard, stops polling", async () => {
+    queue = [timedAnswer("closed", 0)];
+    fallback = timedAnswer("closed", 0);
+    showTimed(1);
+    await pass(POLL_MS);
+    expect(screen.getByRole("alert").textContent).toBe(examMessages.closedByTime);
+    expect(screen.getByRole("link", { name: "Back to Dashboard" }).getAttribute("href")).toBe("/dashboard");
+    expect(screen.queryByTestId("time-left")).toBeNull();
+    const polls = fetchMock.mock.calls.length;
+    await pass(POLL_MS * 2);
+    expect(fetchMock.mock.calls.length).toBe(polls);
+  });
+
+  it("untimed attempts keep the elapsed time and no timer region", () => {
+    fallback = { http: 500 };
+    show("open");
+    expect(screen.queryByTestId("time-left")).toBeNull();
+    expect(screen.queryByTestId("timer-announcement")).toBeNull();
+  });
+});

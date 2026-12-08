@@ -55,6 +55,11 @@ describe("attempt lifecycle (AD-5)", () => {
     expect(transition(from, event)).toEqual({ ok: false, code: "TRANSITION_REFUSED" });
   });
 
+  it("time_limit closes only an open attempt", () => {
+    const from = ATTEMPT_STATUSES.filter((status) => transition(status, "time_limit").ok);
+    expect(from).toEqual(["open"]);
+  });
+
   it("refuses values outside the enums (prototype keys included)", () => {
     expect(transition("toString" as AttemptStatus, "abandon")).toEqual({ ok: false, code: "TRANSITION_REFUSED" });
     expect(transition("open", "constructor" as AttemptEvent)).toEqual({ ok: false, code: "TRANSITION_REFUSED" });

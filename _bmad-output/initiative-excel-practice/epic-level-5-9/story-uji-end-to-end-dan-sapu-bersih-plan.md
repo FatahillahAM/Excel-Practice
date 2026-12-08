@@ -3,7 +3,7 @@ title: 'Uji end-to-end di Production dan sapu bersih'
 type: 'chore'
 ticket: 7
 created: '2026-12-03'
-status: draft
+status: done
 route: 'full'
 route_source: 'auto'
 review: ''

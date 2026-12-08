@@ -2,7 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { abandon, isAttemptId, type AbandonResult } from "@/adapters/supabase/attempts";
+import { abandon, isAttemptId, readAttempt, type AbandonResult } from "@/adapters/supabase/attempts";
+import { closeIfExpired } from "@/app/api/attempts/lazy-close";
 import { getSessionUser } from "@/adapters/supabase/auth";
 import { loginRedirectPath } from "@/adapters/supabase/auth-rules";
 import { createClient } from "@/adapters/supabase/server";
@@ -21,7 +22,8 @@ const LEVELS_PATH = "/levels";
  * abandoned elsewhere) and `not_found` re-render Dashboard and /levels:
  * either way the card is gone. `failed`, a second `lost` or a throw keep the
  * card and show the message in the dialog. Without a session: Login, then
- * back to Dashboard.
+ * back to Dashboard. A final-exam attempt past its deadline + grace is
+ * closed by time instead (7.2, lazy close): `closed`, not `abandoned`.
  */
 export async function abandonAttempt(_previous: AbandonState, formData: FormData): Promise<AbandonState> {
   let outcome: AbandonState | { redirectTo: string };
@@ -53,6 +55,12 @@ async function run(formData: FormData): Promise<AbandonState | { redirectTo: str
   }
 
   const supabase = await createClient();
+  const read = await readAttempt(supabase, attemptId);
+  if (read.ok && read.value !== null && (await closeIfExpired(read.value))) {
+    revalidatePath(DASHBOARD_PATH);
+    revalidatePath(LEVELS_PATH);
+    return { status: "done" };
+  }
   let result: AbandonResult = await abandon(supabase, attemptId);
   if (result.outcome === "lost") result = await abandon(supabase, attemptId);
 

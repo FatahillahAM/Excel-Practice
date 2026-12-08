@@ -13,7 +13,10 @@ import { RejectionCode } from "./rejection-codes";
  * 3. no attempt has the file's token → `NOT_THIS_ATTEMPT`;
  * 4. the VBA fingerprint does not match the attempt's recorded
  *    `template_version` (never `WHE_TemplateVersion`) → `IDENTITY_ALTERED`;
- * 5. `graded` → `ALREADY_GRADED`; `abandoned`/`closed` → `ATTEMPT_CLOSED`;
+ * 5. `graded` → `ALREADY_GRADED`; `abandoned`/`closed` → `ATTEMPT_CLOSED`,
+ *    except a `closed` attempt with a deadline (Ujian Akhir) → `TIME_LIMIT_PASSED`;
+ *    an `open` attempt with a deadline is first offered to `closeIfExpired`
+ *    (the lazy close, ticket 7.2): closed now → `TIME_LIMIT_PASSED`, nothing stored;
  *    `received`/`grading_failed` → accepted as a duplicate (nothing stored);
  *    `open` → the file is stored as `submission-1` (replacing a file an earlier,
  *    never-accepted post left), then `open` → `received`
@@ -71,6 +74,8 @@ export interface SubmittedAttempt {
   id: string;
   status: AttemptStatus;
   templateVersion: number;
+  /** ISO 8601 `deadline_at` (Ujian Akhir only); `null`/absent for an attempt without a time limit. */
+  deadlineAt?: string | null;
 }
 
 /** A read that can fail: `ok: false` when the store could not answer. */
@@ -81,6 +86,12 @@ export interface AttemptsPort {
   findByTokenHash(tokenSha256Hex: string): Promise<PortRead<SubmittedAttempt | null>>;
   /** `open` → `received` by compare-and-set (`submit_accepted`); `value: false` when the attempt was no longer `open`. */
   markReceived(attemptId: string): Promise<PortRead<boolean>>;
+  /**
+   * The lazy close (`close_expired_attempt`, database clock): `open` → `closed`
+   * when deadline + grace has passed. `value: true` when the attempt is now
+   * closed by time; `false` while there is time left (or no deadline).
+   */
+  closeIfExpired(attemptId: string): Promise<PortRead<boolean>>;
 }
 
 export interface FilesPort {
@@ -117,6 +128,7 @@ export type SubmissionFailure =
   | "template_version_unknown"
   | "store_failed"
   | "mark_received_failed"
+  | "close_failed"
   | "status_unsettled";
 
 export type SubmitResult =
@@ -184,19 +196,33 @@ export async function submit(bytes: Uint8Array, channel: Channel, ports: Submiss
       case "graded":
         return refuse(RejectionCode.ALREADY_GRADED);
       case "abandoned":
-      case "closed":
         return refuse(RejectionCode.ATTEMPT_CLOSED);
+      case "closed":
+        return refuse(hasDeadline(attempt) ? RejectionCode.TIME_LIMIT_PASSED : RejectionCode.ATTEMPT_CLOSED);
       case "received":
       case "grading_failed":
         log.duplicate = true;
         return { ok: true, status: attempt.status, duplicate: true, log };
       case "open": {
+        // Past deadline + grace: closed (database clock) and refused before anything is stored.
+        if (hasDeadline(attempt)) {
+          const closed = await ports.attempts.closeIfExpired(attempt.id);
+          if (!closed.ok) return fail("close_failed");
+          if (closed.value) return refuse(RejectionCode.TIME_LIMIT_PASSED);
+        }
         // Stored before the status changes, so a `received` attempt always has its file.
         // Overwrites a file from an earlier post whose compare-and-set failed: only an `open` attempt stores.
         const stored = await ports.files.storeSubmission(attempt.id, SUBMISSION_NUMBER, bytes);
         if (stored === "failed") return fail("store_failed");
         const marked = await ports.attempts.markReceived(attempt.id);
-        if (!marked.ok) return fail("mark_received_failed");
+        if (!marked.ok) {
+          // The database's fence refuses `open → received` past deadline + grace: the deadline passed meanwhile.
+          if (hasDeadline(attempt)) {
+            const closed = await ports.attempts.closeIfExpired(attempt.id);
+            if (closed.ok && closed.value) return refuse(RejectionCode.TIME_LIMIT_PASSED);
+          }
+          return fail("mark_received_failed");
+        }
         if (marked.value) {
           log.received = true;
           return { ok: true, status: "received", duplicate: false, log };
@@ -213,6 +239,10 @@ export async function submit(bytes: Uint8Array, channel: Channel, ports: Submiss
     }
   }
   return fail("status_unsettled");
+}
+
+function hasDeadline(attempt: SubmittedAttempt): boolean {
+  return attempt.deadlineAt !== undefined && attempt.deadlineAt !== null;
 }
 
 /** Equal hex digests, compared without an early exit. */

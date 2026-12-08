@@ -58,3 +58,39 @@ export type Anchor = { base: number; at: number | null };
 export function receivedAnchorOnChange(previous: AttemptStatus, next: AttemptStatus, nowMs: number): Anchor | null {
   return next === "received" && previous !== "received" ? { base: 0, at: nowMs } : null;
 }
+
+/**
+ * Seconds left to show at `nowMs` (Ujian Akhir, 7.2): the server's `base`
+ * (`remainingSeconds`) at the anchor minus the whole seconds since `anchorMs`
+ * (same client clock). Never negative; a clock that went backwards shows `base`.
+ */
+export function remainingAt(base: number, anchorMs: number, nowMs: number): number {
+  const since = Math.floor((nowMs - anchorMs) / 1000);
+  return Math.max(0, Math.max(0, base) - (Number.isFinite(since) && since > 0 ? since : 0));
+}
+
+/** The Exam Timer's announcement points (EXPERIENCE.md › Exam Timer), in seconds left. */
+export const TIMER_ANNOUNCE_S = [600, 300, 60] as const;
+
+/**
+ * The minutes to announce for `remaining` seconds left: the smallest point
+ * (10, 5, 1 min) not above it, while time is left, else `null`. The text
+ * changes only when a point is crossed, so a live region holding it speaks
+ * only at 10, 5 and 1 minutes.
+ */
+export function timerAnnouncement(remaining: number): number | null {
+  if (!(remaining > 0)) return null;
+  let minutes: number | null = null;
+  for (const point of TIMER_ANNOUNCE_S) if (remaining <= point) minutes = point / 60;
+  return minutes;
+}
+
+/**
+ * The new remaining-time base when a poll answers: counting down, a 0–1 s
+ * lag keeps the smaller value (the time never steps back up); any other
+ * difference takes the server's value.
+ */
+export function reanchorRemaining(displayed: number, server: number): number {
+  const lag = server - displayed;
+  return lag === 0 || lag === 1 ? Math.min(displayed, server) : server;
+}

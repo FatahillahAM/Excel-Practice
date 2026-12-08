@@ -41,6 +41,22 @@ export const levels: readonly LevelModule[] = [fondasi, logika, hitungBersyarat,
 assertTipsAgreeAcrossLevels(levels);
 assertLessonRefsResolve(levels);
 
+/**
+ * The final exam (Ujian Akhir, epic 7): one item, `UA`, kept apart from
+ * `levels` (it is not Level 10). 60 minutes enforced by the database
+ * (`attempts.deadline_at`, migration 20261208000001; the dev project may
+ * shorten it for Preview through `app_meta.final_exam_time_limit_s`), no
+ * hints. Under Construction until its content lands (7.4): Start refuses
+ * `UA` as an unknown item meanwhile.
+ */
+export const FINAL_EXAM = {
+  id: "final-exam",
+  itemId: "UA",
+  timeLimitS: 3600,
+  hintQuota: 0,
+  underConstruction: true,
+} as const;
+
 /** The last level of the registry that can be played (`lastAvailableLevel`): its passed Test says the next level is coming soon. */
 export const LAST_AVAILABLE_LEVEL = lastAvailableLevel(levels);
 

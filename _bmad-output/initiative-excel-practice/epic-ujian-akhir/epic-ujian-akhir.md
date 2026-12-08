@@ -6,6 +6,7 @@ covers: [CAP-14]
 after: []
 assignee: ""
 risk: high
+status: in-progress
 ---
 
 # Ujian Akhir (Next)
@@ -20,7 +21,12 @@ El Zavier membuktikan kelulusan; sinyalnya success signal Akhir di spec.
 
 ## Requirements
 
-Diisi saat inception: baris dari spec (dan spine bila perlu) sebagai id stabil, dipetakan ke covers.
+- R1 (CAP-14): satu percobaan = beberapa data mentah → laporan multi-sheet + Summary + Pivot dari file lain, dinilai otomatis.
+- R2 (CAP-14): tiap percobaan memakai skenario dan data yang berbeda total dari percobaan sebelumnya.
+- R3 (CAP-14, exam-bridge › Batas waktu): sisa waktu tampil di layar; di menit 60 file otomatis dikirim dan Excel ditutup (aturan Finish); server menutup percobaan di menit 60, kiriman sesudahnya ditolak dan dihitung tidak lolos.
+- R4 (CAP-14, CAP-7): jatah hint 0.
+- R5 (CAP-14, Success Akhir): lolos = ≤60 menit, 0 hint, skor ≥90; penghitung naik hanya bila berturut-turut, reset ke nol saat gagal; status Lulus pada hitungan ke-5.
+- R6 (CAP-12, CAP-11): percobaan Ujian Akhir ikut streak dan rekor waktu.
 
 ## Done when
 
@@ -41,6 +47,11 @@ Ujian Akhir saja. Bukan: Level 5–9 (epic 6).
 - architecture — _bmad-output/planning-artifacts/architecture/architecture-excel-practice-2026-10-22/ARCHITECTURE-SPINE.md, sections AD-5 (state closed) dan Deferred
 
 ## Notes
+
+- Decision: skenario Ujian Akhir memakai bank skenario + generator saat build (≥20 skenario, data dari seed baru tiap percobaan), bukan AI runtime Claude API. Mengubah SPEC CAP-14 / content-generation.md (user, rekomendasi agent, 2026-12-08).
+- Decision: data mentah dikirim dengan pola Level 8 — satu .xlsm berisi beberapa sheet data, peserta memindahkan tiap sheet ke file sendiri (nama bebas); tanpa unduhan zip (user, 2026-12-08).
+- Decision: batas 60 menit ditegakkan server (deadline, tolak kiriman terlambat) dan template v2 dengan timer VBA Application.OnTime yang menjalankan Finish otomatis; diawali spike di Excel 2021 (user, 2026-12-08).
+- Decision: 7.1 selesai — timer VBA OnTime terbukti di Excel 2021 (6/6 tes: tepat waktu, edit mode/dialog menunda beberapa detik, workbook lain tetap terbuka, BeforeClose membatalkan, buka setelah deadline langsung Finish); pola dipakai di template v2 (user, 2026-12-08).
 
 - Waits on epic-level-5-9 because: butuh Level 9 dan penilaian Pivot.
 - Parked (dari epic 3, refactor sweep 3.10, 2026-11-19): setiap soal wajib punya 1–3 hint walau `hintQuota` level 0 (3.4); putuskan saat konten Ujian Akhir ditulis (hint opsional, atau tidak disimpan, bila jatah 0).

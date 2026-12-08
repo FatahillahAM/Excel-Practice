@@ -172,9 +172,9 @@ function logOf(posted: Posted, ...tokens: (string | null | undefined)[]): Record
 }
 
 describe("rejection codes (AD-6)", () => {
-  it("are the five AD-6 codes", () => {
+  it("are the five AD-6 codes plus TIME_LIMIT_PASSED (7.2)", () => {
     expect([...REJECTION_CODES].sort()).toEqual(
-      ["ALREADY_GRADED", "ATTEMPT_CLOSED", "IDENTITY_ALTERED", "NOT_EXCEL", "NOT_THIS_ATTEMPT"],
+      ["ALREADY_GRADED", "ATTEMPT_CLOSED", "IDENTITY_ALTERED", "NOT_EXCEL", "NOT_THIS_ATTEMPT", "TIME_LIMIT_PASSED"],
     );
   });
 });

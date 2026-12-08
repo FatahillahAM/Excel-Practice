@@ -30,6 +30,8 @@ interface Arrange {
   marks?: (boolean | "fail")[];
   lookupFails?: boolean;
   templateVersion?: number;
+  deadlineAt?: string | null;
+  closes?: (boolean | "fail")[];
 }
 
 function ports(arrange: Arrange = {}) {
@@ -40,7 +42,9 @@ function ports(arrange: Arrange = {}) {
     id: ATTEMPT_ID,
     status,
     templateVersion: arrange.templateVersion ?? 1,
+    deadlineAt: arrange.deadlineAt ?? null,
   });
+  const closes = [...(arrange.closes ?? [false])];
   const p = {
     workbook: {
       inspect: vi.fn(async () => {
@@ -65,6 +69,11 @@ function ports(arrange: Arrange = {}) {
         calls.push("mark");
         const mark = marks.length > 1 ? marks.shift()! : marks[0];
         return mark === "fail" ? ({ ok: false } as const) : ({ ok: true, value: mark } as const);
+      }),
+      closeIfExpired: vi.fn(async () => {
+        calls.push("close");
+        const close = closes.length > 1 ? closes.shift()! : closes[0];
+        return close === "fail" ? ({ ok: false } as const) : ({ ok: true, value: close } as const);
       }),
     },
     files: {
@@ -248,5 +257,51 @@ describe("submit: server faults", () => {
     const { ports: p } = ports({ store: "failed" });
     await submit(BYTES, macro(), p);
     expect(p.attempts.markReceived).not.toHaveBeenCalled();
+  });
+});
+
+describe("submit: the final exam's time limit (7.2)", () => {
+  const DEADLINE = "2026-12-08T10:00:00.000Z";
+
+  it("accepts a file on time: closeIfExpired answers false, then stores and marks received", async () => {
+    const { ports: p, calls } = ports({ deadlineAt: DEADLINE, closes: [false] });
+    const result = await submit(BYTES, macro(), p);
+    expect(result).toMatchObject({ ok: true, status: "received", duplicate: false });
+    expect(calls).toEqual(["inspect", "find", "fingerprint", "close", "store", "mark"]);
+  });
+
+  it.each([["macro", macro()] as const, ["upload", upload] as const])(
+    "refuses a late file (%s) with TIME_LIMIT_PASSED, closing the attempt and storing nothing",
+    async (_, channel) => {
+      const { ports: p, calls } = ports({ deadlineAt: DEADLINE, closes: [true] });
+      const result = await submit(BYTES, channel, p);
+      expect(result).toMatchObject({ ok: false, code: RejectionCode.TIME_LIMIT_PASSED, log: { code: "TIME_LIMIT_PASSED", received: false } });
+      expect(p.attempts.closeIfExpired).toHaveBeenCalledWith(ATTEMPT_ID);
+      expect(p.files.storeSubmission).not.toHaveBeenCalled();
+      expect(calls).toEqual(["inspect", "find", "fingerprint", "close"]);
+    },
+  );
+
+  it("refuses a file for an attempt already closed by time with TIME_LIMIT_PASSED", async () => {
+    const { ports: p } = ports({ deadlineAt: DEADLINE, statuses: ["closed"] });
+    expect(await submit(BYTES, upload, p)).toMatchObject({ ok: false, code: RejectionCode.TIME_LIMIT_PASSED });
+    expect(p.attempts.closeIfExpired).not.toHaveBeenCalled();
+  });
+
+  it("never asks closeIfExpired for an attempt without a deadline", async () => {
+    const { ports: p } = ports();
+    await submit(BYTES, macro(), p);
+    expect(p.attempts.closeIfExpired).not.toHaveBeenCalled();
+  });
+
+  it("answers TIME_LIMIT_PASSED when the database fence refused received because the deadline passed meanwhile", async () => {
+    const { ports: p } = ports({ deadlineAt: DEADLINE, closes: [false, true], marks: ["fail"] });
+    expect(await submit(BYTES, macro(), p)).toMatchObject({ ok: false, code: RejectionCode.TIME_LIMIT_PASSED });
+  });
+
+  it("answers INTERNAL_ERROR when the close cannot be asked", async () => {
+    const { ports: p } = ports({ deadlineAt: DEADLINE, closes: ["fail"] });
+    expect(await submit(BYTES, macro(), p)).toMatchObject({ ok: false, code: "INTERNAL_ERROR", failure: "close_failed" });
+    expect(p.files.storeSubmission).not.toHaveBeenCalled();
   });
 });

@@ -1,0 +1,66 @@
+# Breakdown epic-ujian-akhir, urutan build. id tidak pernah dipakai ulang.
+[[entry]]
+id = 1
+type = "spike"
+title = "Spike timer VBA 60 menit di Excel 2021"
+description = "Buktikan Application.OnTime di template menjalankan Finish otomatis (simpan, kirim, tutup Excel bila tidak ada workbook lain) setelah N menit, tetap jalan saat user mengetik/dialog terbuka, dan dibatalkan saat Finish manual/tutup file. Hasil: pola timer untuk template v2."
+verify = "Catatan spike dengan bukti dari Excel 2021 (durasi dipercepat ke 2 menit) dan file uji user."
+covers = ["R3"]
+after = []
+hitl = true
+risk = "high"
+
+[[entry]]
+id = 2
+type = "story"
+title = "Mesin percobaan berbatas waktu"
+description = "Jenis item final: deadline 60 menit disimpan saat Start, status ditutup server di deadline (job/cek saat request), kiriman sesudah deadline ditolak dan dinilai tidak lolos, hitung mundur di layar percobaan, hintQuota 0. Migrasi dev lalu prod."
+verify = "Tes unit status machine dan route, tes kontrak DB, layar hitung mundur, dicek di Preview."
+covers = ["R3", "R4"]
+after = []
+hitl = false
+risk = "high"
+
+[[entry]]
+id = 3
+type = "story"
+title = "Template v2 dengan timer Finish otomatis"
+description = "exam.v2.xlsm: modFinish + timer OnTime dari spike 7.1, deadline ditulis ke file saat Start; v1 tetap untuk Level 1-9. Registry sidik jari VBA diperbarui."
+verify = "Tes template/vba, laptop check di Preview: Finish otomatis di menit uji, kiriman diterima sebelum deadline dan ditolak sesudahnya."
+covers = ["R3"]
+after = [1, 2]
+hitl = true
+risk = "high"
+
+[[entry]]
+id = 4
+type = "story"
+title = "Konten Ujian Akhir"
+description = "Modul ujian-akhir: bank >=20 skenario manufaktur, beberapa sheet data mentah dipindah ke file sendiri (pola L08), laporan multi-sheet: rapikan data, rumus lintas file, Pivot dari file lain, Summary (KPI, before/after, Top N, grafik, CF); 100 poin, tanpa hint, seed baru tiap percobaan."
+verify = "Tes emas fixture Excel 2021, all-items mencakup Ujian Akhir, teks disetujui user."
+covers = ["R1", "R2", "R4"]
+after = [2, 3]
+hitl = true
+risk = "high"
+
+[[entry]]
+id = 5
+type = "story"
+title = "Penghitung lolos dan status Lulus"
+description = "Lolos = <=60 menit, 0 hint, skor >=90; penghitung berturut-turut reset saat gagal (termasuk terlambat/abandon); status Lulus di hitungan ke-5 di Results, Dashboard, dan peta; ikut streak dan rekor waktu."
+verify = "Tes unit aturan penghitung, tes kontrak DB bila ada migrasi, Results/Dashboard menampilkan hitungan."
+covers = ["R5", "R6"]
+after = [2, 4]
+hitl = false
+risk = "medium"
+
+[[entry]]
+id = 6
+type = "story"
+title = "Uji end-to-end Ujian Akhir di Production dan sapu bersih"
+description = "User menjalankan Ujian Akhir di Production: lolos, gagal (reset), terlambat (auto-Finish/tolak); agent mengumpulkan bukti SQL dan log Vercel; spec dan deferred-work dirapikan."
+verify = "Checklist Done when dengan bukti per butir."
+covers = ["R1", "R2", "R3", "R4", "R5", "R6"]
+after = [3, 4, 5]
+hitl = true
+risk = "medium"
