@@ -32,3 +32,11 @@
 2026-12-08 13:30:38 | deadline reached, late 33 s
 2026-12-08 13:30:38 | saved; other open = False
 2026-12-08 13:30:38 | quit Excel
+2026-12-08 13:33:07 | deadline set 2026-12-08T06:35:07Z
+2026-12-08 13:33:07 | open, remaining 120 s
+2026-12-08 13:34:08 | timer cancelled on close
+2026-12-08 13:34:51 | deadline set 2026-12-08T06:36:51Z
+2026-12-08 13:34:51 | open, remaining 120 s
+2026-12-08 13:36:58 | deadline reached, late 7 s
+2026-12-08 13:36:58 | saved; other open = True
+2026-12-08 13:36:58 | close this workbook only
