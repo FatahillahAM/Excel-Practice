@@ -35,6 +35,7 @@ import {
   newToken,
   patched,
   readS3Fixture,
+  S3_TEMPLATE_VERSION,
   streamOf,
   type Template,
   VBA_PROJECT_PART,
@@ -81,12 +82,16 @@ afterEach(() => {
 /** What Excel does when the user adds a sheet and opens the VBA editor: a new sheet part and a rewritten VBA project. */
 async function withAddedSheet(bytes: Uint8Array): Promise<Uint8Array> {
   const bin = buildVbaProject({
+    // The current template's modules as they are (document modules stay document
+    // modules), plus the new sheet's empty module, with p-code Excel rewrote.
     modules: [
-      emptyDocumentModule("ThisWorkbook"),
-      emptyDocumentModule("Sheet1"),
-      emptyDocumentModule("Sheet2"),
+      ...[...template.modules].map(([name, source]) => ({
+        name,
+        source,
+        pcodeFill: 0x5a,
+        document: name === "ThisWorkbook" || /^Sheet\d+$/.test(name),
+      })),
       emptyDocumentModule("Sheet3"),
-      { name: "modFinish", source: template.modFinish, pcodeFill: 0x5a },
     ],
   });
   return editZip(bytes, async (zip) => {
@@ -290,6 +295,7 @@ describe("POST /api/submissions/macro: Finish", () => {
     const file = await readS3Fixture();
     const token = (await readWorkbook(file)).properties.WHE_AttemptToken;
     expect(token).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    attemptFound("open", S3_TEMPLATE_VERSION);
 
     const posted = await post(file, token);
     expect(posted.status).toBe(200);

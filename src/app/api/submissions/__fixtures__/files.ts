@@ -17,6 +17,8 @@ export const repoRoot = fileURLToPath(new URL("../../../../..", import.meta.url)
 export const VBA_PROJECT_PART = "xl/vbaProject.bin";
 /** Excel-saved v1 (spike S3): a sheet added and the VBA editor opened before Save As. */
 export const S3_FIXTURE = "src/adapters/workbook/__fixtures__/s3-excel2021.xlsm";
+/** S3_FIXTURE was made from template v1 and saved by Excel: its attempt recorded template_version 1. */
+export const S3_TEMPLATE_VERSION = 1;
 const XLSM_MAIN = "application/vnd.ms-excel.sheet.macroEnabled.main+xml";
 
 export const newToken = () => randomBytes(32).toString("base64url");
@@ -24,13 +26,15 @@ export const newToken = () => randomBytes(32).toString("base64url");
 export interface Template {
   bytes: Uint8Array;
   modFinish: Uint8Array;
+  /** Every VBA module of the current template's project, by name, as decompressed source. */
+  modules: ReadonlyMap<string, Uint8Array>;
 }
 
 export async function loadTemplate(): Promise<Template> {
   const bytes = await readFile(path.join(repoRoot, templates[CURRENT_TEMPLATE_VERSION].file));
   const zip = await JSZip.loadAsync(bytes);
   const sources = readVbaModuleSources(await zip.file(VBA_PROJECT_PART)!.async("uint8array"));
-  return { bytes, modFinish: sources!.get("modFinish")! };
+  return { bytes, modFinish: sources!.get("modFinish")!, modules: sources! };
 }
 
 export async function readS3Fixture(): Promise<Uint8Array> {

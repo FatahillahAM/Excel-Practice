@@ -3,7 +3,7 @@ import { readWorkbook, type WorkbookReading } from "@/adapters/workbook/read";
 import { expandRange } from "@/core/content/a1";
 import type { CheckName } from "@/core/content/checks";
 import { REASON_TEMPLATES, grade, runCheck, shiftedReference, type AnswerCell } from "@/core/grading";
-import { CURRENT_TEMPLATE_VERSION, matchesTemplate } from "@/adapters/workbook/templates";
+import { matchesTemplate } from "@/adapters/workbook/templates";
 import {
   EXCEL_FIXTURES,
   EXPECTED,
@@ -29,6 +29,10 @@ import * as l01p4 from "./__fixtures__/l01-p4";
 import * as l01p5 from "./__fixtures__/l01-p5";
 import type { ExpectedGrade, ItemFixture } from "./__fixtures__/item-fixture";
 import type { Tip } from "@/core/content/level-module";
+
+// The committed Excel-saved files were made from template v1 and are graded as
+// attempts that recorded template_version 1, whatever CURRENT_TEMPLATE_VERSION is.
+const FIXTURE_TEMPLATE_VERSION = 1;
 
 // Golden fixtures of L01-P1 (spine › fixtures): every code-built variant is
 // written into template v1 as Excel saves it, read back with readWorkbook and
@@ -193,8 +197,8 @@ describe("L01-P1 golden fixtures (saved by Excel 2021)", () => {
       expect(data[ref], `${name} Data!${ref}`).toEqual({ formula: null, value, type: typeof value === "number" ? "number" : "string" });
     }
     expect(reading.properties.WHE_AttemptToken).toBe(FIXTURE_TOKEN);
-    expect(reading.properties.WHE_TemplateVersion).toBe(String(CURRENT_TEMPLATE_VERSION));
-    expect(matchesTemplate(reading.vbaModuleHashes, 1)).toBe(true);
+    expect(reading.properties.WHE_TemplateVersion).toBe(String(FIXTURE_TEMPLATE_VERSION));
+    expect(matchesTemplate(reading.vbaModuleHashes, FIXTURE_TEMPLATE_VERSION)).toBe(true);
   });
 });
 
@@ -271,8 +275,8 @@ describe.skipIf(!l01tExcelPresent)(`L01-T golden fixtures (saved by Excel 2021)$
       expect(reading.sheets.Data[ref], `${name} Data!${ref}`).toEqual({ formula: null, value, type: typeof value === "number" ? "number" : "string" });
     }
     expect(reading.properties.WHE_AttemptToken).toBe(l01t.FIXTURE_TOKEN);
-    expect(reading.properties.WHE_TemplateVersion).toBe(String(CURRENT_TEMPLATE_VERSION));
-    expect(matchesTemplate(reading.vbaModuleHashes, 1)).toBe(true);
+    expect(reading.properties.WHE_TemplateVersion).toBe(String(FIXTURE_TEMPLATE_VERSION));
+    expect(matchesTemplate(reading.vbaModuleHashes, FIXTURE_TEMPLATE_VERSION)).toBe(true);
   });
 });
 
@@ -379,7 +383,7 @@ describe.skipIf(!l01p2ExcelPresent)(`L01-P2 golden fixtures (saved by Excel 2021
       expect(reading.sheets.Data[ref], `${name} Data!${ref}`).toEqual({ formula: null, value, type: typeof value === "number" ? "number" : "string" });
     }
     expect(reading.properties.WHE_AttemptToken).toBe(l01p2.FIXTURE_TOKEN);
-    expect(reading.properties.WHE_TemplateVersion).toBe(String(CURRENT_TEMPLATE_VERSION));
-    expect(matchesTemplate(reading.vbaModuleHashes, 1)).toBe(true);
+    expect(reading.properties.WHE_TemplateVersion).toBe(String(FIXTURE_TEMPLATE_VERSION));
+    expect(matchesTemplate(reading.vbaModuleHashes, FIXTURE_TEMPLATE_VERSION)).toBe(true);
   });
 });

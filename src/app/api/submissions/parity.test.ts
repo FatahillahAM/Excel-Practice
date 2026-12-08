@@ -59,6 +59,10 @@ const snapshot = fixtureSnapshot();
 let stored: Uint8Array | null;
 let status: "open" | "received" | "graded";
 let written: { event: string; result: Result | undefined }[];
+/** The template_version the attempt recorded: CURRENT for code-built files, 1 for the Excel-saved v1 fixtures. */
+let attemptTemplateVersion: number;
+// The committed Excel-saved files were made from template v1.
+const FIXTURE_TEMPLATE_VERSION = 1;
 
 const files = new Map<Variant, Uint8Array>();
 const excelFiles = new Map<ExcelFixture, Uint8Array>();
@@ -76,7 +80,7 @@ beforeEach(() => {
     ok: true,
     value:
       hash === tokenSha256Hex(FIXTURE_TOKEN)
-        ? { id: ATTEMPT_ID, userId: USER_ID, status, templateVersion: CURRENT_TEMPLATE_VERSION }
+        ? { id: ATTEMPT_ID, userId: USER_ID, status, templateVersion: attemptTemplateVersion }
         : null,
   }));
   mocks.storeSubmissionFile.mockImplementation(async (_client, _id, n: number, bytes: Uint8Array) => {
@@ -108,7 +112,12 @@ afterEach(() => {
 });
 
 /** Posts `bytes` through one route on a fresh open attempt, runs the after() task, and returns the written Result. */
-async function gradeThrough(channel: "macro" | "upload", bytes: Uint8Array): Promise<Result> {
+async function gradeThrough(
+  channel: "macro" | "upload",
+  bytes: Uint8Array,
+  templateVersion: number = CURRENT_TEMPLATE_VERSION,
+): Promise<Result> {
+  attemptTemplateVersion = templateVersion;
   stored = null;
   status = "open";
   written = [];
@@ -144,8 +153,8 @@ describe("macro and upload grade the same file to the same Result", () => {
 describe("macro and upload grade the same Excel 2021-saved file to the same Result", () => {
   it.each(EXCEL_FIXTURES)("%s", async (name) => {
     const bytes = excelFiles.get(name)!;
-    const macro = await gradeThrough("macro", bytes);
-    const upload = await gradeThrough("upload", bytes);
+    const macro = await gradeThrough("macro", bytes, FIXTURE_TEMPLATE_VERSION);
+    const upload = await gradeThrough("upload", bytes, FIXTURE_TEMPLATE_VERSION);
     expect(upload).toEqual(macro);
     expect(macro).toEqual(resultOf(EXPECTED_EXCEL[name], snapshot));
   });

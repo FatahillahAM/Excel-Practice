@@ -42,6 +42,14 @@ export const templates: Readonly<Record<number, TemplateInfo>> = {
       fileSha256: "aa2b82e2a5b12da15b80848c8ad8fa32b5dd83e9f4757ba5f5059382289cc42f",
     },
   },
+  2: {
+    file: "assets/templates/exam.v2.xlsm",
+    vbaModules: {
+      ThisWorkbook: "0edb9481d51487521f9852f73eeb71a500364b00f5b884397dadf08035d5e7e0",
+      modFinish: "6fa1fd4d5df7e09bae1c42bb09f09509da026066aabc7a565a7351069094569c",
+      modTimer: "8533ebc5b13e86bc729158b54b4a97fa93e4d17fab3dee2bb8faf3639060b924",
+    },
+  },
 };
 
 /**
@@ -55,7 +63,7 @@ export const templates: Readonly<Record<number, TemplateInfo>> = {
  * every attempt stays on v1; `templates.test.ts` fails if the file is
  * committed without its entry.
  */
-export const CURRENT_TEMPLATE_VERSION = 1;
+export const CURRENT_TEMPLATE_VERSION = 2;
 
 /**
  * Option statements a module may hold and still count as having no code. Excel

@@ -34,6 +34,7 @@ import {
   newToken,
   patched,
   readS3Fixture,
+  S3_TEMPLATE_VERSION,
   streamOf,
   withEditedModFinish,
   type Template,
@@ -216,6 +217,7 @@ describe("POST /api/submissions/upload: accepted", () => {
   it("accepts the Excel-saved S3 file", async () => {
     const file = await readS3Fixture();
     const token = (await readWorkbook(file)).properties.WHE_AttemptToken;
+    attemptFound("open", S3_TEMPLATE_VERSION);
     const posted = await post(file);
     expect(posted.status).toBe(200);
     expect(logOf(posted, token)).toMatchObject({ code: null, received: true });
