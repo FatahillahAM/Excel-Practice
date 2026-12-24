@@ -166,7 +166,7 @@ export const macroMessages = {
   ALREADY_GRADED: uploadMessages.ALREADY_GRADED,
   IDENTITY_ALTERED: uploadMessages.IDENTITY_ALTERED,
   ATTEMPT_CLOSED: uploadMessages.ATTEMPT_CLOSED,
-  /** Template v2 only (ticket 7.3 adds it to `modFinish.bas`): v1 shows `sendFailed` for this code. */
+  /** Template v2 only (ticket 7.3, `modFinish.bas`); v1 (`vba/v1/modFinish.bas`) shows `sendFailed` for this code. */
   TIME_LIMIT_PASSED: uploadMessages.TIME_LIMIT_PASSED,
   /** "Not an Excel file" (Macro) row: unlike the Upload row it says to upload this same file. */
   NOT_EXCEL: "Server nggak bisa membaca file ini sebagai file Excel. Upload file ini lewat web, ya.",

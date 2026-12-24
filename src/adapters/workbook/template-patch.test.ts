@@ -202,6 +202,19 @@ describe("patchTemplate", () => {
     ).rejects.toThrow(/"WHE_ServerUrl": value contains a control character/);
   });
 
+  it("sets an added property in place when the template already has it (template v2's WHE_DeadlineUtc)", async () => {
+    const deadline = '<property fmtid="{D5CDD505-2E9C-101B-9397-08002B2CF9AE}" pid="5" name="WHE_DeadlineUtc"><vt:lpwstr>TEMPLATE</vt:lpwstr></property>';
+    const template = await makeTemplate({ customXml: CUSTOM_XML.replace("</Properties>", `${deadline}</Properties>`) });
+    const patched = await patchTemplate(template, {
+      properties: PROPERTIES,
+      addProperties: { WHE_DeadlineUtc: "2026-12-08T10:00:00.000Z" },
+      cells: {},
+    });
+    const xml = await readText(patched, "docProps/custom.xml");
+    expect(xml.match(/name="WHE_DeadlineUtc"/g)).toHaveLength(1);
+    expect(xml).toContain('pid="5" name="WHE_DeadlineUtc"><vt:lpwstr>2026-12-08T10:00:00.000Z</vt:lpwstr>');
+  });
+
   it("keeps a namespace declared on the property value element", async () => {
     const vt = 'xmlns:vt="http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes"';
     const template = await makeTemplate({ customXml: CUSTOM_XML.replaceAll("<vt:lpwstr>", `<vt:lpwstr ${vt}>`) });

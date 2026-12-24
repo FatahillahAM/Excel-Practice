@@ -6,16 +6,10 @@ import { describe, expect, it } from "vitest";
 import { MAX_SUBMISSION_BYTES, REJECTION_CODES } from "@/core/submission";
 import { macroMessages } from "@/messages/id";
 
-// The Finish macro's source as the repo keeps it for import into the template
-// (assets/templates/README.md). The texts live once, in `macroMessages`; this
+// The Finish macro's source as the repo keeps it for import into the current
+// template, v2 (assets/templates/README.md); v1's frozen source is
+// vba/v1/modFinish.bas, held to exam.v1.xlsm by vba.test.ts. The texts live once, in `macroMessages`; this
 // test holds the `.bas` to them, and to the server contract it posts against.
-
-/**
- * Codes and texts added after template v1, which `modFinish.bas` (v1's
- * source, imported into the released `exam.v1.xlsm`) does not carry yet:
- * template v2 (ticket 7.3) adds them to the `.bas`, then this list empties.
- */
-const AFTER_V1 = new Set<string>(["TIME_LIMIT_PASSED"]);
 
 const repoRoot = fileURLToPath(new URL("../../..", import.meta.url));
 const BAS = path.join(repoRoot, "assets/templates/vba/modFinish.bas");
@@ -44,11 +38,11 @@ describe("modFinish.bas", () => {
     expect(text.endsWith("\r\n")).toBe(true);
   });
 
-  it.each(Object.entries(macroMessages).filter(([key]) => !AFTER_V1.has(key)))("holds macroMessages.%s verbatim", async (_key, text) => {
+  it.each(Object.entries(macroMessages))("holds macroMessages.%s verbatim", async (_key, text) => {
     expect(await source()).toContain(vbaExpression(text));
   });
 
-  it.each(REJECTION_CODES.filter((code) => !AFTER_V1.has(code)))("maps the rejection code %s to its own message", async (code) => {
+  it.each(REJECTION_CODES)("maps the rejection code %s to its own message", async (code) => {
     const bas = await source();
     const assigned = bas.match(new RegExp(`Case "${code}"\\r\\n\\s+RejectionText = (\\w+)\\r\\n`));
     expect(assigned, code).not.toBeNull();
@@ -80,6 +74,16 @@ describe("modFinish.bas", () => {
     const match = (await source()).match(/Private Const SUBMIT_PATH As String = "([^"]+)"/);
     expect(match?.[1]).toBe("/api/submissions/macro");
     expect(existsSync(path.join(repoRoot, "src/app", match![1], "route.ts"))).toBe(true);
+  });
+
+  it("FinishAuto skips only the sent message box: refusals and failures still show theirs", async () => {
+    const bas = await source();
+    expect(bas).toMatch(/Public Sub Finish\(\)\r\n\s+RunFinish False\r\n/);
+    expect(bas).toMatch(/Public Sub FinishAuto\(ByVal fromTimer As Boolean\)\r\n\s+RunFinish fromTimer\r\n/);
+    expect(bas).toContain("If ShowAnswer(httpStatus, answerText, quietIfSent) Then CloseWorkbook");
+    expect(bas).toMatch(/If ShowAnswer And quietIfSent Then Exit Function\r\n\s+MsgBox msg, boxStyle, BOX_TITLE\r\n/);
+    // ShowRefusal is not told about quietIfSent: every failure keeps its box.
+    expect(bas).toMatch(/Private Sub ShowRefusal\(ByVal msg As String, ByVal detailLine As String\)\r\n\s+MsgBox /);
   });
 
   it("keeps `MsgBox msg`, which the registry test mutates", async () => {

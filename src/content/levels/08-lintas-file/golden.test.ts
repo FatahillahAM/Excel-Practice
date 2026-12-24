@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { readWorkbook, type WorkbookReading } from "@/adapters/workbook/read";
-import { CURRENT_TEMPLATE_VERSION, matchesTemplate } from "@/adapters/workbook/templates";
+import { matchesTemplate } from "@/adapters/workbook/templates";
 import { grade } from "@/core/grading";
 import type { Tip } from "@/core/content/level-module";
 import { lintasFile } from ".";
@@ -17,6 +17,10 @@ import { P3_FILE } from "./practice-3";
 import { P4_FILE } from "./practice-4";
 import { P5_FILE } from "./practice-5";
 import { T_FILE } from "./test";
+
+// The committed Excel-saved files were made from template v1 and are graded as
+// attempts that recorded template_version 1, whatever CURRENT_TEMPLATE_VERSION is.
+const FIXTURE_TEMPLATE_VERSION = 1;
 
 // Golden fixtures of Level 8 (spine › fixtures): every code-built variant
 // cuts the log out of Data and writes what the learner did as Excel 2021
@@ -166,8 +170,8 @@ function excelSuite(id: string, module: ExcelModule<string>, savedAsAsked: (read
         expect(reading.sheets.Data[ref], `${name} Data!${ref}`).toEqual({ formula: null, value, type: typeof value === "number" ? "number" : "string" });
       }
       expect(reading.properties.WHE_AttemptToken).toBe(module.FIXTURE_TOKEN);
-      expect(reading.properties.WHE_TemplateVersion).toBe(String(CURRENT_TEMPLATE_VERSION));
-      expect(matchesTemplate(reading.vbaModuleHashes, 1)).toBe(true);
+      expect(reading.properties.WHE_TemplateVersion).toBe(String(FIXTURE_TEMPLATE_VERSION));
+      expect(matchesTemplate(reading.vbaModuleHashes, FIXTURE_TEMPLATE_VERSION)).toBe(true);
     });
   });
 }

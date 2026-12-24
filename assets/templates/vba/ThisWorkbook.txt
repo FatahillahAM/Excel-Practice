@@ -1,0 +1,11 @@
+Private Sub Workbook_Open()
+    modTimer.StartTimer
+End Sub
+
+Private Sub Workbook_Activate()
+    modTimer.StartTimer
+End Sub
+
+Private Sub Workbook_BeforeClose(Cancel As Boolean)
+    modTimer.StopTimer
+End Sub

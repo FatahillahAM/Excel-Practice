@@ -130,11 +130,23 @@ describe("normalizeVbaSource (AD-4)", () => {
 });
 
 describe("readVbaModuleHashes on committed files", () => {
-  it("golden: the template's modFinish decompresses to assets/templates/vba/modFinish.bas", async () => {
+  it("golden: the v1 template's modFinish decompresses to assets/templates/vba/v1/modFinish.bas", async () => {
     const sources = readVbaModuleSources(await vbaProjectOf(templates[1].file));
-    const bas = await readFile(path.join(repoRoot, "assets/templates/vba/modFinish.bas"));
+    const bas = await readFile(path.join(repoRoot, "assets/templates/vba/v1/modFinish.bas"));
     expect(sources?.get("modFinish")).toBeDefined();
     expect(text(normalizeVbaSource(sources!.get("modFinish")!))).toBe(text(normalizeVbaSource(bas)));
+  });
+
+  // Template v2 (7.3) is registered once exam.v2.xlsm is uploaded: its modules then come from the repo sources.
+  it.skipIf(!Object.hasOwn(templates, 2)).each([
+    ["modFinish", "assets/templates/vba/modFinish.bas"],
+    ["modTimer", "assets/templates/vba/modTimer.bas"],
+    ["ThisWorkbook", "assets/templates/vba/ThisWorkbook.txt"],
+  ])("golden: the v2 template's %s decompresses to %s", async (name, file) => {
+    const sources = readVbaModuleSources(await vbaProjectOf(templates[2].file));
+    expect(sources?.get(name), name).toBeDefined();
+    const source = await readFile(path.join(repoRoot, file));
+    expect(text(normalizeVbaSource(sources!.get(name)!))).toBe(text(normalizeVbaSource(source)));
   });
 
   it("hashes every module of the v1 template; document modules are empty", async () => {

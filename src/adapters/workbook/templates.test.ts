@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -8,7 +9,7 @@ import { S2_FIXTURE, S2_MODFINISH_SHA256 } from "./__fixtures__/s2-expected";
 import { buildVbaProject, bytes, type ModuleSpec } from "./__fixtures__/vba-project";
 import { readWorkbook } from "./read";
 import { patchTemplate, vbaProjectSha256 } from "./template-patch";
-import { matchesTemplate, pinnedModules, templates } from "./templates";
+import { CURRENT_TEMPLATE_VERSION, matchesTemplate, pinnedModules, templates } from "./templates";
 import { EMPTY_MODULE_SHA256, readVbaModuleHashes, readVbaModuleSources } from "./vba";
 
 // Runs the patcher on each committed template, so the real Finish button markup
@@ -77,6 +78,32 @@ describe.each(Object.entries(templates))("template v%s", (version, template) => 
       const original = await before.file(name)!.async("string");
       const result = (await after.file(name)?.async("string")) ?? "";
       expect(outsideSheetData(result), name).toBe(outsideSheetData(original));
+    }
+  });
+});
+
+describe("template v2 (ticket 7.3)", () => {
+  const V2_FILE = "assets/templates/exam.v2.xlsm";
+
+  it("is registered as soon as its file is committed, and is then the current version", () => {
+    if (!existsSync(path.join(repoRoot, V2_FILE))) {
+      expect(Object.hasOwn(templates, 2)).toBe(false);
+      expect(CURRENT_TEMPLATE_VERSION).toBe(1);
+      return;
+    }
+    expect(templates[2]?.file).toBe(V2_FILE);
+    expect(CURRENT_TEMPLATE_VERSION).toBe(2);
+  });
+
+  it.skipIf(!Object.hasOwn(templates, 2))("pins modFinish, modTimer and ThisWorkbook", () => {
+    expect(Object.keys(templates[2].vbaModules).sort()).toEqual(["ThisWorkbook", "modFinish", "modTimer"]);
+  });
+
+  it.skipIf(!Object.hasOwn(templates, 2))("holds WHE_DeadlineUtc as a TEMPLATE Text property, which generation sets in place", async () => {
+    const zip = await JSZip.loadAsync(await readFile(path.join(repoRoot, V2_FILE)));
+    const custom = (await zip.file("docProps/custom.xml")?.async("string")) ?? "";
+    for (const name of ["WHE_AttemptToken", "WHE_ServerUrl", "WHE_TemplateVersion", "WHE_DeadlineUtc"]) {
+      expect(custom, name).toMatch(new RegExp(`name="${name}"[^>]*>\\s*<vt:lpwstr>TEMPLATE</vt:lpwstr>`));
     }
   });
 });

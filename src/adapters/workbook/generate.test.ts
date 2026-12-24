@@ -59,7 +59,9 @@ describe("generateExamWorkbook", () => {
     expect(matchesTemplate(reading.vbaModuleHashes, timed.templateVersion)).toBe(true);
 
     const untimed = await generateExamWorkbook({ token: newToken(), serverUrl: SERVER_URL, cells: {} });
-    expect((await readWorkbook(untimed.bytes)).properties).not.toHaveProperty("WHE_DeadlineUtc");
+    // v1 has no such property; v2 (7.3) keeps its TEMPLATE placeholder, which its timer ignores.
+    const untimedDeadline = (await readWorkbook(untimed.bytes)).properties.WHE_DeadlineUtc;
+    expect(untimed.templateVersion === 1 ? untimedDeadline === undefined : untimedDeadline === "TEMPLATE").toBe(true);
   });
 
   it.each([[""], ["TEMPLATE"], ["a".repeat(44)], [`${"a".repeat(42)}=`]])("refuses token %j", async (token) => {
