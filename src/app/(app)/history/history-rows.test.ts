@@ -38,6 +38,11 @@ describe("toHistoryRows", () => {
     expect(r.href).toBe("/history/a");
   });
 
+  it("names the final exam (UA) Ujian Akhir (7.4)", () => {
+    const [r] = toHistoryRows([row("a", PRACTICE_85, { itemId: "UA" })]);
+    expect(r.label).toBe("Ujian Akhir");
+  });
+
   it("caps at 50 after dropping invalid rows: 5 invalid newest still leave 50 valid", () => {
     const stored = [
       ...Array.from({ length: 5 }, (_, i) => row(`bad${i}`, { version: 1 })),

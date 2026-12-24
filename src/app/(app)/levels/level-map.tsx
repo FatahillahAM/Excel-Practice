@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import type { LevelModule } from "@/core/content/level-module";
-import { FINAL_EXAM_NAME, lastAvailableLevel, type ItemRecord, type LevelProgress } from "@/core/progress";
-import { levels } from "@/content/levels";
-import { LevelDetailPanel, ReadOnlyLevelPanel } from "./level-detail-panel";
+import { FINAL_EXAM_NAME, finalExamState, lastAvailableLevel, type ItemRecord, type LevelProgress } from "@/core/progress";
+import { FINAL_EXAM, finalExam, levels } from "@/content/levels";
+import { FINAL_EXAM_LOCKED_REASON, FinalExamPanel, LevelDetailPanel, ReadOnlyLevelPanel } from "./level-detail-panel";
 import { LevelMapClient, type MapNode } from "./level-map-client";
 import { completedItemIds, lockedReason, PRACTICE_COUNT, testResult } from "./level-panel";
 import type { StartLock } from "./start-lock";
@@ -20,6 +20,8 @@ export function defaultOpenLevel(progress: readonly LevelProgress[]): LevelProgr
  * Ujian Akhir and the side track as Level Nodes, states from `levelProgress`
  * only (AD-7; the same view model as the Dashboard's Level Path), each node
  * opening its Level Detail Panel (read-only for locked / Under Construction).
+ * The Ujian Akhir node follows `finalExamState` (7.4): locked until Test L09
+ * is passed, then active with "Start Ujian Akhir".
  * Start keeps going through `canStart` on the server (4.3).
  */
 export function LevelMapView({
@@ -28,12 +30,15 @@ export function LevelMapView({
   records,
   bestScores,
   startLock,
+  finalExamUnderConstruction = FINAL_EXAM.underConstruction,
 }: {
   progress: readonly LevelProgress[];
   modules?: readonly LevelModule[];
   records?: ReadonlyMap<string, ItemRecord>;
   bestScores?: ReadonlyMap<string, number>;
   startLock?: StartLock;
+  /** The Ujian Akhir's Under Construction flag (the registry's by default). */
+  finalExamUnderConstruction?: boolean;
 }) {
   const nodes: MapNode[] = [];
   const panels: Record<string, ReactNode> = {};
@@ -72,11 +77,28 @@ export function LevelMapView({
       />
     );
   }
-  nodes.push({ key: "final", number: null, name: FINAL_EXAM_NAME, state: "under_construction", final: true, headingId: "level-final-heading" });
-  panels.final = <ReadOnlyLevelPanel idBase="level-final" number={null} name={FINAL_EXAM_NAME} state="under_construction" />;
+  const final = finalExamState(progress, finalExamUnderConstruction);
+  nodes.push({
+    key: "final",
+    number: null,
+    name: FINAL_EXAM_NAME,
+    state: final,
+    final: true,
+    headingId: "level-final-heading",
+    reasonId: final === "locked" ? "level-node-final-reason" : undefined,
+    reason: final === "locked" ? FINAL_EXAM_LOCKED_REASON : undefined,
+  });
+  panels.final =
+    final === "active" ? (
+      <FinalExamPanel functions={finalExam.functions} startLock={startLock} />
+    ) : (
+      <ReadOnlyLevelPanel idBase="level-final" number={null} name={FINAL_EXAM_NAME} state={final} reason={FINAL_EXAM_LOCKED_REASON} />
+    );
   nodes.push({ key: "side", number: null, name: SIDE_TRACK_NAME, state: "under_construction", headingId: "level-side-heading" });
   panels.side = <ReadOnlyLevelPanel idBase="level-side" number={null} name={SIDE_TRACK_NAME} state="under_construction" />;
 
+  // Every level passed and the Ujian Akhir open: its panel is the one to open on arrival.
   const open = defaultOpenLevel(progress);
-  return <LevelMapClient nodes={nodes} panels={panels} defaultOpen={open ? String(open.number) : null} />;
+  const defaultOpen = final === "active" && open?.state !== "active" ? "final" : open ? String(open.number) : null;
+  return <LevelMapClient nodes={nodes} panels={panels} defaultOpen={defaultOpen} />;
 }

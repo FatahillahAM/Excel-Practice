@@ -1,8 +1,8 @@
 import { Lock } from "lucide-react";
 import { STATE_ICON, STATE_LABEL } from "@/components/levels/level-node";
 import type { LevelModule } from "@/core/content/level-module";
-import { LAST_AVAILABLE_LEVEL } from "@/content/levels";
-import type { ItemRecord, LevelState } from "@/core/progress";
+import { FINAL_EXAM, LAST_AVAILABLE_LEVEL } from "@/content/levels";
+import { CURRICULUM, FINAL_EXAM_NAME, type ItemRecord, type LevelState } from "@/core/progress";
 import { formatElapsed } from "@/core/services/attempts/elapsed";
 import { cn } from "@/lib/utils";
 import {
@@ -43,8 +43,9 @@ function Eyebrow({ number, state }: { number: number | null; state: LevelState }
 /**
  * The read-only Level Detail Panel of a locked or Under Construction level,
  * Ujian Akhir or the side track: eyebrow, name, functions when known, and
- * the reason (locked: "Pass Test Level N-1 to unlock.") or the Under
- * Construction Tag. No Start anywhere (CAP-1, CAP-15).
+ * the reason (locked: "Pass Test Level N-1 to unlock.", or `reason` for a
+ * node without a number: the Ujian Akhir's "Pass Test Level 9 to unlock.")
+ * or the Under Construction Tag. No Start anywhere (CAP-1, CAP-15).
  */
 export function ReadOnlyLevelPanel({
   idBase,
@@ -52,14 +53,17 @@ export function ReadOnlyLevelPanel({
   name,
   state,
   functions,
+  reason,
 }: {
   idBase: string;
   number: number | null;
   name: string;
   state: "locked" | "under_construction";
   functions?: readonly string[];
+  reason?: string;
 }) {
   const headingId = `${idBase}-heading`;
+  const lockText = reason ?? (number !== null ? lockedReason(number) : undefined);
   return (
     <section aria-labelledby={headingId} data-readonly="true" className={PANEL}>
       <div className="flex flex-col gap-1">
@@ -71,10 +75,10 @@ export function ReadOnlyLevelPanel({
           <p className="font-mono text-xs leading-[1.4] text-muted-foreground">{functions.join(" · ")}</p>
         )}
       </div>
-      {state === "locked" && number !== null ? (
+      {state === "locked" && lockText !== undefined ? (
         <p id={`${idBase}-reason`} className="flex items-center gap-1.5 font-medium text-muted-foreground">
           <Lock aria-hidden="true" className="size-4 shrink-0 text-warning" />
-          {lockedReason(number)}
+          {lockText}
         </p>
       ) : (
         <p>
@@ -86,6 +90,40 @@ export function ReadOnlyLevelPanel({
           </span>
         </p>
       )}
+    </section>
+  );
+}
+
+/** Why the Ujian Akhir cannot start yet (its panel and node `aria-describedby`, 7.4). */
+export const FINAL_EXAM_LOCKED_REASON = lockedReason(CURRICULUM[CURRICULUM.length - 1].number + 1);
+
+/**
+ * The Ujian Akhir's panel once it is open (Test L09 passed, 7.4): eyebrow,
+ * name, the functions it asks for, what to expect (60 minutes with the timer
+ * in Excel's status bar and Finish on its own at the end, no hints, three
+ * data files to move out first) and "Start Ujian Akhir" (`startLock`
+ * disables it with its reason, as on a level). It can be taken again.
+ */
+export function FinalExamPanel({ functions, startLock }: { functions: readonly string[]; startLock?: StartLock }) {
+  const headingId = "level-final-heading";
+  const minutes = Math.round(FINAL_EXAM.timeLimitS / 60);
+  return (
+    <section aria-labelledby={headingId} data-slot="final-exam-panel" className={PANEL}>
+      <div className="flex flex-col gap-1">
+        <Eyebrow number={null} state="active" />
+        <h2 id={headingId} lang="id" className={HEADING} tabIndex={-1}>
+          {FINAL_EXAM_NAME}
+        </h2>
+        <p className="font-mono text-xs leading-[1.4] text-muted-foreground">{functions.join(" · ")}</p>
+      </div>
+      <ul className="flex list-disc flex-col gap-1 pl-5 text-sm leading-[1.4]">
+        <li>{minutes} minutes. The time left shows in Excel&apos;s status bar; Finish runs by itself when time is up.</li>
+        <li>No hints. 100 points.</li>
+        <li>Three data sheets to move to their own files first; the Instructions sheet shows how.</li>
+      </ul>
+      <div className="pt-1">
+        <StartControl itemId={FINAL_EXAM.itemId} text={`Start ${FINAL_EXAM_NAME}`} lock={startLock} fullWidth />
+      </div>
     </section>
   );
 }
@@ -274,7 +312,7 @@ export function LevelDetailPanel({
       </div>
 
       {level.number === lastLevel && panel.test.status === "passed" && (
-        <p className="font-bold text-primary">{comingSoonLine(lastLevel)}</p>
+        <p className="font-bold text-primary">{comingSoonLine(lastLevel, !FINAL_EXAM.underConstruction)}</p>
       )}
 
       {nextPractice && (

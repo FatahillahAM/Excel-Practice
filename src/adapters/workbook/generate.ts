@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import { INSTRUCTIONS_CELLS, INSTRUCTIONS_SHEET } from "@/core/content/level-module.ts";
 import { ATTEMPT_TOKEN_RE } from "@/core/submission/submit.ts";
 import { patchTemplate, type TemplatePatch } from "./template-patch.ts";
 import { CURRENT_TEMPLATE_VERSION, templates } from "./templates.ts";
@@ -17,8 +18,10 @@ export interface ExamWorkbookInput {
   token: string;
   /** `WHE_ServerUrl`: the origin of the environment that generated the file (AD-13). */
   serverUrl: string;
-  /** Instructions and Data cells, per sheet name and A1 reference. */
+  /** Instructions and Data cells (and the added sheets'), per sheet name and A1 reference. */
   cells: TemplatePatch["cells"];
+  /** Sheets the exam adds after the template's (`GeneratedExam.sourceSheets`, the final exam's data, 7.4). */
+  addSheets?: readonly string[];
   /**
    * `WHE_DeadlineUtc` (Ujian Akhir only, ticket 7.2): the attempt's
    * `deadline_at` as ISO 8601 UTC. Added to the file's custom properties;
@@ -50,10 +53,21 @@ export async function generateExamWorkbook(input: ExamWorkbookInput): Promise<Ge
       WHE_TemplateVersion: String(templateVersion),
     },
     cells: input.cells,
+    styleLike: INSTRUCTIONS_LINE_STYLE,
+    ...(input.addSheets === undefined || input.addSheets.length === 0 ? {} : { addSheets: input.addSheets }),
     ...(input.deadlineUtc === undefined ? {} : { addProperties: { WHE_DeadlineUtc: toIsoUtc(input.deadlineUtc) } }),
   });
   return { bytes, templateVersion };
 }
+
+/**
+ * Every Instructions line wraps like the first (B6): the templates style only
+ * B6:B10, and the lines after them (B11:B15, a Test's sixth question and the
+ * final exam's, 7.4) would otherwise run off the column as one long line.
+ */
+const INSTRUCTIONS_LINE_STYLE: TemplatePatch["styleLike"] = {
+  [INSTRUCTIONS_SHEET]: Object.fromEntries(INSTRUCTIONS_CELLS.lines.map((ref) => [ref, INSTRUCTIONS_CELLS.lines[0]])),
+};
 
 /** ISO 8601 UTC with milliseconds (`2026-12-08T10:00:00.000Z`) of any timestamp Postgres or JS writes; throws for one that does not parse. */
 function toIsoUtc(value: string): string {

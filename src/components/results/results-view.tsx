@@ -36,6 +36,8 @@ export interface ResultsViewProps {
   mode: "live" | "static";
   /** The last level with content (`LAST_AVAILABLE_LEVEL`): its passed Test adds the "coming soon" line. Absent: no such line. */
   lastLevel?: number;
+  /** The Ujian Akhir is out (7.4): after Level 9 the line says it is open. */
+  finalExamOpen?: boolean;
 }
 
 /**
@@ -50,12 +52,12 @@ export interface ResultsViewProps {
  * "New record" badge beside the time. A passed Test of the last level with
  * content adds the end-of-content line (`endOfContentLine`) under the heading.
  */
-export function ResultsView({ itemId, item, level, result, durationSeconds, newRecord = false, mode, lastLevel }: ResultsViewProps) {
+export function ResultsView({ itemId, item, level, result, durationSeconds, newRecord = false, mode, lastLevel, finalExamOpen = false }: ResultsViewProps) {
   const { variant, heading } = resultsOutcome({ item, itemId, result });
   const deduction = deductionParts(result);
   const known = knownItem(item);
   const motion = resultsMotion({ variant, kind: known?.kind ?? null, mode });
-  const v1End = endOfContentLine({ item, level, result, lastLevel });
+  const v1End = endOfContentLine({ item, level, result, lastLevel, finalExamOpen });
 
   return (
     <div data-slot="results" data-variant={variant} data-mode={mode} data-kind={known?.kind ?? "unknown"} className="mx-auto flex w-full max-w-[880px] flex-col gap-7">

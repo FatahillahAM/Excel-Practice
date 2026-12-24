@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { findM365Functions } from "@/core/content/checks";
 import { DATA_SHEET, MAX_MATERI_CARDS, MIN_MATERI_CARDS, resolveLessonRef, TOTAL_POINTS, type GeneratedExam, type LevelItem } from "@/core/content/level-module";
-import { levels } from "./index";
+import { finalExam, levels } from "./index";
 import { coversOutcomes, type Outcomes as LogikaOutcomes } from "./02-logika/batches";
 import * as l02p1 from "./02-logika/practice-1";
 import * as l02p2 from "./02-logika/practice-2";
@@ -164,5 +164,32 @@ describe("every item of Levels 1–9 (5.6, 6.2, 6.3, 6.4, 6.5, 6.6)", () => {
         expect(findM365Functions(JSON.stringify(lesson)), `${level.id}/${lesson.id}`).toEqual([]);
       }
     }
+  });
+});
+
+// The final exam (7.4): not a level item, held to the same rules where they apply (100 points, Excel 2021 only,
+// deterministic, the seed changes the data); no Materi and no hints. Value questions have varied keys and read
+// another workbook (any name) where they are about the moved files; object questions have one anchor and an empty key.
+describe("the final exam UA (7.4)", () => {
+  const KEYS = (exam: GeneratedExam) =>
+    exam.questions.every((question) => {
+      const sources = question.checks.filter((check) => SOURCE_CHECKS.has(check.name));
+      if (sources.some((check) => "file" in check)) return false;
+      if (isObjectQuestion(question)) return Object.keys(question.key).length === 0 && !question.range.includes(":");
+      return variedKeys(question.key);
+    }) && exam.questions.filter((question) => question.checks.some((check) => SOURCE_CHECKS.has(check.name))).length === 4;
+
+  it.each(finalExam.scenarios.map((scenario) => [scenario.id, scenario] as const))("%s: 100 points, no Microsoft 365-only function, no hints, seeds change the data, keys varied", (_, scenario) => {
+    const [a, b] = SEEDS.map((seed) => finalExam.item.generate(seed, scenario));
+    for (const [seed, exam] of [[SEEDS[0], a], [SEEDS[1], b]] as const) {
+      const where = `UA ${scenario.id} seed ${seed}`;
+      expect(exam.questions.reduce((sum, q) => sum + q.points, 0), where).toBe(TOTAL_POINTS);
+      for (const text of examTexts(exam)) expect(findM365Functions(text), where).toEqual([]);
+      expect(exam.questions.every((q) => q.hints.length === 0), `${where}: no hints`).toBe(true);
+      expect(finalExam.item.generate(seed, scenario), `${where}: deterministic`).toEqual(exam);
+      expect(KEYS(exam), `${where}: keys`).toBe(true);
+    }
+    expect(a.cells, `UA ${scenario.id}: seeds 1 and 2 give the same data`).not.toEqual(b.cells);
+    expect("materi" in finalExam.item, "UA has no Materi").toBe(false);
   });
 });

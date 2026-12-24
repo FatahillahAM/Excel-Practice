@@ -20,7 +20,7 @@ import {
   type LevelProgress,
   type Streak,
 } from "@/core/progress";
-import { findItem, levels } from "@/content/levels";
+import { finalExamLabel, findItem, levels } from "@/content/levels";
 
 /**
  * Server only: the session user's graded attempts (`listProgressAttempts`,
@@ -132,7 +132,7 @@ export async function loadRecords(): Promise<RecordsView | "failed"> {
       validScore(row.score) ? [{ id: row.id, itemId: row.itemId, score: row.score, startedAt: row.startedAt, receivedAt: row.receivedAt }] : [],
     );
     const best = records(attempts);
-    const orphans = [...best.keys()].filter((itemId) => findItem(itemId) === null);
+    const orphans = [...best.keys()].filter((itemId) => findItem(itemId) === null && finalExamLabel(itemId) === null);
     if (orphans.length > 0) console.error(JSON.stringify({ event: "records.orphan_items", itemIds: orphans }));
     const timeZone = zone.ok && zone.timeZone !== null ? zone.timeZone : RECORDS_FALLBACK_ZONE;
     return { records: best, progress, timeZone };

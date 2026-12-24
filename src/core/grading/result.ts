@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { MAX_QUESTIONS, TOTAL_POINTS, scenarioSchema, tipSchema, type Tip } from "../content/level-module";
+import { MAX_EXAM_QUESTIONS, TOTAL_POINTS, scenarioSchema, tipSchema, type Tip } from "../content/level-module";
 
 /**
  * The stored `Result` of a graded attempt (AD-3): `attempts.result`, written
@@ -36,7 +36,7 @@ export { tipSchema, type Tip };
 
 export const questionResultSchema = z
   .object({
-    number: z.number().int().min(1).max(MAX_QUESTIONS),
+    number: z.number().int().min(1).max(MAX_EXAM_QUESTIONS),
     points: z.number().int().positive(),
     pointsAwarded: z.number().int().min(0),
     correct: z.boolean(),
@@ -76,8 +76,8 @@ export const resultSchema = z
     pointsEarned: z.number().int().min(0).max(TOTAL_POINTS),
     score: z.number().int().min(0).max(TOTAL_POINTS),
     correctCount: z.number().int().min(0),
-    questionCount: z.number().int().min(1).max(MAX_QUESTIONS),
-    questions: z.array(questionResultSchema).min(1).max(MAX_QUESTIONS),
+    questionCount: z.number().int().min(1).max(MAX_EXAM_QUESTIONS),
+    questions: z.array(questionResultSchema).min(1).max(MAX_EXAM_QUESTIONS),
   })
   .strict()
   .superRefine((result, ctx) => {

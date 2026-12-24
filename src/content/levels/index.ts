@@ -1,4 +1,4 @@
-import { LOAD_CHECK_SEED, itemFromId, sameTip, type LevelItem, type LevelItemKind, lessonPath, resolveLessonRef, type Lesson, type LevelModule, type MateriCard, type Tip } from "@/core/content/level-module";
+import { LOAD_CHECK_SEED, itemFromId, sameTip, type LevelItem, type LevelItemKind, lessonPath, resolveLessonRef, type Lesson, type LevelModule, type MateriCard, type Scenario, type Tip } from "@/core/content/level-module";
 import { CURRICULUM, lastAvailableLevel } from "@/core/progress/level-progress";
 import { fondasi } from "./01-fondasi";
 import { logika } from "./02-logika";
@@ -9,6 +9,7 @@ import { rumusModern } from "./06-rumus-modern";
 import { pivot } from "./07-pivot";
 import { lintasFile } from "./08-lintas-file";
 import { summary } from "./09-summary";
+import { finalExam } from "@/content/final-exam";
 
 /**
  * Throws when one Tip id has different content in two levels (the Tips
@@ -16,7 +17,7 @@ import { summary } from "./09-summary";
  * generated at `LOAD_CHECK_SEED` (`defineLevelModule` already proved the
  * other seeds agree within a level).
  */
-export function assertTipsAgreeAcrossLevels(modules: readonly LevelModule[]): void {
+export function assertTipsAgreeAcrossLevels(modules: readonly { id: string; scenarios: readonly Scenario[]; items: readonly Pick<LevelItem, "generate">[] }[]): void {
   const tips = new Map<string, { tip: Tip; level: string }>();
   for (const level of modules) {
     for (const item of level.items) {
@@ -43,19 +44,14 @@ assertLessonRefsResolve(levels);
 
 /**
  * The final exam (Ujian Akhir, epic 7): one item, `UA`, kept apart from
- * `levels` (it is not Level 10). 60 minutes enforced by the database
- * (`attempts.deadline_at`, migration 20261208000001; the dev project may
- * shorten it for Preview through `app_meta.final_exam_time_limit_s`), no
- * hints. Under Construction until its content lands (7.4): Start refuses
- * `UA` as an unknown item meanwhile.
+ * `levels` (it is not Level 10) in `src/content/final-exam` (7.4). 60 minutes
+ * enforced by the database (`attempts.deadline_at`, migration
+ * 20261208000001; the dev project may shorten it for Preview through
+ * `app_meta.final_exam_time_limit_s`), no hints. Its Tips agree with the
+ * levels' (one id, one Tip).
  */
-export const FINAL_EXAM = {
-  id: "final-exam",
-  itemId: "UA",
-  timeLimitS: 3600,
-  hintQuota: 0,
-  underConstruction: true,
-} as const;
+export { FINAL_EXAM, finalExam, finalExamLabel } from "@/content/final-exam";
+assertTipsAgreeAcrossLevels([...levels, { id: finalExam.id, scenarios: finalExam.scenarios, items: [finalExam.item] }]);
 
 /** The last level of the registry that can be played (`lastAvailableLevel`): its passed Test says the next level is coming soon. */
 export const LAST_AVAILABLE_LEVEL = lastAvailableLevel(levels);

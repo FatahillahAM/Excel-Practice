@@ -1,8 +1,8 @@
 import { Lock } from "lucide-react";
 import { LevelNodeRow } from "@/components/levels/level-node";
 import type { LevelModule } from "@/core/content/level-module";
-import { availableLevelsComplete, FINAL_EXAM_NAME, lastOpenableLevel, type LevelProgress } from "@/core/progress";
-import { levels } from "@/content/levels";
+import { availableLevelsComplete, FINAL_EXAM_NAME, finalExamState, lastOpenableLevel, type LevelProgress } from "@/core/progress";
+import { FINAL_EXAM, levels } from "@/content/levels";
 import { cn } from "@/lib/utils";
 import { shellMessages } from "@/messages/id";
 import {
@@ -41,20 +41,27 @@ function activeCallout(level: LevelProgress, modules: readonly LevelModule[]): L
  * "x/5 practices done" and the Level Callout's Primary Button ("Start
  * Practice N" / "Start Test" / "Try the Test again"; `startLock` disables it)
  * or the Test lock line. After the last available level's Test passes, that
- * level carries the end-of-content line and "Practice again" to /levels (the Level Detail Panel). Pure
- * view of `levelProgress` over `modules` (the registry by default); no motion.
+ * level carries the end-of-content line and "Practice again" to /levels (the Level Detail Panel). The
+ * Ujian Akhir row follows `finalExamState` (7.4): locked until Test L09 is passed, then active with
+ * "Start Ujian Akhir". Pure view of `levelProgress` over `modules` (the registry by default); no motion.
  */
 export function LevelPathView({
   progress,
   modules = levels,
   startLock,
+  finalExamUnderConstruction = FINAL_EXAM.underConstruction,
 }: {
   progress: readonly LevelProgress[];
   modules?: readonly LevelModule[];
   startLock?: StartLock;
+  /** The Ujian Akhir's Under Construction flag (the registry's by default). */
+  finalExamUnderConstruction?: boolean;
 }) {
   const v1End = availableLevelsComplete(progress);
   const lastLevel = lastOpenableLevel(progress);
+  const final = finalExamState(progress, finalExamUnderConstruction);
+  // The Ujian Akhir is the current step once it is open and no level is active.
+  const finalCurrent = final === "active" && !progress.some((level) => level.state === "active");
   return (
     <nav aria-label="Level path" className="w-full rounded-lg border border-border bg-card p-4 sm:p-[22px]">
       <ol className="flex flex-col gap-2">
@@ -98,7 +105,7 @@ export function LevelPathView({
               )}
               {v1End && lastLevel !== null && level.number === lastLevel && (
                 <div className="flex flex-col gap-2">
-                  <p className="font-bold text-primary">{comingSoonLine(lastLevel)}</p>
+                  <p className="font-bold text-primary">{comingSoonLine(lastLevel, !finalExamUnderConstruction)}</p>
                   <a
                     href="/levels"
                     className="inline-flex h-11 w-full items-center justify-center rounded-md bg-primary px-[18px] font-bold text-primary-foreground shadow-[0_4px_0_0_var(--primary-edge)] sm:w-auto sm:self-start"
@@ -110,8 +117,17 @@ export function LevelPathView({
             </li>
           );
         })}
-        <li data-state="under_construction" className="rounded-md px-3 py-2 text-muted-foreground">
-          <LevelNodeRow node={{ key: "final", number: null, name: FINAL_EXAM_NAME, state: "under_construction", final: true }} />
+        <li
+          data-state={final}
+          aria-current={finalCurrent ? "step" : undefined}
+          className={cn(
+            "flex flex-col gap-2 rounded-md px-3 py-2",
+            finalCurrent && "glow-orbit bg-muted shadow-[inset_0_0_0_1.5px_var(--primary)]",
+            final !== "active" && "text-muted-foreground",
+          )}
+        >
+          <LevelNodeRow node={{ key: "final", number: null, name: FINAL_EXAM_NAME, state: final, final: true }} />
+          {final === "active" && <StartControl itemId={FINAL_EXAM.itemId} text={`Start ${FINAL_EXAM_NAME}`} lock={startLock} />}
         </li>
       </ol>
     </nav>

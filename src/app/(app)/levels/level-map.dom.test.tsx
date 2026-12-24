@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("./start-actions", () => ({ startAttempt: vi.fn(async () => ({ status: "idle" as const })) }));
 
-import { FIXTURE_LEVELS } from "@/core/content/__fixtures__/levels";
+import { FIXTURE_LEVELS, fixtureLevel } from "@/core/content/__fixtures__/levels";
 import { bestScores, levelProgress, records, type GradedAttempt } from "@/core/progress";
 import { phoneStartMessage } from "@/messages/id";
 import { INLINE_CLASS, SHEET_CLASS } from "./level-map-client";
@@ -40,7 +40,7 @@ const states = () => nodeButtons().map((button) => button.getAttribute("data-sta
 const openSheet = () => [...document.querySelectorAll<HTMLElement>("[data-inline]")].filter((sheet) => !sheet.hidden);
 
 describe("Level Map node states (fixture progress)", () => {
-  it("new account: L1 active, L2–4 locked, L5–9, Ujian Akhir and the side track Under Construction", () => {
+  it("new account: L1 active, L2–4 locked, L5–9 Under Construction, Ujian Akhir locked (Test L09 not passed), the side track Under Construction", () => {
     show([]);
     expect(states()).toEqual([
       "active",
@@ -48,7 +48,7 @@ describe("Level Map node states (fixture progress)", () => {
       "locked",
       "locked",
       ...Array(5).fill("under_construction"),
-      "under_construction",
+      "locked",
       "under_construction",
     ]);
     const buttons = nodeButtons();
@@ -115,10 +115,10 @@ describe("Level Map panel", () => {
     expect(document.activeElement).toBe(within(sheet).getByRole("heading", { level: 2 }));
   });
 
-  it("an Under Construction node (L5, Ujian Akhir, side track) shows the Tag and no Start", async () => {
+  it("an Under Construction node (L5, side track) shows the Tag and no Start", async () => {
     const user = userEvent.setup();
     show([]);
-    for (const index of [4, 9, 10]) {
+    for (const index of [4, 10]) {
       await user.click(nodeButtons()[index]);
       const [sheet] = openSheet();
       expect(sheet.querySelector('[data-slot="under-construction-tag"]')?.textContent).toBe("Under Construction");
@@ -250,5 +250,47 @@ describe("Level Map on a phone (coarse pointer ≤1023px)", () => {
     await user.click(within(dialog()!).getByRole("button", { name: "Close" }));
     expect(dialog()).toBeNull();
     expect(document.activeElement).toBe(l3);
+  });
+});
+
+// The Ujian Akhir node (7.4): locked until Test L09 is passed, then active with "Start Ujian Akhir".
+describe("Level Map: the Ujian Akhir node", () => {
+  const NINE = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((number) => fixtureLevel(number));
+  const pass = (level: number) => [...Array.from({ length: 5 }, (_, i) => at(`L0${level}-P${i + 1}`)), at(`L0${level}-T`, 90)];
+  const showNine = (attempts: GradedAttempt[], finalExamUnderConstruction = false) =>
+    render(<LevelMapView progress={levelProgress(attempts, NINE)} modules={NINE} finalExamUnderConstruction={finalExamUnderConstruction} />);
+  const finalNode = () => nodeButtons()[9];
+
+  it("locked before Test L09: the reason on the node and in its read-only panel, no Start", async () => {
+    const user = userEvent.setup();
+    showNine([1, 2, 3, 4, 5, 6, 7, 8].flatMap(pass));
+    expect(finalNode().getAttribute("data-state")).toBe("locked");
+    expect(document.getElementById(finalNode().getAttribute("aria-describedby")!)?.textContent).toBe("Pass Test Level 9 to unlock.");
+    await user.click(finalNode());
+    const [sheet] = openSheet();
+    expect(sheet.getAttribute("data-inline")).toBe("final");
+    expect(sheet.querySelector('[data-slot="panel-eyebrow"]')?.textContent).toBe("Locked");
+    expect(within(sheet).getByText("Pass Test Level 9 to unlock.")).toBeTruthy();
+    expect(within(sheet).queryByRole("button", { name: /Start/ })).toBeNull();
+  });
+
+  it("Test L09 passed: active, its panel open on arrival with Start Ujian Akhir and what to expect", () => {
+    showNine([1, 2, 3, 4, 5, 6, 7, 8, 9].flatMap(pass));
+    expect(finalNode().getAttribute("data-state")).toBe("active");
+    const [sheet] = openSheet();
+    expect(sheet.getAttribute("data-inline")).toBe("final");
+    expect(within(sheet).getAllByRole("button", { name: "Start Ujian Akhir" }).length).toBeGreaterThan(0);
+    expect(sheet.textContent).toContain("60 minutes");
+    expect(sheet.textContent).toContain("No hints. 100 points.");
+  });
+
+  it("Under Construction while its content is not out, even after Test L09", async () => {
+    const user = userEvent.setup();
+    showNine([1, 2, 3, 4, 5, 6, 7, 8, 9].flatMap(pass), true);
+    expect(finalNode().getAttribute("data-state")).toBe("under_construction");
+    await user.click(finalNode());
+    const [sheet] = openSheet();
+    expect(sheet.querySelector('[data-slot="under-construction-tag"]')?.textContent).toBe("Under Construction");
+    expect(within(sheet).queryByRole("button", { name: /Start/ })).toBeNull();
   });
 });

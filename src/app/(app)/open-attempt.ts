@@ -5,7 +5,7 @@ import { createClient } from "@/adapters/supabase/server";
 import { itemLabel } from "@/core/content/level-module";
 import { elapsedSeconds } from "@/core/services/attempts";
 import { closeIfExpired } from "@/app/api/attempts/lazy-close";
-import { findItem } from "@/content/levels";
+import { finalExamLabel, findItem } from "@/content/levels";
 import { formatElapsed } from "./exam/[attemptId]/exam-time";
 
 /** The user's attempt in progress as read at render, with the server's seconds since Start (AD-8). */
@@ -62,7 +62,7 @@ export async function loadOpenAttempt(): Promise<OpenAttempt | null | "failed"> 
 /** "Practice 1 · Level 1": the item, then its level (mockup order). */
 export function attemptTitle(itemId: string): string {
   const found = findItem(itemId);
-  return found ? `${itemLabel(found.item)} · Level ${found.level.number}` : itemId;
+  return found ? `${itemLabel(found.item)} · Level ${found.level.number}` : (finalExamLabel(itemId) ?? itemId);
 }
 
 /** The Attempt Card's text and link for an attempt in progress with `elapsed` seconds since Start. */

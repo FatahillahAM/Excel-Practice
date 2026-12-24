@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { LevelModule, LevelPhase } from "@/core/content/level-module";
 import { PRACTICE_64, PRACTICE_85, SCORE_79, SCORE_80, TEST_72, TEST_88 } from "@/core/grading/__fixtures__/results";
 import { FIXTURE_LEVELS, fixtureLevel } from "@/core/content/__fixtures__/levels";
-import { canStart, availableLevelsComplete, curriculumSummary, lastAvailableLevel, lastOpenableLevel, levelProgress, toGradedAttempts, type GradedAttempt } from "./level-progress";
+import { canStart, canStartFinalExam, availableLevelsComplete, curriculumSummary, finalExamState, CURRICULUM, lastAvailableLevel, lastOpenableLevel, levelProgress, toGradedAttempts, type GradedAttempt } from "./level-progress";
 
 /** A registry module with only what progress reads: number, name, phase and item ids. */
 function fixtureModule(number: number, phase: LevelPhase = "v1", practices = 5, test = true): LevelModule {
@@ -220,5 +220,35 @@ describe("curriculumSummary", () => {
     expect(curriculumSummary(levelProgress([at("L01-T", 80)], [L1, L2]))).toEqual({ activeLevel: 2, passed: 1, total: 9 });
     expect(curriculumSummary(levelProgress([at("L01-T", 80)], [L1]))).toEqual({ activeLevel: 1, passed: 1, total: 9 });
     expect(curriculumSummary(levelProgress([at("L01-T", 79)], [L1, L2]))).toEqual({ activeLevel: 1, passed: 0, total: 9 });
+  });
+});
+
+describe("the final exam gate (7.4)", () => {
+  /** Levels 1–9 with Level 9 in `nine`, every level before passed. */
+  const progressWith = (nine: ReturnType<typeof levelProgress>[number]["state"]) =>
+    CURRICULUM.map(({ number }) => ({ number, state: number === 9 ? nine : ("passed" as const) }));
+
+  it("is Under Construction while its content is not out, whatever the progress", () => {
+    expect(finalExamState(progressWith("passed"), true)).toBe("under_construction");
+    expect(canStartFinalExam(progressWith("passed"), true)).toEqual({ ok: false, reason: "under_construction" });
+  });
+
+  it.each(["active", "locked", "under_construction"] as const)("is locked while Level 9 is %s (Test L09 not passed)", (state) => {
+    expect(finalExamState(progressWith(state), false)).toBe("locked");
+    expect(canStartFinalExam(progressWith(state), false)).toEqual({ ok: false, reason: "level_locked" });
+  });
+
+  it("opens once Test L09 is passed, and can be retaken", () => {
+    expect(finalExamState(progressWith("passed"), false)).toBe("active");
+    expect(canStartFinalExam(progressWith("passed"), false)).toEqual({ ok: true, practiceAgain: false });
+  });
+
+  it("reads Level 9 from levelProgress: a passed L09-T opens it only when every level before is passed too", () => {
+    const passing = CURRICULUM.map(({ number }) => at(`L${String(number).padStart(2, "0")}-T`, 90));
+    const modules = CURRICULUM.map(({ number }) => fixtureModule(number));
+    expect(finalExamState(levelProgress(passing, modules), false)).toBe("active");
+    expect(finalExamState(levelProgress(passing.filter((a) => a.itemId !== "L09-T"), modules), false)).toBe("locked");
+    expect(finalExamState(levelProgress([...passing.filter((a) => a.itemId !== "L09-T"), at("L09-T", 79)], modules), false)).toBe("locked");
+    expect(finalExamState(levelProgress(passing.filter((a) => a.itemId !== "L05-T"), modules), false)).toBe("locked");
   });
 });

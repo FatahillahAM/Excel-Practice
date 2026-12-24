@@ -13,7 +13,7 @@ import { MateriSheet } from "@/components/materi/materi-sheet";
 import { surfaceTitle } from "@/components/shell/nav-items";
 import { itemLabel } from "@/core/content/level-module";
 import { elapsedSeconds, remainingSeconds, type HintState } from "@/core/services/attempts";
-import { findItem, itemView } from "@/content/levels";
+import { finalExamLabel, findItem, itemView } from "@/content/levels";
 import { shellMessages } from "@/messages/id";
 import { ExamStatus } from "./exam-status";
 
@@ -58,7 +58,7 @@ async function Exam({ params }: { params: Promise<{ attemptId: string }> }) {
   const { attempt, elapsed, receivedSeconds, hints, remaining } = loaded;
 
   const { item, level, materi } = itemView(attempt.itemId);
-  const label = item ? itemLabel(item) : attempt.itemId;
+  const label = item ? itemLabel(item) : (finalExamLabel(attempt.itemId) ?? attempt.itemId);
   const title = level ? `Level ${level.number} · ${label}` : label;
 
   return (

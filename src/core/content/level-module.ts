@@ -47,7 +47,8 @@ export interface ExamQuestion {
   /** The expected value of every cell of `range`, and of no other cell. */
   key: Readonly<Record<string, ExamCellValue>>;
   /**
-   * 1–`MAX_HINTS_PER_QUESTION` hints in Indonesian, from nudge to method; never a key value or the full formula.
+   * Up to `MAX_HINTS_PER_QUESTION` hints in Indonesian, from nudge to method; never a key value or the full formula.
+   * At least one when the item's hint quota is above 0 (`hintsRuleIssue`); the final exam (quota 0) has none.
    * Excel terms (functions, cells, ranges, error values) between backticks, as in Tip titles and bodies (5.5, `rich-text.ts`).
    */
   hints: string[];
@@ -58,6 +59,12 @@ export interface ExamQuestion {
 export interface GeneratedExam {
   cells: ExamCells;
   questions: ExamQuestion[];
+  /**
+   * Sheets the exam adds after the template's own (the final exam's data
+   * sheets, 7.4), in tab order: Start creates them empty and writes their
+   * cells. The learner moves each to its own workbook, so no answer is on them.
+   */
+  sourceSheets?: string[];
 }
 
 /** What Start stores with the attempt (AD-3): enough to grade it later without re-generating. */
@@ -117,29 +124,35 @@ export interface LevelModule<S extends Scenario = Scenario> {
 /** Item ids, as the `attempts.item_id` check in migration 20261102000001. */
 export const ITEM_ID_RE = /^L\d{2}-(P[1-5]|T)$|^UA$/;
 
-/** The sheets of template v1 (`assets/templates/README.md` › Layout v1). */
+/** The sheets of templates v1 and v2 (`assets/templates/README.md` › Layout v1; v2 keeps them). */
 export const INSTRUCTIONS_SHEET = "Instructions";
 export const DATA_SHEET = "Data";
 export const TEMPLATE_SHEETS: readonly string[] = [INSTRUCTIONS_SHEET, DATA_SHEET];
 
 /**
- * The Instructions cells of template v1, the content ↔ template contract:
- * B2 title, B4 scenario, B6:B12 lines (the prompts "1. …", then e.g. the
- * Finish line). B6:B10 are wrapped in template v1; B11:B12 (added for the
- * six questions of a Test) are written as plain cells into the same column.
- * A v2 layout changes this together with the template.
+ * The Instructions cells of templates v1 and v2, the content ↔ template
+ * contract: B2 title, B4 scenario, B6:B15 lines (the prompts "1. …", then
+ * e.g. the Finish line). B6:B10 are wrapped in the template; B11:B15 (added
+ * for the six questions of a Test, then the nine of the final exam, 7.4)
+ * are new cells in the same column that generation styles like B6
+ * (`generateExamWorkbook`: wrapped too).
  */
 export const INSTRUCTIONS_CELLS = {
   title: "B2",
   scenario: "B4",
-  lines: ["B6", "B7", "B8", "B9", "B10", "B11", "B12"],
+  lines: ["B6", "B7", "B8", "B9", "B10", "B11", "B12", "B13", "B14", "B15"],
 } as const;
 
 /**
- * At most 6 questions: prompts take lines B6:B11, and the last line (B12) is
- * kept for the Finish line, so no item can write past `INSTRUCTIONS_CELLS.lines`.
+ * At most 9 questions in any exam: prompts take lines B6:B14, and the last
+ * line (B15) is kept for the Finish line, so no item can write past
+ * `INSTRUCTIONS_CELLS.lines`. Only the final exam (7.4) has more than
+ * `MAX_QUESTIONS`.
  */
-export const MAX_QUESTIONS = INSTRUCTIONS_CELLS.lines.length - 1;
+export const MAX_EXAM_QUESTIONS = INSTRUCTIONS_CELLS.lines.length - 1;
+
+/** At most 6 questions in a level's Practice or Test (`defineLevelModule`). */
+export const MAX_QUESTIONS = 6;
 export const TOTAL_POINTS = 100;
 /** Practices in V1 have at least this many scenarios (AD-2). */
 export const MIN_SCENARIOS_V1 = 10;
@@ -149,7 +162,7 @@ export const LOAD_CHECK_SEED = 1;
 export const TIP_CHECK_SEEDS: readonly number[] = [LOAD_CHECK_SEED, 2, 3, 4, 5];
 /** A level's hint quota, at most (CAP-7). */
 export const MAX_HINT_QUOTA = 20;
-/** Hints per question, at most (and at least 1). */
+/** Hints per question, at most (and at least 1 when the item's hint quota is above 0: `hintsRuleIssue`). */
 export const MAX_HINTS_PER_QUESTION = 3;
 /** The `ExamSnapshot` shape version: 2 adds `version`, `hintQuota`, and hints and a Tip per question. */
 export const SNAPSHOT_VERSION = 2;
@@ -383,14 +396,14 @@ export const hintSchema = z.string().trim().min(1).max(500);
 
 export const examQuestionSchema = z
   .object({
-    number: z.number().int().min(1).max(MAX_QUESTIONS),
+    number: z.number().int().min(1).max(MAX_EXAM_QUESTIONS),
     prompt: z.string().trim().min(1).max(1000),
     points: z.number().int().positive(),
     sheet: z.string().min(1).max(31),
     range: z.string().min(2),
     checks: z.array(checkSchema).min(1),
     key: z.record(z.string().regex(A1_REF_RE), cellValueSchema),
-    hints: z.array(hintSchema).min(1).max(MAX_HINTS_PER_QUESTION),
+    hints: z.array(hintSchema).max(MAX_HINTS_PER_QUESTION),
     tip: tipSchema,
   })
   .strict();
@@ -407,6 +420,26 @@ function addPointsIssues(questions: readonly { number: number; points: number }[
   }
 }
 
+/**
+ * The hints rule (3.4, closed in 7.4): with a hint quota above 0 every
+ * question has 1–`MAX_HINTS_PER_QUESTION` hints; with quota 0 (Level 4, the
+ * final exam) a question may have none (`examQuestionSchema` caps them at
+ * `MAX_HINTS_PER_QUESTION` either way). `null` when the questions keep it.
+ */
+export function hintsRuleIssue(hintQuota: number, questions: readonly { number: number; hints: readonly string[] }[]): string | null {
+  if (hintQuota === 0) return null;
+  const bare = questions.find((question) => question.hints.length === 0);
+  return bare === undefined ? null : `Question ${bare.number} has no hint, but the hint quota is ${hintQuota} (1–${MAX_HINTS_PER_QUESTION} hints each)`;
+}
+
+function addHintsIssue(hintQuota: number, questions: readonly { number: number; hints: readonly string[] }[], ctx: z.RefinementCtx) {
+  const issue = hintsRuleIssue(hintQuota, questions);
+  if (issue !== null) ctx.addIssue({ code: "custom", path: ["questions"], message: issue });
+}
+
+/** A sheet name Excel accepts: 1–31 characters, none of `[ ] : * ? / \`, not starting or ending with `'`. */
+const SHEET_NAME_RE = /^(?!')[^[\]:*?/\\]{1,31}(?<!')$/;
+
 function addM365Issue(text: string, path: (string | number)[], ctx: z.RefinementCtx) {
   const found = findM365Functions(text);
   if (found.length > 0) {
@@ -415,25 +448,41 @@ function addM365Issue(text: string, path: (string | number)[], ctx: z.Refinement
 }
 
 /**
- * The output of `generate()`, as Start writes it into template v1 and stores
- * it (AD-3): only the Instructions and Data sheets; Instructions only in
+ * The output of `generate()`, as Start writes it into the template and stores
+ * it (AD-3): the Instructions and Data sheets, plus the `sourceSheets` it adds
+ * (the final exam's data, 7.4; never an answer sheet); Instructions only in
  * `INSTRUCTIONS_CELLS`, with the title and scenario, prompt `n` on line `n`
- * as "n. …"; Data from A1; questions 1…n (n ≤ `MAX_QUESTIONS`) whose integer points sum
+ * as "n. …"; Data from A1; questions 1…n (n ≤ `MAX_EXAM_QUESTIONS`; a level item ≤ `MAX_QUESTIONS`) whose integer points sum
  * to 100, each with `value_equals_key` (or `values_equal_key`) and a key covering exactly its answer
  * cells, which stay empty and belong to one question only (a pivot question
- * instead: a pivot check, one empty anchor cell, an empty key); 1–3 hints and one
+ * instead: a pivot check, one empty anchor cell, an empty key); at most 3 hints (the
+ * hint quota's rule, `hintsRuleIssue`, is checked where the quota is known) and one
  * Tip per question, Tip ids unique in the exam; no Microsoft 365-only function
  * name anywhere (Instructions and Data text, prompts, `uses_functions`, hints,
  * Tip title, body and shortcuts).
  */
 export const generatedExamSchema = z
-  .object({ cells: examCellsSchema, questions: z.array(examQuestionSchema).min(1).max(MAX_QUESTIONS) })
+  .object({
+    cells: examCellsSchema,
+    questions: z.array(examQuestionSchema).min(1).max(MAX_EXAM_QUESTIONS),
+    sourceSheets: z.array(z.string().regex(SHEET_NAME_RE, "An Excel sheet name")).min(1).max(5).optional(),
+  })
   .strict()
   .superRefine((exam, ctx) => {
+    const added = exam.sourceSheets ?? [];
+    added.forEach((sheet, i) => {
+      const upper = sheet.toUpperCase();
+      if (TEMPLATE_SHEETS.some((name) => name.toUpperCase() === upper) || added.findIndex((other) => other.toUpperCase() === upper) !== i) {
+        ctx.addIssue({ code: "custom", path: ["sourceSheets", i], message: `Source sheet ${sheet} is a template sheet or listed twice` });
+      }
+      if (exam.cells[sheet] === undefined) {
+        ctx.addIssue({ code: "custom", path: ["sourceSheets", i], message: `Source sheet ${sheet} has no cells` });
+      }
+    });
     const sheets = Object.keys(exam.cells);
     for (const sheet of sheets) {
-      if (!TEMPLATE_SHEETS.includes(sheet)) {
-        ctx.addIssue({ code: "custom", path: ["cells", sheet], message: `Template v1 has no sheet ${sheet}` });
+      if (!TEMPLATE_SHEETS.includes(sheet) && !added.includes(sheet)) {
+        ctx.addIssue({ code: "custom", path: ["cells", sheet], message: `The template has no sheet ${sheet} and the exam does not add it (sourceSheets)` });
       }
     }
     const instructions = exam.cells[INSTRUCTIONS_SHEET];
@@ -557,10 +606,13 @@ export const examSnapshotSchema = z
     seed: z.number().refine(isSeed, "Seed is a uint32"),
     hintQuota: z.number().int().min(0).max(MAX_HINT_QUOTA),
     timeLimitS: z.number().int().positive().max(MAX_TIME_LIMIT_S).optional(),
-    questions: z.array(examQuestionSchema).min(1).max(MAX_QUESTIONS),
+    questions: z.array(examQuestionSchema).min(1).max(MAX_EXAM_QUESTIONS),
   })
   .strict()
-  .superRefine((snapshot, ctx) => addPointsIssues(snapshot.questions, ctx));
+  .superRefine((snapshot, ctx) => {
+    addPointsIssues(snapshot.questions, ctx);
+    addHintsIssue(snapshot.hintQuota, snapshot.questions, ctx);
+  });
 
 const levelItemSchema = z.object({
   id: z.string().regex(ITEM_ID_RE),
@@ -662,8 +714,9 @@ export const levelModuleSchema = z
  * malformed module: the static shape (`levelModuleSchema`), every scenario
  * against the level's `scenarioSchema`, and every item's `generate` once per
  * scenario and seed of `TIP_CHECK_SEEDS` (`LOAD_CHECK_SEED` first) against
- * `generatedExamSchema`, and that one Tip id has one content across every
- * generated item × scenario × seed.
+ * `generatedExamSchema` (at most `MAX_QUESTIONS` questions, no added sheet,
+ * the hints rule of the level's quota: `hintsRuleIssue`), and that one Tip id
+ * has one content across every generated item × scenario × seed.
  */
 export function defineLevelModule<S extends Scenario>(level: LevelModule<S>): LevelModule<S> {
   levelModuleSchema.parse(level);
@@ -689,6 +742,15 @@ export function defineLevelModule<S extends Scenario>(level: LevelModule<S>): Le
           const parsed = generatedExamSchema.safeParse(exam);
           if (!parsed.success) {
             problems.push(`${where}: ${z.prettifyError(parsed.error)}`);
+            break;
+          }
+          if (parsed.data.questions.length > MAX_QUESTIONS || parsed.data.sourceSheets !== undefined) {
+            problems.push(`${where}: a level item has at most ${MAX_QUESTIONS} questions and adds no sheet`);
+            break;
+          }
+          const hints = hintsRuleIssue(level.hintQuota, parsed.data.questions);
+          if (hints !== null) {
+            problems.push(`${where}: ${hints}`);
             break;
           }
           const before = problems.length;

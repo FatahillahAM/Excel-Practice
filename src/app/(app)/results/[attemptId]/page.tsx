@@ -5,7 +5,7 @@ import { loginRedirectPath } from "@/adapters/supabase/auth-rules";
 import { ResultsView } from "@/components/results/results-view";
 import { surfaceTitle } from "@/components/shell/nav-items";
 import { attemptDurationSeconds } from "@/core/services/attempts";
-import { itemView, LAST_AVAILABLE_LEVEL } from "@/content/levels";
+import { FINAL_EXAM, itemView, LAST_AVAILABLE_LEVEL } from "@/content/levels";
 import { loadNewRecord } from "../../progress";
 import { loadResult, outcomeOf, ResultsLoadFailed, ResultsSkeleton } from "../load-result";
 
@@ -62,6 +62,7 @@ async function Results({ params }: Params) {
       item={view.item}
       level={view.level}
       lastLevel={LAST_AVAILABLE_LEVEL}
+      finalExamOpen={!FINAL_EXAM.underConstruction}
       result={loaded.result}
       durationSeconds={attemptDurationSeconds(loaded.startedAt, loaded.receivedAt)}
       newRecord={newRecord}
