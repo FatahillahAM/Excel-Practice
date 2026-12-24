@@ -53,6 +53,7 @@ Ujian Akhir saja. Bukan: Level 5–9 (epic 6).
 - Decision: batas 60 menit ditegakkan server (deadline, tolak kiriman terlambat) dan template v2 dengan timer VBA Application.OnTime yang menjalankan Finish otomatis; diawali spike di Excel 2021 (user, 2026-12-08).
 - Decision: 7.1 selesai — timer VBA OnTime terbukti di Excel 2021 (6/6 tes: tepat waktu, edit mode/dialog menunda beberapa detik, workbook lain tetap terbuka, BeforeClose membatalkan, buka setelah deadline langsung Finish); pola dipakai di template v2 (user, 2026-12-08).
 - Decision: 7.2 selesai — deadline_at (trigger DB, UA saja), pagar status deadline + 30 s, close_expired_attempt saat disentuh tanpa cron, kode TIME_LIMIT_PASSED, WHE_DeadlineUtc saat Start, hitung mundur; migrasi 20261208000001 di dev lalu prod (diverifikasi), CI hijau; PR #51 (user, 2026-12-08).
+- Decision: 7.3 selesai — template v2 (exam.v2.xlsm: modTimer, FinishAuto, TIME_LIMIT_PASSED) dipakai semua item baru, sidik jari v2 terdaftar, kiriman dicocokkan dengan template_version attempt; laptop check Preview lulus (hitung mundur, Finish otomatis diterima), CI hijau; PR #52 (user, 2026-12-24).
 
 - Waits on epic-level-5-9 because: butuh Level 9 dan penilaian Pivot.
 - Parked (dari epic 3, refactor sweep 3.10, 2026-11-19): setiap soal wajib punya 1–3 hint walau `hintQuota` level 0 (3.4); putuskan saat konten Ujian Akhir ditulis (hint opsional, atau tidak disimpan, bila jatah 0).
