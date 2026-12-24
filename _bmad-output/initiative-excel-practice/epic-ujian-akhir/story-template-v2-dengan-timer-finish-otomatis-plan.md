@@ -1,7 +1,7 @@
 ---
 title: "Template v2 dengan timer Finish otomatis"
 ticket: 3
-status: draft
+status: built
 ---
 
 ## Intent
@@ -48,3 +48,11 @@ Template `exam.v2.xlsm` = v1 + timer VBA dari spike 7.1: membaca `WHE_DeadlineUt
 - Setelah v2 terdaftar, semua item (L1–L9 dan UA) memakai v2.
 - Finish otomatis yang gagal kirim menampilkan pesan dan workbook tetap terbuka.
 - Uji laptop timer di Preview memakai file Practice dengan WHE_DeadlineUtc diisi manual; uji TIME_LIMIT_PASSED penuh menunggu 7.4.
+
+## Hasil laptop check (24 Des 2026, Preview, Excel 2021)
+
+- File L01-P1 (template_version 2), `WHE_DeadlineUtc` diisi manual = 15:56:54 UTC.
+- Status bar menampilkan "Sisa waktu" dan menghitung mundur; Finish berjalan sendiri saat waktu habis (file tersimpan 15:56:54 UTC).
+- Dev DB: attempt `ca69b586…` status `graded`, skor 0 (soal sengaja tidak dikerjakan): kiriman Finish otomatis diterima.
+- File Practice berisi `WHE_DeadlineUtc = TEMPLATE` (sesuai desain: hanya Ujian Akhir yang diberi deadline ISO saat Start; timer diam tanpa ISO).
+- Penolakan `TIME_LIMIT_PASSED` di Excel diuji di 7.4 saat UA bisa di-Start.
