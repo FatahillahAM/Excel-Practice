@@ -1,7 +1,7 @@
 ---
 title: "Konten Ujian Akhir"
 ticket: 4
-status: in-progress
+status: built
 ---
 
 ## Rencana 7.4 Konten Ujian Akhir
@@ -20,3 +20,9 @@ Lingkup:
 5. Verifikasi Excel penuh setelah merge: Start UA di Preview (dev override `final_exam_time_limit_s` pendek), Finish otomatis saat waktu habis, kiriman sesudah deadline+30 s ditolak `TIME_LIMIT_PASSED`.
 
 Tanpa migrasi (kecuali gerbang butuh — dicek implementer).
+
+## Hasil build (2026-12-26)
+
+- Teks disetujui user; fixture `ua-correct.xlsm` disimpan Excel 2021 oleh user: tes emas lulus (Excel tidak menampilkan dialog perbaikan).
+- tsc, lint bersih; vitest 3018 lulus, 160 dilewati (env-gated).
+- Sisa untuk setelah merge: Start UA di Preview/Production, Finish otomatis, penolakan TIME_LIMIT_PASSED. Batas lolos 90 dan status Lulus di 7.5.
