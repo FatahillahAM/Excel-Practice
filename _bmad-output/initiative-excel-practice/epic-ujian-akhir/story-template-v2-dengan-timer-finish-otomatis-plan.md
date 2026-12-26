@@ -1,7 +1,7 @@
 ---
 title: "Template v2 dengan timer Finish otomatis"
 ticket: 3
-status: built
+status: done
 ---
 
 ## Intent

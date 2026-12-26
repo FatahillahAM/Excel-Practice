@@ -154,7 +154,7 @@ Tidak perlu **Abandon** percobaan lama: file v1 yang sudah diunduh tetap dinilai
 
 ### 7. Cek timer di laptop (Preview)
 
-Ujian Akhir masih Under Construction sampai 7.4, jadi Start `UA` belum bisa. Timer diuji dengan file soal biasa yang deadline-nya diisi tangan (property tidak ikut sidik jari VBA, jadi file tetap diterima):
+Sejak 7.4 Ujian Akhir punya konten dan Start `UA` terbuka setelah Test L09 lulus; file `UA` membawa deadline dari database dan tiga sheet data yang ditambahkan server (Produksi, Downtime, Master Mesin; template sendiri tetap hanya berisi Instructions dan Data). Langkah di bawah (dari 7.3) menguji timer dengan file soal biasa yang deadline-nya diisi tangan (property tidak ikut sidik jari VBA, jadi file tetap diterima); uji dengan `UA` asli ada di `_bmad-output/initiative-excel-practice/epic-ujian-akhir/ujian-akhir-fixture-panduan.md` › 0:
 
 1. Matikan Vercel Authentication di Preview selama uji (lihat catatan Preview di bawah). Di Preview branch kerja, **Start** Level 1 · Practice 1, simpan file di folder kerja **non-trusted** dan **jangan** buka dulu.
 2. Hitung jam UTC sekarang + 3 menit (WIB − 7 jam), misalnya `2026-12-09T03:15:00Z`. Buka file dengan macro mati (folder non-trusted: klik **Enable Editing** bila diminta, tapi **jangan** klik **Enable Content**), **File → Info → Properties → Advanced Properties → Custom**, pilih `WHE_DeadlineUtc`, isi Value tadi → **Modify** → **OK**, **Ctrl+S**, tutup.

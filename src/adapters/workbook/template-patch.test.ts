@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import JSZip from "jszip";
 import { describe, expect, it } from "vitest";
-import { patchTemplate, vbaProjectSha256, type TemplatePatch } from "./template-patch";
+import { addSheetTitles, patchTemplate, vbaProjectSha256, type TemplatePatch } from "./template-patch";
 
 // A synthetic .xlsm shaped like an Excel 2021 save: Instructions lives in
 // sheet2.xml so the lookup has to go through workbook.xml.rels, not sheet order.
@@ -159,6 +159,20 @@ describe("patchTemplate", () => {
     );
   });
 
+  it("styles a written cell like another template cell (styleLike, 7.4): a new cell takes its style, a styled one keeps its own", async () => {
+    const patched = await patchTemplate(await makeTemplate(), {
+      properties: {},
+      cells: { Instructions: { B4: "Skenario", B11: "Soal 6", C6: "x", B12: "Soal 7" } },
+      styleLike: { Instructions: { B4: "B2", B11: "B4", C6: "B4", B12: "D9" } },
+    });
+    const data = await sheetData(patched, "xl/worksheets/sheet2.xml");
+    // B4 has s="5" of its own; C6 has s="1"; B11 is new and takes B4's s="5"; D9 has no style, so B12 stays plain.
+    expect(data).toContain('<c r="B4" s="5" t="inlineStr">');
+    expect(data).toContain('<c r="C6" s="1" t="inlineStr">');
+    expect(data).toContain('<row r="11"><c r="B11" s="5" t="inlineStr"><is><t xml:space="preserve">Soal 6</t></is></c></row>');
+    expect(data).toContain('<row r="12"><c r="B12" t="inlineStr"><is><t xml:space="preserve">Soal 7</t></is></c></row>');
+  });
+
   it("inserts missing rows and cells in row and column order", async () => {
     const patched = await patchTemplate(await makeTemplate(), {
       properties: {},
@@ -275,5 +289,33 @@ describe("vbaProjectSha256", () => {
     zip.file("xl/workbook.xml", WORKBOOK_XML);
     const bytes = await zip.generateAsync({ type: "uint8array" });
     await expect(vbaProjectSha256(bytes)).rejects.toThrow(/xl\/vbaProject\.bin not found/);
+  });
+});
+
+describe("addSheetTitles (docProps/app.xml for added sheets, 7.4)", () => {
+  const VT = 'xmlns:vt="http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes"';
+  const app = (pairs: string, pairsSize: number, titles: string, titlesSize: number) =>
+    `<Properties ${VT}><HeadingPairs><vt:vector size="${pairsSize}" baseType="variant">${pairs}</vt:vector></HeadingPairs><TitlesOfParts><vt:vector size="${titlesSize}" baseType="lpstr">${titles}</vt:vector></TitlesOfParts></Properties>`;
+  const group = (name: string, count: number) => `<vt:variant><vt:lpstr>${name}</vt:lpstr></vt:variant><vt:variant><vt:i4>${count}</vt:i4></vt:variant>`;
+  const titles = (...names: string[]) => names.map((name) => `<vt:lpstr>${name}</vt:lpstr>`).join("");
+
+  it("adds the sheets to the Worksheets count and after the worksheet titles, before named ranges", () => {
+    const xml = app(group("Worksheets", 2) + group("Named Ranges", 2), 4, titles("Instructions", "Data", "Data!Print_Area", "Total"), 4);
+    expect(addSheetTitles(xml, ["Produksi", "A&B $1"])).toBe(
+      app(group("Worksheets", 4) + group("Named Ranges", 2), 4, titles("Instructions", "Data", "Produksi", "A&amp;B $1", "Data!Print_Area", "Total"), 6),
+    );
+  });
+
+  it("template v2's layout: two worksheets", () => {
+    const xml = app(group("Worksheets", 2), 2, titles("Instructions", "Data"), 2);
+    expect(addSheetTitles(xml, ["Produksi", "Downtime", "Master Mesin"])).toBe(app(group("Worksheets", 5), 2, titles("Instructions", "Data", "Produksi", "Downtime", "Master Mesin"), 5));
+  });
+
+  it.each([
+    ["no HeadingPairs", `<Properties ${VT}/>`],
+    ["no Worksheets group", app(group("Lembar Kerja", 2), 2, titles("Instructions", "Data"), 2)],
+    ["a titles size that does not match its entries", app(group("Worksheets", 2), 2, titles("Instructions", "Data"), 3)],
+  ])("leaves a layout it does not recognise as it is (%s)", (_, xml) => {
+    expect(addSheetTitles(xml, ["Produksi"])).toBe(xml);
   });
 });

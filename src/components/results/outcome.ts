@@ -1,5 +1,6 @@
 import type { LevelItemKind } from "@/core/content/level-module";
 import { PASS_SCORE, isPassingScore, type Result } from "@/core/grading/result";
+import { FINAL_EXAM_ITEM_ID } from "@/core/content/final-exam-module";
 import { CURRICULUM, FINAL_EXAM_NAME } from "@/core/progress/level-progress";
 
 /**
@@ -29,7 +30,7 @@ export function resultsOutcome({ item, itemId, result }: { item: OutcomeItem; it
   const score = `${result.score}/100`;
   const variant: ResultsVariant = passed ? "pass" : "calm";
   const known = knownItem(item);
-  if (known === null) return { variant, heading: `${itemId} — ${score}` };
+  if (known === null) return { variant, heading: `${itemId === FINAL_EXAM_ITEM_ID ? FINAL_EXAM_NAME : itemId} — ${score}` };
   if (known.kind === "practice") return { variant, heading: `Practice ${known.number} — ${score}` };
   return { variant, heading: passed ? `Test passed — ${score}` : `Test not passed — ${score}, needs ${PASS_SCORE}` };
 }
@@ -37,32 +38,39 @@ export function resultsOutcome({ item, itemId, result }: { item: OutcomeItem; it
 /**
  * EXPERIENCE.md › Level Callout: the line after the Test of the last level
  * with content passes (`lastAvailableLevel`), e.g. "Level 5 complete — Level 6
- * is coming soon"; after Level 9 the Ujian Akhir is what comes next.
+ * is coming soon"; after Level 9 the Ujian Akhir is what comes next: "is
+ * open" once it is out (`finalExamOpen`, 7.4: passing Test L09 opens it),
+ * "is coming soon" before.
  */
-export function comingSoonLine(lastLevel: number): string {
+export function comingSoonLine(lastLevel: number, finalExamOpen = false): string {
   const next = CURRICULUM.find((entry) => entry.number === lastLevel + 1);
-  return `Level ${lastLevel} complete — ${next ? `Level ${next.number}` : FINAL_EXAM_NAME} is coming soon`;
+  if (next) return `Level ${lastLevel} complete — Level ${next.number} is coming soon`;
+  return `Level ${lastLevel} complete — ${FINAL_EXAM_NAME} is ${finalExamOpen ? "open" : "coming soon"}`;
 }
 
 /**
  * The end-of-content line under the Results heading (5.5, data-driven since
  * 6.2): `comingSoonLine(lastLevel)` for a passed Test of `lastLevel` (the last
  * level with content), else `null` (also when `lastLevel` is not given).
- * Nothing opens: the next level stays Under Construction.
+ * Nothing opens: the next level stays Under Construction (after Level 9 the
+ * Ujian Akhir opens when it is out: `finalExamOpen`).
  */
 export function endOfContentLine({
   item,
   level,
   result,
   lastLevel,
+  finalExamOpen = false,
 }: {
   item: OutcomeItem;
   level: { number: number } | null;
   result: Pick<Result, "score">;
   lastLevel: number | undefined;
+  /** The Ujian Akhir is out (`!FINAL_EXAM.underConstruction`): after Level 9 the line says it is open. */
+  finalExamOpen?: boolean;
 }): string | null {
   const known = knownItem(item);
-  return known?.kind === "test" && lastLevel !== undefined && level?.number === lastLevel && isPassingScore(result.score) ? comingSoonLine(lastLevel) : null;
+  return known?.kind === "test" && lastLevel !== undefined && level?.number === lastLevel && isPassingScore(result.score) ? comingSoonLine(lastLevel, finalExamOpen) : null;
 }
 
 type Deducted = Pick<Result, "hintsUsed" | "pointsEarned" | "score">;

@@ -196,9 +196,9 @@ describe("ResultsView variants", () => {
     expect(slot("deduction")!.textContent).toBe("Hint ×3 −10");
   });
 
-  it("a kind that is neither practice nor Test is shown by its id", () => {
+  it("a kind that is neither practice nor Test is shown by its id (the final exam UA by its name in the heading, 7.4)", () => {
     view(PRACTICE_85, { itemId: "UA", item: { kind: "final", number: 1 } as unknown as ResultsViewProps["item"] });
-    expect(heading().textContent).toBe("UA — 85/100");
+    expect(heading().textContent).toBe("Ujian Akhir — 85/100");
     expect(slot("level-label")!.textContent).toBe("UA");
     expect(slot("results")!.dataset.kind).toBe("unknown");
   });

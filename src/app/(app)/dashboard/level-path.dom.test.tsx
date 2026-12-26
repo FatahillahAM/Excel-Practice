@@ -13,7 +13,7 @@ vi.mock("@/adapters/supabase/attempts", async (importOriginal) => ({
   listProgressAttempts: mocks.listProgressAttempts,
 }));
 
-import { FIXTURE_LEVELS } from "@/core/content/__fixtures__/levels";
+import { FIXTURE_LEVELS, fixtureLevel } from "@/core/content/__fixtures__/levels";
 import type { LevelModule } from "@/core/content/level-module";
 import { PRACTICE_85, SCORE_79, TEST_72, TEST_88 } from "@/core/grading/__fixtures__/results";
 import { levelProgress, toGradedAttempts } from "@/core/progress";
@@ -50,7 +50,7 @@ afterEach(() => {
 });
 
 describe("Level Path", () => {
-  it("empty: Level 1 → Ujian Akhir, Level 1 active with 0/5, Levels 2–9 locked, Ujian Akhir Under Construction", async () => {
+  it("empty: Level 1 → Ujian Akhir, Level 1 active with 0/5, Levels 2–9 locked, Ujian Akhir locked", async () => {
     mocks.listProgressAttempts.mockResolvedValue({ ok: true, value: [] });
     await show();
     expect(mocks.listProgressAttempts).toHaveBeenCalledWith({ session: true }, "user-1");
@@ -59,7 +59,7 @@ describe("Level Path", () => {
     expect(items[0].textContent).toContain("Level 1");
     expect(items[0].textContent).toContain("Fondasi");
     expect(items[9].textContent).toContain("Ujian Akhir");
-    expect(states()).toEqual(["active", "locked", "locked", "locked", "locked", "locked", "locked", "locked", "locked", "under_construction"]);
+    expect(states()).toEqual(["active", "locked", "locked", "locked", "locked", "locked", "locked", "locked", "locked", "locked"]);
     expect(items[0].getAttribute("aria-current")).toBe("step");
     expect(items.filter((li) => li.hasAttribute("aria-current"))).toHaveLength(1);
     expect(items[0].textContent).toContain("0/5 practices done");
@@ -71,7 +71,8 @@ describe("Level Path", () => {
     expect(items[6].textContent).toContain("Locked");
     expect(items[7].textContent).toContain("Locked");
     expect(items[8].textContent).toContain("Locked");
-    expect(items[9].textContent).toContain("Under Construction");
+    expect(items[9].textContent).toContain("Locked");
+    expect(within(items[9]).queryByRole("button", { name: /Start/ })).toBeNull();
   });
 
   it("one practice graded (repeated): 1/5 with one done pip; the Test failing (72) keeps Level 1 active", async () => {
@@ -155,10 +156,50 @@ describe("Level Callout (fixture Levels 1–4)", () => {
 
   it("all four Tests passed: Level 4 complete — Level 5 is coming soon, nothing new unlocks", () => {
     view([1, 2, 3, 4].flatMap((n) => [...practices(n), row(`t${n}`, `L0${n}-T`, TEST_88)]));
-    expect(states()).toEqual(["passed", "passed", "passed", "passed", ...Array(6).fill("under_construction")]);
+    expect(states()).toEqual(["passed", "passed", "passed", "passed", ...Array(5).fill("under_construction"), "locked"]);
     expect(nodes().some((li) => li.hasAttribute("aria-current"))).toBe(false);
     expect(nodes()[3].textContent).toContain(V1_END_LINE);
     expect(within(nodes()[3]).getByRole("link", { name: "Practice again" }).getAttribute("href")).toBe("/levels");
     expect(screen.getAllByText(V1_END_LINE)).toHaveLength(1);
+  });
+});
+
+// The Ujian Akhir row (7.4): locked until Test L09 is passed, then the current step with "Start Ujian Akhir".
+describe("Level Path: the Ujian Akhir row (fixture Levels 1–9)", () => {
+  const NINE = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((number) => fixtureLevel(number));
+  const passed = (levels: number[]) =>
+    levels.flatMap((n) => [...Array.from({ length: 5 }, (_, i) => row(`p${n}${i}`, `L0${n}-P${i + 1}`, PRACTICE_85)), row(`t${n}`, `L0${n}-T`, TEST_88)]);
+  const view = (rows: ReturnType<typeof row>[], finalExamUnderConstruction = false) =>
+    render(<LevelPathView progress={levelProgress(toGradedAttempts(rows), NINE)} modules={NINE} finalExamUnderConstruction={finalExamUnderConstruction} />);
+  const startUa = () => within(nodes()[9]).queryAllByRole("button", { name: "Start Ujian Akhir" }).filter((b) => b.closest("form"));
+
+  it("Level 9 active: the Ujian Akhir row is locked, without Start", () => {
+    view(passed([1, 2, 3, 4, 5, 6, 7, 8]));
+    expect(states()).toEqual([...Array(8).fill("passed"), "active", "locked"]);
+    expect(startUa()).toHaveLength(0);
+    expect(nodes()[9].hasAttribute("aria-current")).toBe(false);
+  });
+
+  it("Test L09 passed: the Ujian Akhir row is active, the current step, with Start Ujian Akhir; Level 9 says it is open", () => {
+    view(passed([1, 2, 3, 4, 5, 6, 7, 8, 9]));
+    expect(states()).toEqual([...Array(9).fill("passed"), "active"]);
+    expect(nodes()[9].getAttribute("aria-current")).toBe("step");
+    expect(nodes().filter((li) => li.hasAttribute("aria-current"))).toHaveLength(1);
+    expect(startUa()).toHaveLength(1);
+    expect(nodes()[8].textContent).toContain("Level 9 complete — Ujian Akhir is open");
+  });
+
+  it("an attempt in progress disables Start Ujian Akhir", () => {
+    render(
+      <LevelPathView progress={levelProgress(toGradedAttempts(passed([1, 2, 3, 4, 5, 6, 7, 8, 9])), NINE)} modules={NINE} finalExamUnderConstruction={false} startLock={{ reason: BLOCKED_MESSAGE }} />,
+    );
+    expect(startUa()[0].getAttribute("aria-disabled")).toBe("true");
+  });
+
+  it("Under Construction while its content is not out: no Start, Level 9 says it is coming soon", () => {
+    view(passed([1, 2, 3, 4, 5, 6, 7, 8, 9]), true);
+    expect(states()[9]).toBe("under_construction");
+    expect(startUa()).toHaveLength(0);
+    expect(nodes()[8].textContent).toContain("Level 9 complete — Ujian Akhir is coming soon");
   });
 });

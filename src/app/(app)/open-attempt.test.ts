@@ -70,6 +70,7 @@ describe("attemptCardView", () => {
 
   it("an unknown item keeps its id as the title; an hour or more shows h:mm:ss", () => {
     expect(attemptTitle("L99-P1")).toBe("L99-P1");
+    expect(attemptTitle("UA")).toBe("Ujian Akhir");
     expect(attemptCardView(ATTEMPT, 3725).time).toBe("1:02:05");
   });
 });

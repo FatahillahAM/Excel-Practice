@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   createAttempt: vi.fn(),
   listProgressAttempts: vi.fn(),
   generateExamWorkbook: vi.fn(),
+  writeSnapshot: vi.fn(),
   registry: null as null | import("@/core/content/level-module").LevelModule[],
 }));
 const SUPABASE = { session: true };
@@ -32,7 +33,7 @@ vi.mock("@/adapters/supabase/attempts", () => ({
   findOpenAttempt: async () => ({ ok: true, value: null }),
   listProgressAttempts: mocks.listProgressAttempts,
   uploadGeneratedFile: async () => true,
-  writeSnapshot: async () => true,
+  writeSnapshot: mocks.writeSnapshot,
 }));
 vi.mock("@/adapters/supabase/service", () => ({ createServiceClient: () => ({ service: true }) }));
 vi.mock("@/adapters/workbook/generate", () => ({ generateExamWorkbook: mocks.generateExamWorkbook }));
@@ -87,6 +88,7 @@ beforeEach(() => {
   mocks.createAttempt.mockResolvedValue({ ok: true, id: ID });
   mocks.generateExamWorkbook.mockResolvedValue({ bytes: new Uint8Array([1]), templateVersion: 1 });
   mocks.listProgressAttempts.mockResolvedValue({ ok: true, value: [] });
+  mocks.writeSnapshot.mockResolvedValue(true);
   vi.spyOn(console, "log").mockImplementation(() => {});
   errors = vi.spyOn(console, "error").mockImplementation(() => {});
 });
@@ -95,6 +97,7 @@ afterEach(() => {
   mocks.createAttempt.mockReset();
   mocks.generateExamWorkbook.mockReset();
   mocks.listProgressAttempts.mockReset();
+  mocks.writeSnapshot.mockReset();
 });
 
 describe("startAttempt gate", () => {
@@ -177,5 +180,50 @@ describe("startAttempt gate on the real L01-T", () => {
     const value = [0, 1, 2, 3, 4].map((i) => graded("L01-P1", SCORE_79, i));
     mocks.listProgressAttempts.mockResolvedValue({ ok: true, value });
     expect(await start("L01-T")).toEqual({ status: "refused", reason: "test_locked", toGo: 4 });
+  });
+});
+
+// The final exam (7.4): UA opens once Test L09 is passed (fixture Levels 1–9 here).
+describe("startAttempt gate on the final exam (UA)", () => {
+  const NINE = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const passedUpTo = (last: number, testScore = SCORE_80) =>
+    NINE.filter((n) => n <= last).flatMap((n) => [
+      ...[1, 2, 3, 4, 5].map((p) => graded(`L${pad(n)}-P${p}`, SCORE_79)),
+      graded(`L${pad(n)}-T`, n === last ? testScore : SCORE_80),
+    ]);
+  beforeEach(() => setRegistry(NINE.map((n) => fixtureLevel(n))));
+
+  it("refuses UA before Test L09 is passed (new account, Level 9 open but not passed, L09-T at 79) and creates nothing", async () => {
+    expect(await start("UA")).toEqual({ status: "refused", reason: "level_locked" });
+    mocks.listProgressAttempts.mockResolvedValue({ ok: true, value: passedUpTo(8) });
+    expect(await start("UA")).toEqual({ status: "refused", reason: "level_locked" });
+    mocks.listProgressAttempts.mockResolvedValue({ ok: true, value: passedUpTo(9, SCORE_79) });
+    expect(await start("UA")).toEqual({ status: "refused", reason: "level_locked" });
+    expect(mocks.generateExamWorkbook).not.toHaveBeenCalled();
+    expect(mocks.createAttempt).not.toHaveBeenCalled();
+    expect(errors.mock.calls.map((c: unknown[]) => JSON.parse(String(c[0])))).toEqual(
+      Array.from({ length: 3 }, () => ({ event: "attempt.start_refused", itemId: "UA", reason: "level_locked" })),
+    );
+  });
+
+  it("starts UA once Test L09 is passed: its data sheets added, hint quota 0 and 60 minutes in the snapshot, WHE_DeadlineUtc from the database", async () => {
+    const deadline = "2026-12-24T17:00:00+00:00";
+    mocks.listProgressAttempts.mockResolvedValue({ ok: true, value: passedUpTo(9) });
+    mocks.createAttempt.mockResolvedValue({ ok: true, id: ID, deadlineAt: deadline });
+    mocks.generateExamWorkbook.mockResolvedValue({ bytes: new Uint8Array([1]), templateVersion: 2 });
+    expect(await start("UA")).toEqual({ redirected: `/exam/${ID}?download=1` });
+    expect(mocks.createAttempt).toHaveBeenCalledWith(SUPABASE, expect.objectContaining({ itemId: "UA", templateVersion: 2 }));
+    const calls = mocks.generateExamWorkbook.mock.calls.map((call: unknown[]) => call[0] as Record<string, unknown>);
+    expect(calls).toHaveLength(2);
+    for (const call of calls) expect(call.addSheets).toEqual(["Produksi", "Downtime", "Master Mesin"]);
+    expect(calls[0].deadlineUtc).toBeUndefined();
+    expect(calls[1].deadlineUtc).toBe(deadline);
+    const cells = calls[1].cells as Record<string, Record<string, unknown>>;
+    expect(Object.keys(cells)).toEqual(["Instructions", "Data", "Produksi", "Downtime", "Master Mesin"]);
+    const snapshot = mocks.writeSnapshot.mock.calls[0].at(-1) as { hintQuota: number; timeLimitS: number; contentVersion: number; questions: { hints: string[]; points: number }[] };
+    expect(snapshot).toMatchObject({ hintQuota: 0, timeLimitS: 3600, contentVersion: 1 });
+    expect(snapshot.questions.map((q) => q.points)).toEqual([15, 10, 15, 20, 10, 10, 10, 5, 5]);
+    expect(snapshot.questions.every((q) => q.hints.length === 0)).toBe(true);
   });
 });

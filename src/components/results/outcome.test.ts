@@ -28,10 +28,11 @@ describe("resultsOutcome", () => {
     expect(resultsOutcome({ item: test, itemId: "L01-T", result: at(79) }).heading).toBe("Test not passed — 79/100, needs 80");
   });
 
-  it("falls back to the item id for a kind that is neither a practice nor a Test", () => {
-    const final = { kind: "final", number: 1 } as unknown as { kind: "test"; number: number };
-    expect(resultsOutcome({ item: final, itemId: "UA", result: at(90) })).toEqual({ variant: "pass", heading: "UA — 90/100" });
-    expect(resultsOutcome({ item: final, itemId: "UA", result: at(50) }).heading).toBe("UA — 50/100");
+  it("falls back to the item id for a kind that is neither a practice nor a Test; the final exam UA by its name (7.4)", () => {
+    const other = { kind: "final", number: 1 } as unknown as { kind: "test"; number: number };
+    expect(resultsOutcome({ item: other, itemId: "L10-X", result: at(90) })).toEqual({ variant: "pass", heading: "L10-X — 90/100" });
+    expect(resultsOutcome({ item: other, itemId: "UA", result: at(90) })).toEqual({ variant: "pass", heading: "Ujian Akhir — 90/100" });
+    expect(resultsOutcome({ item: null, itemId: "UA", result: at(50) }).heading).toBe("Ujian Akhir — 50/100");
   });
 
   it("falls back to the item id for an item the registry does not know", () => {
@@ -95,6 +96,8 @@ describe("endOfContentLine (5.5, data-driven in 6.2)", () => {
     expect(comingSoonLine(4)).toBe("Level 4 complete — Level 5 is coming soon");
     expect(comingSoonLine(5)).toBe("Level 5 complete — Level 6 is coming soon");
     expect(comingSoonLine(9)).toBe("Level 9 complete — Ujian Akhir is coming soon");
+    expect(comingSoonLine(9, true)).toBe("Level 9 complete — Ujian Akhir is open");
+    expect(comingSoonLine(5, true)).toBe("Level 5 complete — Level 6 is coming soon");
     expect(line({ item: test, level: level5, result: at(80) })).toBe("Level 5 complete — Level 6 is coming soon");
     expect(line({ item: test, level: level5, result: at(79) })).toBeNull();
     expect(line({ item: practice, level: level5, result: at(100) })).toBeNull();
@@ -102,5 +105,12 @@ describe("endOfContentLine (5.5, data-driven in 6.2)", () => {
     expect(line({ item: null, level: level5, result: at(100) })).toBeNull();
     expect(line({ item: test, level: null, result: at(100) })).toBeNull();
     expect(endOfContentLine({ item: test, level: level5, result: at(100), lastLevel: undefined })).toBeNull();
+  });
+
+  it("after Test L09: the Ujian Akhir is open once it is out (7.4), coming soon before", () => {
+    const level9 = { number: 9 };
+    expect(endOfContentLine({ item: test, level: level9, result: at(80), lastLevel: 9, finalExamOpen: true })).toBe("Level 9 complete — Ujian Akhir is open");
+    expect(endOfContentLine({ item: test, level: level9, result: at(80), lastLevel: 9 })).toBe("Level 9 complete — Ujian Akhir is coming soon");
+    expect(endOfContentLine({ item: test, level: level9, result: at(79), lastLevel: 9, finalExamOpen: true })).toBeNull();
   });
 });

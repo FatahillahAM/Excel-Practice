@@ -251,6 +251,13 @@ describe("startAttempt", () => {
       },
     ],
     [
+      "adds a sheet (only the final exam may, 7.4)",
+      (real) => (seed, scenario) => {
+        const exam = real(seed, scenario);
+        return { ...exam, cells: { ...exam.cells, Produksi: { A1: "Tanggal" } }, sourceSheets: ["Produksi"] };
+      },
+    ],
+    [
       "throws",
       () => () => {
         throw new RangeError("bad scenario");

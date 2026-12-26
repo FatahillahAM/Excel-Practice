@@ -3,7 +3,7 @@ import { itemLabel } from "@/core/content/level-module";
 import { resultSchema } from "@/core/grading";
 import { attemptDurationSeconds, type AttemptStatus } from "@/core/services/attempts";
 import { formatElapsed } from "@/core/services/attempts/elapsed";
-import { itemView } from "@/content/levels";
+import { finalExamLabel, itemView } from "@/content/levels";
 
 /** One History row as shown: every field already formatted. */
 export interface HistoryRow {
@@ -47,7 +47,7 @@ export function toHistoryRows(rows: readonly StoredHistoryRow[]): HistoryRow[] {
     const { item, level } = itemView(row.itemId);
     const started = new Date(row.startedAt);
     const seconds = attemptDurationSeconds(row.startedAt, row.receivedAt);
-    const label = item && level ? `Level ${level.number} · ${itemLabel(item)}` : row.itemId;
+    const label = item && level ? `Level ${level.number} · ${itemLabel(item)}` : (finalExamLabel(row.itemId) ?? row.itemId);
     const date = Number.isNaN(started.getTime()) ? "—" : DATE.format(started);
     const score = `${parsed.data.score}/100`;
     const time = seconds === null ? "—" : formatElapsed(seconds);

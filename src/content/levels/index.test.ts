@@ -264,6 +264,16 @@ describe("L01-P1 generate", () => {
       expect.arrayContaining(["version", "hintQuota", "questions.0.hints", "questions.0.tip", "questions.3.hints", "questions.3.tip"]),
     );
   });
+
+  it("holds the hints rule of its own quota: none allowed only at quota 0 (7.4)", () => {
+    const exam = practice1.generate(99, scenarios[0]);
+    const bare = exam.questions.map((q, i) => (i === 1 ? { ...q, hints: [] } : q));
+    const snapshot = { version: SNAPSHOT_VERSION, contentVersion: fondasi.contentVersion, scenarioId: scenarios[0].id, seed: 99, hintQuota: 3, questions: bare };
+    const parsed = examSnapshotSchema.safeParse(snapshot);
+    expect(parsed.success).toBe(false);
+    expect(parsed.error!.issues.map((issue) => [issue.path.join("."), issue.message])).toEqual([["questions", "Question 2 has no hint, but the hint quota is 3 (1–3 hints each)"]]);
+    expect(examSnapshotSchema.safeParse({ ...snapshot, hintQuota: 0 }).success).toBe(true);
+  });
 });
 
 type MutableExam = {
@@ -311,6 +321,12 @@ describe("defineLevelModule (load-time checks)", () => {
     expect(() => defineLevelModule(validLevel)).not.toThrow();
   });
 
+  it("accepts questions without hints when the hint quota is 0 (Level 4, the final exam; parked 3.4, closed in 7.4)", () => {
+    const noHints = brokenItem((e) => e.questions.forEach((question) => (question.hints = [])));
+    expect(() => defineLevelModule({ ...validLevel, hintQuota: 0, items: [noHints] })).not.toThrow();
+    expect(() => defineLevelModule({ ...validLevel, hintQuota: 1, items: [noHints] })).toThrow(/Question 1 has no hint, but the hint quota is 1/);
+  });
+
   it.each<[string, Partial<LevelModule<FondasiScenario>>, RegExp]>([
     ["points summing to 95", { items: [brokenItem((e) => (e.questions[0].points = 15))] }, /Points sum to 95/],
     ["9 scenarios", { scenarios: scenarios.slice(0, 9) }, /at least 10 scenarios/],
@@ -331,29 +347,58 @@ describe("defineLevelModule (load-time checks)", () => {
     ["VSTACK in the level functions", { functions: ["VSTACK"] }, /Microsoft 365-only function VSTACK/],
     ["DROP in a Data cell", { items: [brokenItem((e) => (e.cells.Data.A2 = "DROP"))] }, /Microsoft 365-only function DROP/],
     [
-      "a seventh question (B12 is the Finish line)",
+      "a seventh question (a level item has at most 6; only the final exam has more)",
       {
         items: [
           brokenItem((e) => {
             e.questions[3].points = 12;
             for (const number of [5, 6, 7]) {
               const ref = `Z${number}`;
-              e.questions.push({ ...e.questions[3], number, points: 6, key: { [ref]: 1 }, range: ref } as (typeof e.questions)[number]);
+              const tip = { ...e.questions[3].tip, id: `${e.questions[3].tip.id}-${number}`, shortcuts: [] };
+              e.questions.push({ ...e.questions[3], number, points: 6, key: { [ref]: 1 }, range: ref, tip } as (typeof e.questions)[number]);
               e.cells.Instructions[`B${number + 5}`] = `${number}. ${e.questions[number - 1].prompt}`;
             }
           }),
         ],
       },
-      /Too big: expected array to have <=6 items/,
+      /a level item has at most 6 questions/,
+    ],
+    [
+      "a tenth question (B15 is the Finish line)",
+      {
+        items: [
+          brokenItem((e) => {
+            e.questions[3].points = 4;
+            for (const number of [5, 6, 7, 8, 9, 10]) {
+              const ref = `Z${number}`;
+              const tip = { ...e.questions[3].tip, id: `${e.questions[3].tip.id}-${number}`, shortcuts: [] };
+              e.questions.push({ ...e.questions[3], number, points: 6, key: { [ref]: 1 }, range: ref, tip } as (typeof e.questions)[number]);
+            }
+          }),
+        ],
+      },
+      /Too big: expected array to have <=9 items/,
     ],
     ["a key missing one cell", { items: [brokenItem((e) => delete e.questions[0].key.H2)] }, /missing H2/],
     ["a key with an extra cell", { items: [brokenItem((e) => (e.questions[0].key.Z99 = 1))] }, /extra Z99/],
     ["an answer cell that is written", { items: [brokenItem((e) => (e.cells.Data.H2 = 1))] }, /Answer cell Data!H2 is written/],
     ["questions numbered out of order", { items: [brokenItem((e) => (e.questions[1].number = 3))] }, /must be number 2/],
     ["a question without value_equals_key", { items: [brokenItem((e) => (e.questions[0].checks = [{ name: "formula_present" }]))] }, /value_equals_key/],
-    ["an Instructions cell outside layout v1", { items: [brokenItem((e) => (e.cells.Instructions.B13 = "x"))] }, /no Instructions!B13/],
+    ["an Instructions cell outside the layout (B6:B15 are the lines)", { items: [brokenItem((e) => (e.cells.Instructions.B16 = "x"))] }, /no Instructions!B16/],
     ["a sheet the template does not have", { items: [brokenItem((e) => (e.cells.Hasil = { A1: "x" }))] }, /no sheet Hasil/],
-    ["a question without hints", { items: [brokenItem((e) => (e.questions[0].hints = []))] }, /questions\[0\]\.hints/],
+    [
+      "a sheet a level item adds (only the final exam adds its data sheets)",
+      {
+        items: [
+          brokenItem((e) => {
+            e.cells.Hasil = { A1: "x" };
+            (e as MutableExam & { sourceSheets: string[] }).sourceSheets = ["Hasil"];
+          }),
+        ],
+      },
+      /a level item has at most 6 questions and adds no sheet/,
+    ],
+    ["a question without hints while the hint quota is 3", { items: [brokenItem((e) => (e.questions[0].hints = []))] }, /Question 1 has no hint, but the hint quota is 3/],
     ["a question with 4 hints", { items: [brokenItem((e) => e.questions[1].hints.push("Satu lagi."))] }, /questions\[1\]\.hints/],
     ["an empty hint", { items: [brokenItem((e) => (e.questions[2].hints[0] = ""))] }, /questions\[2\]\.hints\[0\]/],
     ["a blank hint", { items: [brokenItem((e) => (e.questions[2].hints[1] = "   "))] }, /questions\[2\]\.hints\[1\]/],

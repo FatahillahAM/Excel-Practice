@@ -20,8 +20,23 @@ export interface TemplatePatch {
    * template already has is set like `properties`. The VBA project is untouched.
    */
   addProperties?: Readonly<Record<string, string>>;
+  /**
+   * Worksheets to add after the template's own, in this tab order, empty
+   * (7.4: the final exam's data sheets, which the learner moves to their own
+   * files); `cells` may then write them. Each gets a new part, a workbook
+   * relationship, a content type and a `<sheet>` entry. No VBA module is
+   * added: Excel gives the sheet its code name itself.
+   */
+  addSheets?: readonly string[];
   /** Values per sheet name, keyed by A1 reference (`B4`). */
   cells: Readonly<Record<string, Readonly<Record<string, CellValue>>>>;
+  /**
+   * Per sheet name, a written cell → a template cell whose style (`s`) it
+   * takes when it has none of its own (7.4: Instructions B11:B15, which the
+   * template leaves unstyled, wrap like B6). A source cell without a style
+   * changes nothing; a written cell that already has a style keeps it.
+   */
+  styleLike?: Readonly<Record<string, Readonly<Record<string, string>>>>;
 }
 
 const VBA_PROJECT_PART = "xl/vbaProject.bin";
@@ -56,6 +71,8 @@ export async function patchTemplate(
     writePart(zip, CUSTOM_PROPERTIES_PART, setCustomProperties(withAdded, { ...patch.properties, ...added }));
   }
 
+  if (patch.addSheets !== undefined && patch.addSheets.length > 0) await addWorksheets(zip, patch.addSheets);
+
   if (writesBySheet.length > 0) {
     const sheetParts = await readSheetParts(zip);
     for (const [sheetName, rows] of writesBySheet) {
@@ -67,6 +84,7 @@ export async function patchTemplate(
       if (xml === null) {
         throw new Error(`Sheet "${sheetName}" points to missing part ${part}`);
       }
+      applyStyleLike(xml, rows, patch.styleLike?.[sheetName]);
       writePart(zip, part, patchSheetXml(xml, sheetName, rows));
     }
   }
@@ -169,6 +187,103 @@ function addCustomProperties(xml: string, properties: Readonly<Record<string, st
 }
 
 // ---------------------------------------------------------------------------
+// Added worksheets
+
+const CONTENT_TYPES_PART = "[Content_Types].xml";
+const WORKSHEET_CONTENT_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml";
+const WORKSHEET_REL_TYPE = `${RELATIONSHIPS_NS}/worksheet`;
+const SPREADSHEET_NS = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+/** A sheet name Excel accepts: 1–31 characters, none of `[ ] : * ? / \`, not starting or ending with `'`. */
+const SHEET_NAME_RE = /^(?!')[^[\]:*?/\\]{1,31}(?<!')$/;
+/** An empty worksheet as Excel writes a new sheet (template v2's `Data` without its code name and revision id). */
+const EMPTY_WORKSHEET =
+  '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n' +
+  `<worksheet xmlns="${SPREADSHEET_NS}" xmlns:r="${RELATIONSHIPS_NS}"><dimension ref="A1"/><sheetViews><sheetView workbookViewId="0"/></sheetViews><sheetFormatPr defaultRowHeight="15"/><sheetData/><pageMargins left="0.7" right="0.7" top="0.75" bottom="0.75" header="0.3" footer="0.3"/></worksheet>`;
+
+async function addWorksheets(zip: JSZip, names: readonly string[]): Promise<void> {
+  let workbook = await readPart(zip, WORKBOOK_PART);
+  let rels = await readPart(zip, WORKBOOK_RELS_PART);
+  let types = await readPart(zip, CONTENT_TYPES_PART);
+  if (workbook === null || rels === null || types === null) throw new Error("Template cannot take a new sheet: workbook parts missing");
+  const prefix = namespacePrefix(workbook, RELATIONSHIPS_NS);
+  const close = workbook.indexOf("</sheets>");
+  if (prefix === null || close === -1) throw new Error(`${WORKBOOK_PART} cannot take a new sheet`);
+
+  const taken = new Set([...(await readSheetParts(zip)).keys()].map((name) => name.toUpperCase()));
+  let sheetId = 0;
+  for (const [, attrs] of workbook.matchAll(SHEET_RE)) sheetId = Math.max(sheetId, Number(attributeValue(attrs, "sheetId")) || 0);
+  const entries: string[] = [];
+  let relN = 1;
+  let partN = 1;
+  for (const name of names) {
+    if (!SHEET_NAME_RE.test(name)) throw new Error(`Sheet "${name}": not a sheet name Excel accepts`);
+    if (taken.has(name.toUpperCase())) throw new Error(`Sheet "${name}" already exists`);
+    taken.add(name.toUpperCase());
+    while (zip.file(`xl/worksheets/sheet${partN}.xml`) !== null) partN++;
+    while (rels.includes(`Id="rIdS${relN}"`)) relN++;
+    const part = `xl/worksheets/sheet${partN}.xml`;
+    const rId = `rIdS${relN}`;
+    sheetId++;
+    zip.file(part, EMPTY_WORKSHEET, { createFolders: false });
+    rels = rels.replace(/<\/Relationships>\s*$/, `<Relationship Id="${rId}" Type="${WORKSHEET_REL_TYPE}" Target="worksheets/sheet${partN}.xml"/></Relationships>`);
+    types = types.replace("</Types>", `<Override PartName="/${part}" ContentType="${WORKSHEET_CONTENT_TYPE}"/></Types>`);
+    entries.push(`<sheet name="${escapeXml(name)}" sheetId="${sheetId}" ${prefix}:id="${rId}"/>`);
+  }
+  workbook = workbook.slice(0, close) + entries.join("") + workbook.slice(close);
+  writePart(zip, WORKBOOK_PART, workbook);
+  writePart(zip, WORKBOOK_RELS_PART, rels);
+  writePart(zip, CONTENT_TYPES_PART, types);
+  const app = await readPart(zip, APP_PROPERTIES_PART);
+  if (app !== null) writePart(zip, APP_PROPERTIES_PART, addSheetTitles(app, names));
+}
+
+const APP_PROPERTIES_PART = "docProps/app.xml";
+const VECTOR_RE = (element: string) => new RegExp(`(<${element}\\b[^>]*>\\s*<([\\w.-]+:)?vector\\b[^>]*?)\\bsize="(\\d+)"([^>]*>)([\\s\\S]*?)(</\\2vector>)`);
+
+/**
+ * `docProps/app.xml` as Excel writes it for the added sheets: the
+ * "Worksheets" count of `HeadingPairs` and the sheet names in
+ * `TitlesOfParts` (after the template's worksheets, before any named range),
+ * both vector sizes kept equal to their entries. Excel rewrites this part on
+ * save and does not check it on open; a layout this does not recognise is
+ * left as it is.
+ */
+export function addSheetTitles(xml: string, names: readonly string[]): string {
+  const pairs = VECTOR_RE("HeadingPairs").exec(xml);
+  const titles = VECTOR_RE("TitlesOfParts").exec(xml);
+  if (pairs === null || titles === null) return xml;
+  const vt = (pairs[2] ?? "").replace(/\./g, "\\.");
+  // HeadingPairs: (lpstr group name, i4 count) pairs; the titles list the groups' parts in that order.
+  const groups = [...pairs[5].matchAll(new RegExp(`<${vt}variant>\\s*<${vt}(lpstr|i4)>([^<]*)</${vt}\\1>\\s*</${vt}variant>`, "g"))].map((m) => ({ kind: m[1], text: m[2], raw: m[0], at: m.index }));
+  if (groups.length % 2 !== 0 || groups.length !== Number(pairs[3])) return xml;
+  let offset = 0;
+  let sheetsAt = -1;
+  for (let i = 0; i < groups.length; i += 2) {
+    if (groups[i].kind !== "lpstr" || groups[i + 1].kind !== "i4") return xml;
+    if (groups[i].text === "Worksheets") {
+      sheetsAt = i + 1;
+      offset += Number(groups[i + 1].text);
+      break;
+    }
+    offset += Number(groups[i + 1].text);
+  }
+  const entries = [...titles[5].matchAll(new RegExp(`<${vt}lpstr>[^<]*</${vt}lpstr>`, "g"))];
+  if (sheetsAt === -1 || entries.length !== Number(titles[3]) || offset > entries.length) return xml;
+
+  const count = groups[sheetsAt];
+  const newCount = count.raw.replace(`>${count.text}<`, `>${Number(count.text) + names.length}<`);
+  const pairsBody = pairs[5].slice(0, count.at) + newCount + pairs[5].slice(count.at + count.raw.length);
+  const insertAt = offset === 0 ? 0 : entries[offset - 1].index + entries[offset - 1][0].length;
+  const added = names.map((name) => `<${pairs[2] ?? ""}lpstr>${escapeXml(name)}</${pairs[2] ?? ""}lpstr>`).join("");
+  const titlesBody = titles[5].slice(0, insertAt) + added + titles[5].slice(insertAt);
+
+  // Function replacers: a sheet name may hold `$`, which a replacement string would read as a pattern.
+  return xml
+    .replace(pairs[0], () => `${pairs[1]}size="${pairs[3]}"${pairs[4]}${pairsBody}${pairs[6]}`)
+    .replace(titles[0], () => `${titles[1]}size="${entries.length + names.length}"${titles[4]}${titlesBody}${titles[6]}`);
+}
+
+// ---------------------------------------------------------------------------
 // Workbook → sheet part
 
 const SHEET_RE = /<sheet\b([^>]*?)\/?>/g;
@@ -231,6 +346,8 @@ interface CellWrite {
   ref: string;
   column: number;
   value: CellValue;
+  /** The style index (`s`) to give the cell when it has none (`TemplatePatch.styleLike`). */
+  style?: string;
 }
 
 interface RowWrite {
@@ -281,6 +398,24 @@ function parseRef(ref: string): { row: number; column: number } | null {
   for (const letter of match[1]) column = column * 26 + (letter.charCodeAt(0) - 64);
   const row = Number(match[2]);
   return row <= MAX_ROW && column <= MAX_COLUMN ? { row, column } : null;
+}
+
+/** Sets `style` on each write that `styleLike` maps to a template cell with a style (`s`) in `xml`. */
+function applyStyleLike(xml: string, rows: RowWrite[], styleLike: Readonly<Record<string, string>> | undefined): void {
+  if (styleLike === undefined) return;
+  const styles = new Map<string, string>();
+  for (const [, attrs] of xml.matchAll(CELL_RE)) {
+    const ref = attributeValue(attrs, "r");
+    const style = attributeValue(attrs, "s");
+    if (ref !== null && style !== null && /^\d+$/.test(style)) styles.set(ref.toUpperCase(), style);
+  }
+  for (const row of rows) {
+    for (const cell of row.cells) {
+      const from = styleLike[cell.ref];
+      const style = from === undefined ? undefined : styles.get(from.toUpperCase());
+      if (style !== undefined) cell.style = style;
+    }
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -373,7 +508,8 @@ function newCellXml(cell: CellWrite): string {
   return cellXml(` r="${cell.ref}"`, cell);
 }
 
-function cellXml(attrs: string, cell: CellWrite): string {
+function cellXml(rawAttrs: string, cell: CellWrite): string {
+  const attrs = cell.style !== undefined && attributeValue(rawAttrs, "s") === null ? `${rawAttrs} s="${cell.style}"` : rawAttrs;
   if (typeof cell.value === "number") {
     return `<c${attrs}><v>${String(cell.value)}</v></c>`;
   }

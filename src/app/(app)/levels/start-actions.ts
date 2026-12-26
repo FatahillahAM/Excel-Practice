@@ -22,12 +22,15 @@ import {
   SNAPSHOT_VERSION,
   examSnapshotSchema,
   generatedExamSchema,
+  MAX_QUESTIONS,
   type ExamSnapshot,
   type GeneratedExam,
+  type Scenario,
 } from "@/core/content/level-module";
 import { closeIfExpired } from "@/app/api/attempts/lazy-close";
-import { canStart, levelProgress, toGradedAttempts, type StartRefusal } from "@/core/progress";
+import { canStart, canStartFinalExam, levelProgress, toGradedAttempts, type StartRefusal } from "@/core/progress";
 import { findItem, levels } from "@/content/levels";
+import { FINAL_EXAM, finalExam } from "@/content/final-exam";
 import type { StartError } from "@/messages/id";
 
 export type StartState =
@@ -43,7 +46,8 @@ const LEVELS_PATH = "/levels";
 /**
  * Start (CAP-2): session → profile → item → progress gate (CAP-9, `canStart`
  * over the user's graded attempts; a done item is a Practice again, same
- * path, AD-5; no device check: phones are gated in the UI) → seed and scenario → content
+ * path, AD-5; the final exam `UA` through `canStartFinalExam`, 7.4; no device
+ * check: phones are gated in the UI) → seed and scenario → content
  * `generate` and snapshot (validated) → token → workbook → session insert →
  * snapshot write on the service role (AD-9: the session has no privilege on
  * the answer key) → upload → the exam screen, which starts the download.
@@ -78,6 +82,7 @@ async function start(formData: FormData): Promise<StartState | { redirectTo: str
   if (profile !== "ok") return { status: "error", error: profile };
 
   const rawItemId = formData.get("itemId");
+  if (rawItemId === FINAL_EXAM.itemId) return startFinalExam(supabase, user.id);
   const found = typeof rawItemId === "string" ? findItem(rawItemId) : null;
   if (!found) {
     // Unknown items go through the gate's answer too (an id of a level without content is Under Construction).
@@ -98,18 +103,71 @@ async function start(formData: FormData): Promise<StartState | { redirectTo: str
     console.error(JSON.stringify({ event: "attempt.start_refused", itemId: item.id, reason: gate.reason }));
     return gate.toGo === undefined ? { status: "refused", reason: gate.reason } : { status: "refused", reason: gate.reason, toGo: gate.toGo };
   }
-  if (level.scenarios.length === 0) {
-    console.error(JSON.stringify({ event: "attempt.start_no_scenarios", itemId: item.id }));
+  return begin(supabase, user.id, {
+    itemId: item.id,
+    contentVersion: level.contentVersion,
+    hintQuota: level.hintQuota,
+    ...(level.timeLimitS === undefined ? {} : { timeLimitS: level.timeLimitS }),
+    scenarios: level.scenarios,
+    levelItem: true,
+    generate: (seed, scenario) => item.generate(seed, scenario),
+  });
+}
+
+/** What Start needs of the item it starts: a level's item, or the final exam (7.4). */
+interface Startable {
+  itemId: string;
+  contentVersion: number;
+  hintQuota: number;
+  timeLimitS?: number;
+  scenarios: readonly Scenario[];
+  /** A level's item: at most `MAX_QUESTIONS` questions and no added sheet (`defineLevelModule`'s rule, kept at Start too). */
+  levelItem: boolean;
+  generate(seed: number, scenario: Scenario): GeneratedExam;
+}
+
+/**
+ * The final exam's Start (7.4): the gate is Test L09 passed
+ * (`canStartFinalExam`; Under Construction refuses it), then the same path
+ * as an item (`begin`), with hint quota 0, the time limit in the snapshot,
+ * its data sheets added to the file and `WHE_DeadlineUtc` from the
+ * database's `deadline_at`.
+ */
+async function startFinalExam(supabase: Supabase, userId: string): Promise<StartState | { redirectTo: string }> {
+  const read = await listProgressAttempts(supabase, userId);
+  if (!read.ok) return { status: "error", error: "startFailed" };
+  const gate = canStartFinalExam(levelProgress(toGradedAttempts(read.value), levels), FINAL_EXAM.underConstruction);
+  if (!gate.ok) {
+    console.error(JSON.stringify({ event: "attempt.start_refused", itemId: FINAL_EXAM.itemId, reason: gate.reason }));
+    return { status: "refused", reason: gate.reason };
+  }
+  return begin(supabase, userId, {
+    itemId: finalExam.item.id,
+    contentVersion: finalExam.contentVersion,
+    hintQuota: finalExam.hintQuota,
+    timeLimitS: finalExam.timeLimitS,
+    scenarios: finalExam.scenarios,
+    levelItem: false,
+    generate: (seed, scenario) => finalExam.item.generate(seed, scenario as (typeof finalExam.scenarios)[number]),
+  });
+}
+
+type Supabase = Awaited<ReturnType<typeof createClient>>;
+
+/** Seed and scenario → generate → snapshot → token → workbook → row → snapshot write → upload (see `startAttempt`). */
+async function begin(supabase: Supabase, userId: string, item: Startable): Promise<StartState | { redirectTo: string }> {
+  if (item.scenarios.length === 0) {
+    console.error(JSON.stringify({ event: "attempt.start_no_scenarios", itemId: item.itemId }));
     return { status: "error", error: "startFailed" };
   }
   // Two independent uniform draws (CAP-6); the seed is a uint32 so it fits JSON exactly.
   const seed = randomInt(2 ** 32);
-  const scenario = level.scenarios[randomInt(level.scenarios.length)];
-  const context = { itemId: item.id, scenarioId: scenario.id, contentVersion: level.contentVersion };
+  const scenario = item.scenarios[randomInt(item.scenarios.length)];
+  const context = { itemId: item.itemId, scenarioId: scenario.id, contentVersion: item.contentVersion };
   let exam: GeneratedExam;
   try {
     const parsed = generatedExamSchema.safeParse(item.generate(seed, scenario));
-    if (!parsed.success) {
+    if (!parsed.success || (item.levelItem && (parsed.data.questions.length > MAX_QUESTIONS || parsed.data.sourceSheets !== undefined))) {
       console.error(JSON.stringify({ event: "attempt.start_invalid_exam", ...context }));
       return { status: "error", error: "startFailed" };
     }
@@ -126,11 +184,11 @@ async function start(formData: FormData): Promise<StartState | { redirectTo: str
   }
   const checkedSnapshot = examSnapshotSchema.safeParse({
     version: SNAPSHOT_VERSION,
-    contentVersion: level.contentVersion,
+    contentVersion: item.contentVersion,
     scenarioId: scenario.id,
     seed,
-    hintQuota: level.hintQuota,
-    ...(level.timeLimitS === undefined ? {} : { timeLimitS: level.timeLimitS }),
+    hintQuota: item.hintQuota,
+    ...(item.timeLimitS === undefined ? {} : { timeLimitS: item.timeLimitS }),
     questions: exam.questions,
   } satisfies ExamSnapshot);
   if (!checkedSnapshot.success) {
@@ -147,6 +205,7 @@ async function start(formData: FormData): Promise<StartState | { redirectTo: str
       token,
       serverUrl: requestOrigin(await headers()),
       cells: exam.cells,
+      ...(exam.sourceSheets === undefined ? {} : { addSheets: exam.sourceSheets }),
     });
   } catch (error) {
     console.error(
@@ -160,18 +219,18 @@ async function start(formData: FormData): Promise<StartState | { redirectTo: str
     return { status: "error", error: "startFailed" };
   }
 
-  const row = { itemId: item.id, tokenSha256: hash, templateVersion: generated.templateVersion };
+  const row = { itemId: item.itemId, tokenSha256: hash, templateVersion: generated.templateVersion };
   let created = await createAttempt(supabase, row);
   if (!created.ok && created.reason === "open_attempt_exists") {
     // A final-exam attempt past its deadline still holds the one-in-progress index until it is closed (7.2, lazy close).
-    const open = await findOpenAttempt(supabase, user.id);
+    const open = await findOpenAttempt(supabase, userId);
     const closed = open.ok && open.value !== null && (await closeIfExpired(open.value));
     if (!closed) return { status: "blocked", attemptId: open.ok ? (open.value?.id ?? null) : null };
     created = await createAttempt(supabase, row);
   }
   if (!created.ok) {
     if (created.reason === "failed") return { status: "error", error: "startFailed" };
-    const open = await findOpenAttempt(supabase, user.id);
+    const open = await findOpenAttempt(supabase, userId);
     return { status: "blocked", attemptId: open.ok ? (open.value?.id ?? null) : null };
   }
 
@@ -182,6 +241,7 @@ async function start(formData: FormData): Promise<StartState | { redirectTo: str
         token,
         serverUrl: requestOrigin(await headers()),
         cells: exam.cells,
+        ...(exam.sourceSheets === undefined ? {} : { addSheets: exam.sourceSheets }),
         deadlineUtc: created.deadlineAt,
       });
     } catch (error) {
@@ -199,7 +259,7 @@ async function start(formData: FormData): Promise<StartState | { redirectTo: str
     }
   }
 
-  const written = await writeStartSnapshot(user.id, created.id, snapshot);
+  const written = await writeStartSnapshot(userId, created.id, snapshot);
   if (written !== "ok") {
     const deleted = await deleteOpenAttempt(supabase, created.id).catch(() => false);
     console.error(
@@ -255,7 +315,7 @@ async function writeStartSnapshot(
  * zone this form sent.
  */
 async function requireProfile(
-  supabase: Awaited<ReturnType<typeof createClient>>,
+  supabase: Supabase,
   userId: string,
   rawTimeZone: FormDataEntryValue | null,
 ): Promise<"ok" | StartError> {

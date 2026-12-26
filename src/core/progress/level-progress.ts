@@ -220,3 +220,26 @@ export function canStart(progress: readonly LevelProgress[], modules: readonly L
   if (level?.state === "under_construction") return { ok: false, reason: "under_construction" };
   return { ok: false, reason: "unknown_item" };
 }
+
+/** The final exam's node state (7.4): `under_construction` while its content is not out; else `active` once the last curriculum level is passed (Test L09), `locked` before. Its pass state (Lulus) comes with 7.5. */
+export type FinalExamState = Exclude<LevelState, "passed">;
+
+/** The final exam's state from the levels' progress (`levelProgress`, AD-7: derived, never stored). */
+export function finalExamState(progress: readonly Pick<LevelProgress, "number" | "state">[], underConstruction: boolean): FinalExamState {
+  if (underConstruction) return "under_construction";
+  const last = CURRICULUM[CURRICULUM.length - 1].number;
+  return progress.find((level) => level.number === last)?.state === "passed" ? "active" : "locked";
+}
+
+/**
+ * Whether the final exam (`UA`) may be started now (the server Start gate,
+ * 7.4): Under Construction refuses it; otherwise Test L09 must be passed
+ * (`level_locked` before: "pass the Test of the level before"). It can be
+ * retaken at once; an open attempt is not checked here (the database allows one at a time).
+ */
+export function canStartFinalExam(progress: readonly Pick<LevelProgress, "number" | "state">[], underConstruction: boolean): StartCheck {
+  const state = finalExamState(progress, underConstruction);
+  if (state === "under_construction") return { ok: false, reason: "under_construction" };
+  if (state === "locked") return { ok: false, reason: "level_locked" };
+  return { ok: true, practiceAgain: false };
+}
