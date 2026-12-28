@@ -6,7 +6,7 @@ covers: [CAP-14]
 after: []
 assignee: ""
 risk: high
-status: in-progress
+status: done
 ---
 
 # Ujian Akhir (Next)
@@ -56,6 +56,7 @@ Ujian Akhir saja. Bukan: Level 5–9 (epic 6).
 - Decision: 7.3 selesai — template v2 (exam.v2.xlsm: modTimer, FinishAuto, TIME_LIMIT_PASSED) dipakai semua item baru, sidik jari v2 terdaftar, kiriman dicocokkan dengan template_version attempt; laptop check Preview lulus (hitung mundur, Finish otomatis diterima), CI hijau; PR #52 (user, 2026-12-24).
 - Decision: 7.4 selesai — modul final-exam (22 skenario, 3 sheet sumber dipindah ke file sendiri, 9 soal 15/25/20/40, tanpa hint), gerbang L09-T lolos, addWorksheets + app.xml; tes emas Excel 2021 lulus, CI hijau, PR #53; Production: UA dinilai 100, tanpa error runtime. Tes penolakan TIME_LIMIT_PASSED di Excel tidak dijalankan (tercakup tes kontrak/server) (user, 2026-12-28).
 - Decision: 7.5 selesai — lolos UA = dinilai, skor ≥ 90, 0 hint, dalam batas waktu; gagal (termasuk terlambat, open lewat deadline, abandon) mereset penghitung; Lulus permanen pada 5 berturut-turut, UA tetap bisa di-Start; tampil n/5 di Results, History, Dashboard, peta; UA masuk Records; tanpa migrasi, CI hijau, PR #54; Production: 1/5 sesuai, tanpa error runtime (user, 2026-12-28).
+- Decision: 7.6 selesai — bukti Production: lolos 100 (1/5), gagal skor 40 mereset ke 0/5, Finish otomatis menit ke-60 diterima dalam grace; Abandon dan penolakan TIME_LIMIT_PASSED tidak diuji ulang di Production; tanpa error runtime. Sapu bersih dokumen (SPEC, content-generation, catatan parked) belum dikerjakan dan dibawa ke pekerjaan berikutnya. Epic 7 selesai (user, 2026-12-28).
 
 - Waits on epic-level-5-9 because: butuh Level 9 dan penilaian Pivot.
 - Parked (dari epic 3, refactor sweep 3.10, 2026-11-19): setiap soal wajib punya 1–3 hint walau `hintQuota` level 0 (3.4); putuskan saat konten Ujian Akhir ditulis (hint opsional, atau tidak disimpan, bila jatah 0).
