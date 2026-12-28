@@ -49,6 +49,13 @@ covers = ["CAP-14"]
 after = [{ epic = 6, needs = "Level 9 dan penilaian Pivot" }]
 
 [[epic]]
+id = 9
+slug = "epic-penyegaran-ui"
+title = "Penyegaran UI"
+covers = []
+after = [{ epic = 7, needs = "semua halaman dan fitur V1 sudah ada di Production" }]
+
+[[epic]]
 id = 8
 slug = "epic-jalur-co-authoring"
 title = "Jalur co-authoring (Next)"

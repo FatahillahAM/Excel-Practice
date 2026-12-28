@@ -1,0 +1,46 @@
+---
+type: epic
+title: "Penyegaran UI"
+parent: initiative-excel-practice
+covers: []
+after: [7]
+assignee: ""
+risk: medium
+---
+
+# Penyegaran UI
+
+## Description
+
+Tampilan aplikasi dibuat lebih hidup dan menarik: Level Map 3D (CSS) dengan animasi, panel Level yang terbuka dinamis ke kanan, Dashboard yang berisi lebih dari daftar level, halaman Materi, History, Records, Tips & Trick dan Settings yang diperbarui, konfirmasi Logout, dan tampilan HP yang disesuaikan.
+
+## Outcome
+
+El Zavier betah membuka aplikasi tiap hari: Dashboard langsung menunjukkan apa yang dikerjakan berikutnya, progres, dan streak; tiap halaman terasa rapi dan konsisten.
+
+## Requirements
+
+- R1: Level Map tampil 3D ringan (node segi enam bersisi tebal dan berbayang, jalur melengkung) dengan CSS saja, tanpa library 3D; animasi pembuka yang ada diperhalus.
+- R2: klik node Level memberi animasi dinamis dan panel Level terbuka dari kanan; di HP panel muncul dari bawah.
+- R3: Dashboard berisi kartu Continue ke latihan berikutnya, progress bar latihan per level, status Ujian Akhir (n/5), streak lengkap (kalender minggu ini, rekor terpanjang, sudah latihan hari ini atau belum), sapaan sesuai waktu dengan jam dan tanggal lokal (lokasi hanya bila diizinkan browser), statistik (rata-rata skor, total latihan, waktu latihan minggu ini) dan satu Tip harian.
+- R4: halaman Materi, History, Records, Tips & Trick dan Settings diperbarui mengikuti mockup yang disetujui user.
+- R5: klik Logout membuka dialog konfirmasi sebelum keluar.
+- R6: semua halaman nyaman di HP (lebar 360 px ke atas) dan menghormati prefers-reduced-motion.
+- R7: aturan bahasa UI (SPEC) tetap berlaku: judul, tombol, label Inggris; penjelasan dan pesan Indonesia santai.
+
+## Done when
+
+1. Mockup Level Map, Dashboard dan halaman lain disetujui user, dan DESIGN.md diperbarui.
+2. Level Map 3D, animasi pembuka, dan panel Level kanan/bawah berjalan di desktop dan HP.
+3. Dashboard memuat semua isi R3 dengan data nyata.
+4. Materi, History, Records, Tips & Trick dan Settings sesuai mockup; Logout meminta konfirmasi.
+5. Semua di atas dicek user di Production, di desktop dan HP.
+
+## Boundaries
+
+Tampilan dan interaksi saja. Bukan: aturan penilaian, konten level, skema database baru (kecuali data yang perlu untuk statistik Dashboard ternyata belum ada), co-authoring (epic 8). Gambar acuan dari aplikasi lain dipakai sebagai ide, bukan ditiru warna, logo atau gayanya.
+
+## Notes
+
+- Decision: epic baru Penyegaran UI dikerjakan sebelum epic 8; Level Map 3D memakai CSS ringan, bukan three.js; Dashboard memuat Continue + progres, streak lengkap, sapaan + jam lokal, statistik + Tip harian; mockup dulu sebelum build (user, 2026-12-28).
+- Perapian dokumen yang tertunda dari 7.6 (SPEC, content-generation, catatan parked) ikut di tiket terakhir.

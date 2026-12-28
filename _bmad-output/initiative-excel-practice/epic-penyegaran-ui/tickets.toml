@@ -1,0 +1,88 @@
+# Breakdown epic-penyegaran-ui, urutan build. id tidak pernah dipakai ulang.
+[[entry]]
+id = 1
+type = "story"
+title = "Arah desain dan mockup"
+description = "Perbarui DESIGN.md (gaya node 3D, kedalaman, animasi, kartu Dashboard, pola halaman) dan buat mockup HTML yang bisa dibuka user: Level Map 3D + panel Level, Dashboard, Materi, History, Records, Tips & Trick, Settings, versi desktop dan HP. User menyetujui sebelum build."
+verify = "Mockup dikirim ke user dan disetujui; DESIGN.md diperbarui."
+covers = ["R1", "R2", "R3", "R4", "R6", "R7"]
+after = []
+hitl = true
+risk = "medium"
+
+[[entry]]
+id = 2
+type = "story"
+title = "Level Map 3D dan animasi pembuka"
+description = "Node segi enam CSS 3D (sisi tebal, bayangan, status selesai/terbuka/terkunci), jalur melengkung, animasi pembuka diperhalus, reduced-motion dihormati."
+verify = "Tes komponen, cek di Preview desktop dan HP."
+covers = ["R1", "R6"]
+after = [1]
+hitl = false
+risk = "medium"
+
+[[entry]]
+id = 3
+type = "story"
+title = "Panel Level dinamis"
+description = "Animasi saat node diklik, panel Level geser dari kanan di desktop dan dari bawah di HP; fokus dan tombol Esc tetap benar."
+verify = "Tes komponen/a11y, cek di Preview desktop dan HP."
+covers = ["R2", "R6"]
+after = [2]
+hitl = false
+risk = "low"
+
+[[entry]]
+id = 4
+type = "story"
+title = "Dashboard baru"
+description = "Kartu Continue, progress bar latihan per level, status Ujian Akhir n/5, streak lengkap (kalender minggu, rekor, hari ini), sapaan + jam/tanggal lokal (lokasi opsional), statistik minggu ini, Tip harian. Data dari attempts yang sudah ada."
+verify = "Tes unit perhitungan statistik/streak, teks disetujui user, cek di Preview."
+covers = ["R3", "R6", "R7"]
+after = [1]
+hitl = false
+risk = "medium"
+
+[[entry]]
+id = 5
+type = "story"
+title = "Materi, Tips & Trick, dan Records diperbarui"
+description = "Tata letak baru sesuai mockup untuk Materi, Tips & Trick dan Records."
+verify = "Tes komponen, cek di Preview desktop dan HP."
+covers = ["R4", "R6", "R7"]
+after = [1]
+hitl = false
+risk = "low"
+
+[[entry]]
+id = 6
+type = "story"
+title = "History diperbarui"
+description = "Tata letak baru sesuai mockup untuk History (riwayat percobaan per level, skor, status)."
+verify = "Tes komponen, cek di Preview desktop dan HP."
+covers = ["R4", "R6", "R7"]
+after = [1]
+hitl = false
+risk = "low"
+
+[[entry]]
+id = 7
+type = "story"
+title = "Settings diperbarui dan konfirmasi Logout"
+description = "Tata letak baru Settings sesuai mockup; Logout membuka dialog konfirmasi (alert-dialog yang sudah ada)."
+verify = "Tes komponen dialog, cek di Preview."
+covers = ["R4", "R5", "R7"]
+after = [1]
+hitl = false
+risk = "low"
+
+[[entry]]
+id = 8
+type = "story"
+title = "Pemeriksaan HP, Production, dan sapu bersih"
+description = "Sapu tampilan HP 360 px semua halaman, reduced-motion, user mengecek di Production desktop dan HP; rapikan dokumen tertunda dari 7.6 (SPEC, content-generation, catatan parked)."
+verify = "Checklist Done when dengan bukti per butir."
+covers = ["R6"]
+after = [2, 3, 4, 5, 6, 7]
+hitl = true
+risk = "low"
