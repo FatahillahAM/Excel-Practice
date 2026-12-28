@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import "@/test/dom";
-import { render, screen, within } from "@testing-library/react";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -13,7 +13,7 @@ import { INLINE_CLASS, SHEET_CLASS } from "./level-map-client";
 import { startAttempt } from "./start-actions";
 import { PHONE_QUERY } from "./start-control";
 import { LevelMapView, SIDE_TRACK_NAME } from "./level-map";
-import { lockedReason } from "./level-panel";
+import { lockedReason, testLockLine } from "./level-panel";
 
 let n = 0;
 const at = (itemId: string, score = 90, seconds = 600): GradedAttempt => {
@@ -35,7 +35,11 @@ function show(attempts: GradedAttempt[]) {
   );
 }
 const path = () => screen.getByRole("navigation", { name: "Level path" });
-const nodeButtons = () => within(path()).getAllByRole("button");
+// The level, Ujian Akhir and side-track nodes (the Test nodes after each level have their own tests).
+const allButtons = () => within(path()).getAllByRole("button");
+const nodeButtons = () => allButtons().filter((button) => button.getAttribute("data-kind") !== "test");
+const testButtons = () => allButtons().filter((button) => button.getAttribute("data-kind") === "test");
+const hexOf = (button: HTMLElement) => button.querySelector<HTMLElement>(".hx")!;
 const states = () => nodeButtons().map((button) => button.getAttribute("data-state"));
 const openSheet = () => [...document.querySelectorAll<HTMLElement>("[data-inline]")].filter((sheet) => !sheet.hidden);
 
@@ -57,6 +61,7 @@ describe("Level Map node states (fixture progress)", () => {
     expect(buttons[9].textContent).toContain("Ujian Akhir");
     // The side track comes last in tab order.
     expect(buttons[10].textContent).toContain(SIDE_TRACK_NAME);
+    expect(allButtons().at(-1)).toBe(buttons[10]);
     expect(buttons[10].closest('[data-slot="side-track"]')).not.toBeNull();
   });
 
@@ -176,13 +181,133 @@ describe("Level Map panel", () => {
     expect(INLINE_CLASS).toContain("[@media(pointer:coarse)_and_(max-width:1023px)]:hidden");
   });
 
-  it("the side track is the last node in the DOM, placed in Level 8's row beside the path", () => {
+  it("the side track is the last node in the DOM, placed right of Level 8 with a dashed spur", () => {
     show([]);
     const items = within(path()).getAllByRole("listitem");
     const last = items.at(-1)!;
+    const l8 = items.find((item) => item.querySelector('[data-node="8"]'))!;
     expect(last.getAttribute("data-slot")).toBe("side-track");
-    expect(last.className).toContain("sm:col-start-2");
-    expect(last.className).toContain("sm:row-start-8");
+    expect(Number(last.style.getPropertyValue("--x"))).toBeGreaterThan(Number(l8.style.getPropertyValue("--x")));
+    expect(Number(last.style.getPropertyValue("--y"))).toBe(Number(l8.style.getPropertyValue("--y")) - 10);
+    expect(path().querySelector(".lm-spur")).not.toBeNull();
+  });
+});
+
+// 9.2: 3D hex nodes, Test nodes on the path, the current node, the road, press/pop/shake.
+describe("Level Map hex nodes (9.2)", () => {
+  const hexStates = () => allButtons().map((button) => `${button.getAttribute("data-node")}:${hexOf(button).getAttribute("data-hex")}`);
+  const current = () => allButtons().filter((button) => hexOf(button).hasAttribute("data-current"));
+  const callout = (button: HTMLElement) => button.querySelector(".lm-callout")?.textContent;
+
+  it("every node has a hex face for its state, the Test of each level right after it", () => {
+    show([...passLevel(1), ...practices(2, 2)]);
+    expect(hexStates()).toEqual([
+      "1:passed",
+      "test-1:passed",
+      "2:active",
+      "test-2:locked",
+      "3:locked",
+      "test-3:locked",
+      "4:locked",
+      "test-4:locked",
+      ...[5, 6, 7, 8, 9].flatMap((n) => [`${n}:uc`, `test-${n}:uc`]),
+      "final:locked",
+      "side:uc",
+    ]);
+    expect(hexOf(nodeButtons()[9]).hasAttribute("data-final")).toBe(true);
+    // The hex is decoration: the button is named by its label.
+    for (const button of allButtons()) expect(hexOf(button).getAttribute("aria-hidden")).toBe("true");
+  });
+
+  it("names a Test node from its label, with its status line and, while locked, the reason", () => {
+    show([...passLevel(1), ...practices(2, 2)]);
+    const [t1, t2, t3] = testButtons();
+    expect(t1).toBe(screen.getByRole("button", { name: "Test Level 1 Passed · 90" }));
+    expect(t2).toBe(screen.getByRole("button", { name: "Test Level 2 3 to go" }));
+    expect(document.getElementById(t2.getAttribute("aria-describedby")!)?.textContent).toBe(testLockLine(3));
+    expect(t3).toBe(screen.getByRole("button", { name: "Test Level 3 Locked" }));
+    expect(document.getElementById(t3.getAttribute("aria-describedby")!)?.textContent).toBe(lockedReason(3));
+    expect(testButtons().every((button) => !button.hasAttribute("aria-current"))).toBe(true);
+  });
+
+  it("the next thing to do is the one current node: the active level with 'Next · Practice n'", () => {
+    show(practices(1, 2));
+    expect(current()).toEqual([nodeButtons()[0]]);
+    expect(callout(nodeButtons()[0])).toBe("Next · Practice 3");
+    expect(nodeButtons()[0].querySelector(".lm-callout")?.getAttribute("aria-hidden")).toBe("true");
+  });
+
+  it("five practices done: the Test node is current and open (Ready, 'Start Test'), the level is not", () => {
+    show(practices(1));
+    const t1 = testButtons()[0];
+    expect(current()).toEqual([t1]);
+    expect(hexOf(t1).getAttribute("data-hex")).toBe("open");
+    expect(t1).toBe(screen.getByRole("button", { name: "Test Level 1 Ready" }));
+    expect(callout(t1)).toBe("Start Test");
+    expect(callout(nodeButtons()[0])).toBeUndefined();
+  });
+
+  it("a failed Test stays current with 'Try the Test again'", () => {
+    show([...practices(1), at("L01-T", 40)]);
+    expect(callout(testButtons()[0])).toBe("Try the Test again");
+  });
+
+  it("a Test node opens its level's panel, focus on the heading; Escape returns focus to the Test node", async () => {
+    const user = userEvent.setup();
+    show([...passLevel(1), ...practices(2, 2)]);
+    const t1 = testButtons()[0];
+    await user.click(t1);
+    const [sheet] = openSheet();
+    expect(sheet.getAttribute("data-inline")).toBe("1");
+    expect(t1.getAttribute("aria-controls")).toBe(sheet.id);
+    expect(t1.getAttribute("aria-expanded")).toBe("true");
+    expect(nodeButtons()[0].getAttribute("aria-expanded")).toBe("false");
+    expect(document.activeElement).toBe(within(sheet).getByRole("heading", { level: 2 }));
+    await user.keyboard("{Escape}");
+    expect(openSheet()).toHaveLength(0);
+    expect(document.activeElement).toBe(t1);
+  });
+
+  it("the road: the done part runs through the passed and current nodes only", () => {
+    show([]);
+    expect(path().querySelectorAll('[data-road="done"]')).toHaveLength(0);
+    expect(path().querySelector(".lm-road-top")?.getAttribute("d")).toMatch(/^M25 70 C/);
+    cleanup();
+    show([...passLevel(1), ...practices(2, 2)]);
+    const done = path().querySelector(".lm-done")!;
+    // L1 → Test L1 → L2: three points, two curve segments.
+    expect(done.getAttribute("d")!.match(/C/g)).toHaveLength(2);
+    expect(done.getAttribute("pathLength")).toBeNull();
+  });
+
+  it("a click pops a reachable node and shakes a locked or Under Construction one; the panel opens either way", async () => {
+    const user = userEvent.setup();
+    show([]);
+    await user.click(nodeButtons()[0]);
+    expect(hexOf(nodeButtons()[0]).getAttribute("data-fx")).toBe("pop");
+    await user.click(nodeButtons()[2]);
+    expect(hexOf(nodeButtons()[2]).getAttribute("data-fx")).toBe("shake");
+    expect(openSheet()[0].getAttribute("data-inline")).toBe("3");
+    await user.click(nodeButtons()[10]);
+    expect(hexOf(nodeButtons()[10]).getAttribute("data-fx")).toBe("shake");
+  });
+
+  it("the effect clears itself, and pointer down sinks the top face until release", async () => {
+    vi.useFakeTimers();
+    try {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTimeAsync });
+      show([]);
+      const l1 = nodeButtons()[0];
+      await user.pointer({ keys: "[MouseLeft>]", target: l1 });
+      expect(hexOf(l1).hasAttribute("data-press")).toBe(true);
+      await user.pointer({ keys: "[/MouseLeft]", target: l1 });
+      expect(hexOf(l1).hasAttribute("data-press")).toBe(false);
+      expect(hexOf(l1).getAttribute("data-fx")).toBe("pop");
+      await act(() => vi.advanceTimersByTimeAsync(600));
+      expect(hexOf(l1).hasAttribute("data-fx")).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 
@@ -353,6 +478,16 @@ describe("Level Map: the Ujian Akhir counter, Lulus, best and record", () => {
     expect(nameOf(finalNode())).toBe("Ujian Akhir Active");
     expect(finalPanel().querySelector('[data-slot="final-exam-standing"]')).toBeNull();
     expect(finalPanel().querySelector('[data-slot="final-exam-best"]')!.textContent).toBe("Best — · Record —");
+  });
+
+  it("open: the Ujian Akhir is the current node with its pass dots; Lulus changes the callout (9.2)", () => {
+    showNine([1, 2, 3, 4, 5, 6, 7, 8, 9].flatMap(pass), { streak: 2, lulus: false, lulusAttemptId: null });
+    expect(hexOf(finalNode()).hasAttribute("data-current")).toBe(true);
+    expect(finalNode().querySelector(".lm-callout")?.textContent).toBe("Start Ujian Akhir");
+    expect(finalNode().querySelectorAll(".lm-counter i[data-on]")).toHaveLength(2);
+    cleanup();
+    showNine([1, 2, 3, 4, 5, 6, 7, 8, 9].flatMap(pass), { streak: 5, lulus: true, lulusAttemptId: "x" });
+    expect(finalNode().querySelector(".lm-callout")?.textContent).toBe("Lulus · try again");
   });
 
   it("while locked the counter is not shown even if given", () => {

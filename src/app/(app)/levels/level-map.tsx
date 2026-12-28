@@ -1,16 +1,54 @@
 import type { ReactNode } from "react";
 import type { LevelModule } from "@/core/content/level-module";
-import { FINAL_EXAM_NAME, finalExamState, lastAvailableLevel, type FinalExamStanding, type ItemRecord, type LevelProgress } from "@/core/progress";
+import { FINAL_EXAM_NAME, finalExamState, lastAvailableLevel, type FinalExamStanding, type ItemRecord, type LevelProgress, type LevelState } from "@/core/progress";
+import { finalExamCounterValue } from "@/core/progress/final-exam-standing";
+import type { HexState } from "@/components/levels/hex-node";
 import { finalExamCounterText } from "@/components/results/outcome";
 import { FINAL_EXAM, finalExam, levels } from "@/content/levels";
 import { finalExamMessages } from "@/messages/id";
+import { STATE_LABEL } from "@/components/levels/level-node";
 import { FINAL_EXAM_LOCKED_REASON, FinalExamPanel, LevelDetailPanel, ReadOnlyLevelPanel } from "./level-detail-panel";
 import { LevelMapClient, type MapNode } from "./level-map-client";
-import { completedItemIds, lockedReason, PRACTICE_COUNT, testResult } from "./level-panel";
+import { completedItemIds, levelPanel, lockedReason, PRACTICE_COUNT, testLockLine, testResult, type LevelPanel } from "./level-panel";
 import type { StartLock } from "./start-lock";
 
 /** The CAP-15 side track (Next): an Under Construction node beside Level 8 (`key-level-map.html`). */
 export const SIDE_TRACK_NAME = "Co-authoring";
+
+/** A level's (or the Ujian Akhir's) state as its hex's top face. */
+const LEVEL_HEX: Record<LevelState, HexState> = { passed: "passed", active: "active", locked: "locked", under_construction: "uc" };
+
+/**
+ * A level's Test as its own small node on the path (9.1 decision): passed
+ * with the Test's best score, Ready (current) once the 5 practices are done,
+ * "n to go" while the level is active, else locked (Under Construction with
+ * its level). It opens the level's panel; locked, its reason is described.
+ */
+function testNode(
+  level: LevelProgress,
+  key: string,
+  headingId: string,
+  view: LevelPanel | null,
+  mod: LevelModule | undefined,
+  bestScores: ReadonlyMap<string, number> | undefined,
+): MapNode {
+  const testId = mod?.items.find((item) => item.kind === "test")?.id;
+  const best = level.state === "passed" && testId ? bestScores?.get(testId) : undefined;
+  const open = view !== null && (view.test.status === "open" || view.test.status === "failed");
+  const base = { key: `test-${key}`, panel: key, kind: "test" as const, number: level.number, name: `Test Level ${level.number}`, headingId };
+  if (level.state === "passed") return { ...base, state: "passed", hex: "passed", caption: best === undefined ? "Passed" : `Passed · ${best}` };
+  if (open) return { ...base, state: "active", hex: "open", current: true, caption: "Ready", callout: view.test.status === "failed" ? "Try the Test again" : "Start Test" };
+  if (level.state === "under_construction") return { ...base, state: "under_construction", hex: "uc", caption: STATE_LABEL.under_construction };
+  const reason = view ? testLockLine(view.test.toGo) : level.number > 1 ? lockedReason(level.number) : undefined;
+  return {
+    ...base,
+    state: "locked",
+    hex: "locked",
+    caption: view ? `${view.test.toGo} to go` : STATE_LABEL.locked,
+    reasonId: reason ? `level-node-test-${key}-reason` : undefined,
+    reason,
+  };
+}
 
 /** The level whose panel is open on arrival: the active one, else the last passed (every available level passed), else none. */
 export function defaultOpenLevel(progress: readonly LevelProgress[]): LevelProgress | undefined {
@@ -22,6 +60,10 @@ export function defaultOpenLevel(progress: readonly LevelProgress[]): LevelProgr
  * Ujian Akhir and the side track as Level Nodes, states from `levelProgress`
  * only (AD-7; the same view model as the Dashboard's Level Path), each node
  * opening its Level Detail Panel (read-only for locked / Under Construction).
+ * Since 9.2 every level's Test is a small node after it on the path (it
+ * opens the level's panel), and the next thing to do is the current node:
+ * the active level ("Next · Practice n"), its Test once ready ("Start
+ * Test"), or the open Ujian Akhir.
  * The Ujian Akhir node follows `finalExamState` (7.4): locked until Test L09
  * is passed, then active with "Start Ujian Akhir"; once open it carries the
  * pass counter "n/5 passes in a row" as its caption and, once Lulus
@@ -54,16 +96,25 @@ export function LevelMapView({
     const mod = modules.find((candidate) => candidate.number === level.number);
     // Level 1 is never locked by a Test; no reason without a level before it.
     const locked = level.state === "locked" && level.number > 1;
+    const view = mod && level.state === "active" ? levelPanel(mod, completedItemIds(mod, progress), testResult(mod, progress)) : null;
+    const testOpen = view !== null && (view.test.status === "open" || view.test.status === "failed");
+    const headingId = mod ? `level-${mod.id}-heading` : `level-${key}-heading`;
     nodes.push({
       key,
+      panel: key,
+      kind: "level",
       number: level.number,
       name: level.name,
       state: level.state,
-      headingId: mod ? `level-${mod.id}-heading` : `level-${key}-heading`,
+      hex: LEVEL_HEX[level.state],
+      current: view !== null && !testOpen,
+      callout: view && !testOpen && view.next ? `Next · ${view.next.label}` : undefined,
+      headingId,
       detail: level.state === "active" ? `${level.practicesDone.size}/${PRACTICE_COUNT} practices done` : undefined,
       reasonId: locked ? `level-node-${key}-reason` : undefined,
       reason: locked ? lockedReason(level.number) : undefined,
     });
+    nodes.push(testNode(level, key, headingId, view, mod, bestScores));
     panels[key] = mod ? (
       <LevelDetailPanel
         level={mod}
@@ -88,10 +139,16 @@ export function LevelMapView({
   const standing = final === "active" ? finalExamStanding : null;
   nodes.push({
     key: "final",
+    panel: "final",
+    kind: "final",
     number: null,
     name: FINAL_EXAM_NAME,
     state: final,
+    hex: LEVEL_HEX[final],
     final: true,
+    current: final === "active",
+    callout: final === "active" ? (standing?.lulus ? "Lulus · try again" : "Start Ujian Akhir") : undefined,
+    counter: standing ? finalExamCounterValue(standing.streak) : undefined,
     detail: standing ? finalExamCounterText(standing.streak) : undefined,
     stateLabel: standing?.lulus ? finalExamMessages.lulusTag : undefined,
     headingId: "level-final-heading",
@@ -110,7 +167,16 @@ export function LevelMapView({
     ) : (
       <ReadOnlyLevelPanel idBase="level-final" number={null} name={FINAL_EXAM_NAME} state={final} reason={FINAL_EXAM_LOCKED_REASON} />
     );
-  nodes.push({ key: "side", number: null, name: SIDE_TRACK_NAME, state: "under_construction", headingId: "level-side-heading" });
+  nodes.push({
+    key: "side",
+    panel: "side",
+    kind: "side",
+    number: null,
+    name: SIDE_TRACK_NAME,
+    state: "under_construction",
+    hex: "uc",
+    headingId: "level-side-heading",
+  });
   panels.side = <ReadOnlyLevelPanel idBase="level-side" number={null} name={SIDE_TRACK_NAME} state="under_construction" />;
 
   // Every level passed and the Ujian Akhir open: its panel is the one to open on arrival.
