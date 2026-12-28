@@ -1,0 +1,957 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pages · Penyegaran UI mockup</title>
+<!-- Mockup for ticket 9.1 (epic Penyegaran UI). Self-contained: inline CSS/JS, system fonts, no network.
+     Tokens = src/app/globals.css. Spec = ../../DESIGN.md › "Penyegaran UI (epic 9)". Sample data only. -->
+<style>
+/* =====================================================================
+   Penyegaran UI (epic 9) · shared mockup layer
+   Tokens = src/app/globals.css (dark default, data-theme="light").
+   Mockup chrome (.mk-*) is NOT product UI. Everything inside .mk-device is.
+   ===================================================================== */
+:root{
+  --background:#0b0d0c;--foreground:#f5f7f6;--card:#151917;--muted:#1c211e;--muted-foreground:#8e9993;
+  --border:#262d29;--input-border:#5f6b64;--primary:#34d17f;--primary-foreground:#04140b;--accent:#12301f;
+  --success:#4ade80;--destructive:#ff5c6c;--warning:#ffc34d;--streak:#ff7a1a;--streak-vivid:#ff7a1a;
+  --chart-1:#34d17f;--chart-2:#2dd4bf;--chart-3:#a3e635;--ring:#f5f7f6;
+  --success-soft:#1c3526;--destructive-soft:#362223;--warning-soft:#36311f;--streak-soft:#362717;--freeze-soft:#18332f;
+  --uc-hatch:#3f3821;--primary-edge:#1f8a52;
+  --glow-soft:#34d17f29;--glow:#34d17f59;--glow-strong:#34d17fb3;--streak-glow:#ff7a1a38;--streak-glow-strong:#ff7a1a73;
+  --records-surface:#12301f;--records-surface-end:#04140b;--records-foreground:#f5f7f6;--records-accent:#34d17f;
+  /* 3D depth helpers (epic 9, derived, no new hues) */
+  --side-locked:color-mix(in srgb,var(--muted) 55%,#000);
+  --ground:rgba(0,0,0,.55);
+  --elev-1:0 1px 0 rgba(255,255,255,.04) inset,0 10px 30px -18px rgba(0,0,0,.7);
+  --sidebar-width:256px;--drawer-width:286px;--header-height:68px;
+  --ease-bouncy:cubic-bezier(.34,1.56,.64,1);--ease-cinematic:cubic-bezier(.16,1,.3,1);
+  --font-sans:-apple-system,BlinkMacSystemFont,"Segoe UI Variable Text","Segoe UI",system-ui,Roboto,"Helvetica Neue",Arial,sans-serif;
+  --font-display:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI Variable Display","Segoe UI",system-ui,Roboto,"Helvetica Neue",Arial,sans-serif;
+  --font-mono:ui-monospace,"Cascadia Mono","SF Mono",Menlo,Consolas,monospace;
+  --hex:polygon(20.67% 8.66%,22.58% 5.54%,24.83% 3.12%,27.42% 1.39%,30.37% 0.35%,33.66% 0.00%,66.34% 0.00%,69.63% 0.35%,72.58% 1.39%,75.17% 3.12%,77.42% 5.54%,79.33% 8.66%,95.67% 41.34%,97.06% 44.80%,97.75% 48.27%,97.75% 51.73%,97.06% 55.20%,95.67% 58.66%,79.33% 91.34%,77.42% 94.46%,75.17% 96.88%,72.58% 98.61%,69.63% 99.65%,66.34% 100.00%,33.66% 100.00%,30.37% 99.65%,27.42% 98.61%,24.83% 96.88%,22.58% 94.46%,20.67% 91.34%,4.33% 58.66%,2.94% 55.20%,2.25% 51.73%,2.25% 48.27%,2.94% 44.80%,4.33% 41.34%);
+  color-scheme:dark;
+}
+:root[data-theme="light"]{
+  --background:#f5f5f7;--foreground:#1d1d1f;--card:#ffffff;--muted:#ededf0;--muted-foreground:#636368;
+  --border:#d9d9de;--input-border:#86868b;--primary:#107c41;--primary-foreground:#ffffff;--accent:#e3f6eb;
+  --success:#137535;--destructive:#be233b;--warning:#8f5200;--streak:#b93d07;--streak-vivid:#f2600c;
+  --chart-1:#107c41;--chart-2:#0b7473;--chart-3:#4d7c0f;--ring:#1d1d1f;
+  --success-soft:#deece3;--destructive-soft:#f6e0e4;--warning-soft:#efe7db;--streak-soft:#f5e4dc;--freeze-soft:#ddeceb;
+  --uc-hatch:#ebe0d1;--primary-edge:#0a512a;
+  --glow-soft:#13a35a29;--glow:#13a35a59;--glow-strong:#13a35ab3;--streak-glow:#f2600c38;--streak-glow-strong:#f2600c73;
+  --side-locked:color-mix(in srgb,var(--muted) 78%,#000);
+  --ground:rgba(20,30,25,.22);
+  --elev-1:0 1px 2px rgba(0,0,0,.04),0 12px 28px -20px rgba(0,0,0,.35);
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--background);color:var(--foreground);font-family:var(--font-sans);font-size:14px;line-height:1.45;-webkit-font-smoothing:antialiased;overflow:hidden}
+button{font:inherit;color:inherit}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--ring);outline-offset:3px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+svg.ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.mono{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+.lbl{font:700 11px/1.2 var(--font-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted-foreground)}
+.cap{font-size:12px;line-height:1.4;font-weight:500;color:var(--muted-foreground)}
+
+/* ---------------- Mockup chrome (not product) ---------------- */
+.mk-tb{position:fixed;inset:0 0 auto 0;z-index:100;display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:8px 12px;min-height:52px;
+  background:#0f1211;color:#e9eeeb;border-bottom:1px solid #2a312d;font-size:12.5px;color-scheme:dark}
+.mk-tb .mk-name{display:flex;align-items:center;gap:8px;font-weight:800;white-space:nowrap}
+.mk-tb .mk-name i{width:22px;height:22px;border-radius:7px;background:#34d17f;display:grid;place-items:center;color:#04140b}
+.mk-tb .mk-name i svg.ic{width:14px;height:14px;stroke-width:2.4}
+.mk-tb .mk-name small{font:700 10px var(--font-mono);letter-spacing:.1em;color:#8e9993;text-transform:uppercase}
+.mk-links{display:flex;gap:2px;background:#1a1f1c;border-radius:9px;padding:2px}
+.mk-links a{padding:5px 9px;border-radius:7px;text-decoration:none;color:#b7c0bb;font-weight:650;white-space:nowrap}
+.mk-links a[aria-current]{background:#2a332e;color:#fff}
+.mk-sp{flex:1}
+.mk-seg{display:inline-flex;background:#1a1f1c;border-radius:9px;padding:2px;gap:2px}
+.mk-seg button{display:inline-flex;align-items:center;gap:6px;border:0;background:transparent;color:#b7c0bb;padding:5px 9px;border-radius:7px;cursor:pointer;font-weight:650;min-height:30px}
+.mk-seg button[aria-pressed="true"]{background:#2a332e;color:#fff;box-shadow:inset 0 0 0 1px #34d17f88}
+.mk-seg svg.ic{width:15px;height:15px}
+.mk-tb select{background:#1a1f1c;color:#e9eeeb;border:1px solid #333b37;border-radius:8px;padding:5px 8px;font:inherit;min-height:32px;max-width:220px}
+@media (max-width:1500px){.mk-seg button span{display:none}}
+@media (max-width:760px){.mk-tb .mk-name small{display:none}.mk-tb{gap:6px}.mk-links a{padding:5px 7px}}
+@media (max-width:560px){.mk-tb{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.mk-tb::-webkit-scrollbar{display:none}.mk-tb>*{flex:none}.mk-tb .mk-name b,.mk-sp{display:none}.mk-tb select{max-width:170px}}
+.mk-stage{position:fixed;inset:var(--tbh,52px) 0 0 0;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(circle at 1px 1px,#ffffff14 1px,transparent 0) 0 0/18px 18px,#070908}
+:root[data-theme="light"] .mk-stage{background:radial-gradient(circle at 1px 1px,#00000014 1px,transparent 0) 0 0/18px 18px,#dcdde2}
+.mk-device{position:relative;transform:translateZ(0);overflow:hidden;background:var(--background);container:dev / size}
+[data-device="desktop"] .mk-device{width:100%;height:100%}
+[data-device="phone"] .mk-device{width:360px;height:min(780px,calc(100% - 28px));border-radius:30px;box-shadow:0 0 0 1px var(--border),0 0 0 9px #050606,0 0 0 10px #2a2f2c,0 40px 90px -20px rgba(0,0,0,.7)}
+@media (max-width:420px){[data-device="phone"] .mk-device{width:100%;height:100%;border-radius:0;box-shadow:none}}
+.mk-vp{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;scroll-behavior:smooth;overscroll-behavior:contain}
+.mk-note{font:600 11px var(--font-mono);color:var(--warning);letter-spacing:.02em}
+
+/* ---------------- Shell ---------------- */
+.app{display:flex;min-height:100%}
+.sb{width:var(--sidebar-width);flex:none;position:sticky;top:0;height:100cqh;overflow-y:auto;background:var(--card);border-right:1px solid var(--border);padding:22px 16px;display:flex;flex-direction:column}
+.brand{display:flex;align-items:center;gap:10px;padding:0 8px 18px}
+.logo{width:36px;height:36px;border-radius:10px;background:var(--primary);color:var(--primary-foreground);display:grid;place-items:center;box-shadow:0 6px 18px -4px var(--glow-strong);flex:none}
+.logo svg.ic{width:20px;height:20px;stroke-width:2.2}
+.brand b{display:block;font-size:13px;letter-spacing:.04em;line-height:1.1;font-weight:800}
+.brand div span{display:block;font-size:11px;color:var(--primary);font-weight:700;letter-spacing:.02em}
+.grp{margin:18px 12px 8px}
+.nav{display:flex;flex-direction:column;gap:2px;list-style:none;margin:0;padding:0}
+.nav a,.nav button{display:flex;width:100%;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;color:var(--muted-foreground);text-decoration:none;font-weight:550;border:0;background:none;cursor:pointer;text-align:left;transition:background .2s,color .2s,transform .3s}
+.nav a:not([aria-current]):hover,.nav button:hover{background:var(--muted);color:var(--foreground);transform:translateX(4px)}
+.nav a[aria-current]{background:var(--primary);color:var(--primary-foreground);font-weight:700;box-shadow:0 0 0 1px var(--glow-strong),0 10px 26px -8px var(--glow-strong)}
+.nav .cnt{margin-left:auto;font:700 11px var(--font-mono);background:var(--muted);color:var(--foreground);border-radius:6px;padding:2px 6px}
+.nav a[aria-current] .cnt{background:color-mix(in srgb,var(--primary-foreground) 20%,transparent);color:inherit}
+.sb-foot{margin-top:auto;padding:24px 12px 0}
+.sb-foot p{margin:0;font-size:13px;font-weight:550;color:var(--muted-foreground)}
+.bar{height:6px;border-radius:99px;background:var(--muted);overflow:hidden;margin-top:8px}
+.bar>i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--primary),var(--chart-3))}
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.hd{position:sticky;top:0;z-index:30;height:var(--header-height);display:flex;align-items:center;gap:12px;padding:0 32px;border-bottom:1px solid var(--border);background:color-mix(in srgb,var(--background) 92%,transparent);backdrop-filter:blur(10px)}
+.hd .ttl{display:none;flex:1;min-width:0;text-align:center;font-weight:800;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hd .sp{flex:1}
+.ibtn{display:inline-grid;place-items:center;width:44px;height:44px;border-radius:12px;border:1px solid var(--border);background:var(--card);color:var(--foreground);cursor:pointer;flex:none}
+.hd .menu{display:none}
+.chip-streak{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 12px;border-radius:12px;border:0;background:var(--streak-soft);color:var(--streak);font:800 16px var(--font-mono);cursor:pointer;transition:transform .25s var(--ease-bouncy)}
+.chip-streak:hover{transform:translateY(-1px) scale(1.04)}
+.chip-streak svg.ic{width:16px;height:16px;fill:color-mix(in srgb,var(--streak-vivid) 30%,transparent)}
+.chip-streak[data-today="done"] .dot{display:none}
+.chip-streak .dot{width:7px;height:7px;border-radius:50%;background:var(--streak);box-shadow:0 0 0 3px var(--streak-glow)}
+.theme{display:flex;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:3px;gap:2px}
+.theme button{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;color:var(--muted-foreground);border:0;background:none;cursor:pointer}
+.theme button[aria-pressed="true"]{background:var(--muted);color:var(--foreground);box-shadow:inset 0 0 0 2px var(--primary)}
+.av{width:40px;height:40px;border-radius:12px;border:0;background:linear-gradient(135deg,var(--primary),var(--chart-3));color:var(--primary-foreground);display:grid;place-items:center;font-weight:800;cursor:pointer;flex:none}
+.body{padding:24px 32px 40px;display:flex;flex-direction:column;gap:20px;min-width:0}
+.ptitle{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.ptitle h1{font:850 32px/1.1 var(--font-sans);letter-spacing:-.025em;margin:0}
+.ptitle p{margin:4px 0 0;color:var(--muted-foreground)}
+@container dev (max-width:1023px){
+  .sb{display:none}
+  .hd{padding:0 12px;gap:8px}
+  .hd .menu{display:inline-grid}
+  .hd .ttl{display:block}
+  .hd .sp,.hd .theme{display:none}
+  .body{padding:16px 16px 32px;gap:16px}
+  .ptitle h1{font-size:26px}
+}
+@container dev (max-width:420px){ .chip-streak{height:36px;padding:0 9px;font-size:14px} .av{width:36px;height:36px} .ibtn{width:40px;height:40px} }
+
+/* ---------------- Buttons, cards, pills ---------------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 18px;border-radius:12px;font:700 14px var(--font-sans);border:1px solid transparent;text-decoration:none;cursor:pointer;white-space:nowrap;transition:transform .25s var(--ease-bouncy),box-shadow .25s,background .2s}
+.btn svg.ic{width:16px;height:16px}
+.btn.pri{background:var(--primary);color:var(--primary-foreground);box-shadow:0 4px 0 0 var(--primary-edge),0 14px 30px -12px var(--glow-strong)}
+.btn.pri svg.ic.fill{fill:currentColor;stroke:none}
+.btn.pri:hover{transform:translateY(-2px) scale(1.02);box-shadow:0 6px 0 0 var(--primary-edge),0 0 0 4px var(--glow-soft),0 18px 36px -8px var(--glow-strong)}
+.btn.pri:active{transform:translateY(3px);box-shadow:0 1px 0 0 var(--primary-edge),0 6px 16px -10px var(--glow-strong)}
+.btn.out{background:var(--card);color:var(--foreground);border-color:var(--input-border)}
+.btn.out:hover{background:var(--muted)}
+.btn.ghost{background:transparent;color:var(--foreground)}
+.btn.ghost:hover{background:var(--muted)}
+.btn.danger{background:var(--destructive-soft);color:var(--destructive);border:1.5px solid var(--destructive)}
+.btn.sm{height:34px;padding:0 12px;font-size:13px;border-radius:10px}
+.btn.full{width:100%}
+.link{color:var(--primary);font-weight:700;text-decoration:none;display:inline-flex;align-items:center;gap:4px;background:none;border:0;padding:0;cursor:pointer;font-size:inherit}
+.link:hover{text-decoration:underline;text-underline-offset:4px}
+.link svg.ic{width:14px;height:14px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;box-shadow:var(--elev-1);min-width:0}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:4px 10px;font-size:12px;line-height:1.4;font-weight:700;white-space:nowrap}
+.pill svg.ic{width:13px;height:13px}
+.pill.ok{background:var(--success-soft);color:var(--success)}
+.pill.risk{background:var(--streak-soft);color:var(--streak);box-shadow:inset 0 0 0 1px var(--streak-glow-strong)}
+.pill.freeze{background:var(--freeze-soft);color:var(--chart-2);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--chart-2) 60%,transparent)}
+.pill.mute{background:var(--muted);color:var(--muted-foreground)}
+.pill.warn{background:var(--warning-soft);color:var(--warning)}
+.tag{display:inline-flex;align-items:center;gap:5px;border-radius:6px;padding:2px 7px;font:700 11px/1.4 var(--font-mono);letter-spacing:.04em;background:var(--muted);color:var(--muted-foreground);white-space:nowrap}
+.tag.pri{background:var(--accent);color:var(--primary)}
+.tag.uc{background:transparent;color:var(--warning);box-shadow:inset 0 0 0 1px var(--warning);text-transform:uppercase;letter-spacing:.06em}
+kbd{display:inline-flex;align-items:center;min-width:24px;justify-content:center;padding:1px 7px;border-radius:6px;background:var(--muted);border:1px solid var(--input-border);border-bottom-width:2px;font:600 12px/1.6 var(--font-mono);color:var(--foreground)}
+code{font:600 .92em var(--font-mono);background:var(--muted);border-radius:5px;padding:0 4px}
+.pips{display:flex;gap:4px;flex:1}
+.pips i{height:8px;flex:1;border-radius:3px;background:var(--card);box-shadow:inset 0 0 0 1.5px var(--muted-foreground)}
+.pips i.done{background:var(--primary);box-shadow:none}
+.pips i.next{background:repeating-linear-gradient(-45deg,var(--glow) 0 3px,transparent 3px 6px);box-shadow:inset 0 0 0 1.5px var(--primary)}
+.input{display:flex;align-items:center;gap:8px;height:44px;border-radius:12px;border:1px solid var(--input-border);background:var(--card);padding:0 12px;min-width:0}
+.input input{border:0;background:transparent;outline:0;font:inherit;color:inherit;flex:1;min-width:0}
+.input:focus-within{outline:2px solid var(--ring);outline-offset:2px}
+.input svg.ic{color:var(--muted-foreground)}
+.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px;margin:-2px}
+.chips::-webkit-scrollbar{display:none}
+.fchip{flex:none;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--border);background:var(--card);color:var(--muted-foreground);font-weight:700;font-size:13px;cursor:pointer;white-space:nowrap;transition:transform .2s var(--ease-bouncy),background .2s,color .2s}
+.fchip:hover{color:var(--foreground);transform:translateY(-1px)}
+.fchip[aria-pressed="true"]{background:var(--foreground);color:var(--background);border-color:var(--foreground)}
+.fchip .n{font:700 11px var(--font-mono);opacity:.7}
+
+/* ---------------- Hex Node (3D, CSS only) ----------------
+   Layers (bottom → top): ground shadow · side (extrusion, offset by --d) · top face · icon.
+   One clip-path (--hex, rounded flat-top hexagon, w:h = 1:.866) for every layer. */
+.hx{--s:84px;--d:10px;--top-a:var(--primary);--top-b:var(--primary);--side:var(--primary-edge);--ico:var(--primary-foreground);--rim:transparent;
+  position:relative;isolation:isolate;display:inline-block;width:var(--s);height:calc(var(--s)*.866 + var(--d));flex:none;border:0;padding:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.hx>span{position:absolute;left:0;width:100%;height:calc(var(--s)*.866)}
+.hx .g{top:auto;bottom:calc(var(--d)*-1 - 4px);height:calc(var(--s)*.34);left:6%;width:88%;border-radius:50%;background:radial-gradient(closest-side,var(--ground),transparent);clip-path:none}
+.hx .sd{top:var(--d);clip-path:var(--hex);background:linear-gradient(90deg,color-mix(in srgb,var(--side) 82%,#000),var(--side) 30%,var(--side) 70%,color-mix(in srgb,var(--side) 82%,#000))}
+.hx .tp{top:0;clip-path:var(--hex);background:var(--rim);transition:transform .14s ease-out}
+.hx .tp::before{content:"";position:absolute;inset:var(--rim-w,0px);clip-path:var(--hex);background:linear-gradient(170deg,var(--top-a),var(--top-b))}
+.hx .tp::after{content:"";position:absolute;inset:var(--rim-w,0px);clip-path:var(--hex);background:linear-gradient(180deg,rgba(255,255,255,.28),rgba(255,255,255,0) 42%);mix-blend-mode:soft-light;pointer-events:none}
+.hx .ic-wrap{position:absolute;inset:0;width:auto;height:auto;display:grid;place-items:center;color:var(--ico);z-index:1}
+.hx .gl{top:-30%;left:-30%;width:160%;height:calc(var(--s)*.866*1.6);border-radius:50%;background:radial-gradient(closest-side,var(--glow-strong),transparent 70%);opacity:0;pointer-events:none}
+.hx[data-current] .gl{opacity:.55}
+.hx .ic-wrap svg.ic{width:calc(var(--s)*.34);height:calc(var(--s)*.34);stroke-width:2.6}
+.hx .num{font:850 calc(var(--s)*.36)/1 var(--font-display);letter-spacing:-.04em;color:var(--ico);font-variant-numeric:tabular-nums}
+.hx .fx{top:0;clip-path:var(--hex);pointer-events:none;opacity:0}
+.hx:focus-visible{outline:none}
+.hx .fr{top:-5px;left:-5px;width:calc(100% + 10px);height:calc(var(--s)*.866 + var(--d) + 10px);clip-path:var(--hex);background:var(--ring);opacity:0;z-index:-1}
+.hx:focus-visible .fr{opacity:1}
+.hx:hover .tp{transform:translateY(-2px)}
+.hx:active .tp,.hx.press .tp{transform:translateY(calc(var(--d)*.75))}
+/* states */
+.hx[data-state="passed"]{--top-a:color-mix(in srgb,var(--primary) 78%,#fff);--top-b:var(--primary)}
+:root[data-theme="light"] .hx[data-state="passed"]{--top-a:color-mix(in srgb,var(--primary) 82%,#fff)}
+.hx[data-state="active"]{--top-a:color-mix(in srgb,var(--chart-3) 60%,var(--primary));--top-b:var(--primary)}
+.hx[data-state="open"]{--rim:var(--primary);--rim-w:3px;--top-a:var(--card);--top-b:var(--card);--side:var(--primary-edge);--ico:var(--primary)}
+.hx[data-state="locked"]{--top-a:color-mix(in srgb,var(--muted) 82%,var(--card));--top-b:var(--muted);--side:var(--side-locked);--ico:var(--muted-foreground);--rim:var(--input-border);--rim-w:1.5px}
+.hx[data-state="uc"]{--rim:var(--warning);--rim-w:2px;--side:color-mix(in srgb,var(--uc-hatch) 60%,#000);--ico:var(--warning)}
+.hx[data-state="uc"] .tp::before{background:repeating-linear-gradient(-45deg,color-mix(in srgb,var(--warning) 18%,var(--card)) 0 6px,var(--uc-hatch) 6px 12px)}
+.hx[data-final]{--top-a:var(--records-surface);--top-b:var(--records-surface-end);--side:#020a05;--ico:var(--records-accent);--rim:var(--records-accent);--rim-w:3px}
+.hx[data-final][data-state="locked"]{--rim:var(--input-border);--rim-w:2px;--ico:color-mix(in srgb,var(--records-foreground) 70%,transparent)}
+.hx.sz-test{--s:56px;--d:7px}
+.hx.sz-final{--s:116px;--d:13px}
+.hx.sz-mini{--s:36px;--d:5px}
+.hx.sz-mini .ic-wrap svg.ic{stroke-width:3}
+.hx.sz-mini .g{display:none}
+/* active pulse: hex rings scale out (transform + opacity only) */
+.hx .pl{top:0;clip-path:var(--hex);background:var(--glow);opacity:0;pointer-events:none;transform-origin:50% 50%}
+.hx[data-current] .pl{animation:hx-pulse 2.4s var(--ease-cinematic) infinite}
+.hx[data-current] .pl+.pl{animation-delay:1.2s}
+/* reduced motion: one still ring instead of the pulse */
+:root[data-motion="reduce"] .hx[data-current] .pl1{opacity:.5;transform:scale(1.28)}
+@media (prefers-reduced-motion:reduce){.hx[data-current] .pl1{opacity:.5;transform:scale(1.28)}}
+@keyframes hx-pulse{0%{opacity:.75;transform:scale(1)}100%{opacity:0;transform:scale(1.65)}}
+/* click: press → pop + burst */
+@keyframes hx-pop{0%{transform:translateY(calc(var(--d)*.75)) scale(.97)}45%{transform:translateY(-6px) scale(1.09)}75%{transform:translateY(1px) scale(.985)}100%{transform:none}}
+@keyframes hx-burst{0%{opacity:.9;transform:scale(.9)}100%{opacity:0;transform:scale(1.9)}}
+@keyframes hx-spark{0%{opacity:1;transform:rotate(var(--a)) translateY(0) scale(1)}100%{opacity:0;transform:rotate(var(--a)) translateY(calc(var(--s)*-.95)) scale(.4)}}
+.hx.pop .tp{animation:hx-pop .42s var(--ease-bouncy) both}
+.hx.pop .fx{animation:hx-burst .5s var(--ease-cinematic) both;background:var(--glow-strong)}
+.hx .sp{position:absolute;left:50%;top:calc(var(--s)*.433);width:6px;height:6px;margin:-3px;border-radius:50%;background:var(--primary);opacity:0;pointer-events:none;z-index:2}
+.hx[data-state="locked"] .sp{background:var(--muted-foreground)}
+.hx.pop .sp{animation:hx-spark .55s var(--ease-cinematic) both}
+@keyframes hx-shake{0%,100%{transform:none}20%{transform:translateX(-5px) rotate(-3deg)}40%{transform:translateX(5px) rotate(3deg)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
+.hx.shake .tp,.hx.shake .sd{animation:hx-shake .4s ease-out both}
+
+/* ---------------- Overlays ---------------- */
+.scrim{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:opacity .25s ease-out}
+.scrim.on{opacity:1;pointer-events:auto}
+.pop-layer{position:fixed;z-index:70;opacity:0;pointer-events:none;transform:translateY(-6px) scale(.98);transform-origin:top right;transition:opacity .16s ease-out,transform .22s var(--ease-bouncy)}
+.pop-layer.on{opacity:1;pointer-events:auto;transform:none}
+.amenu{min-width:200px;padding:6px;border-radius:14px;background:var(--card);border:1px solid var(--border);box-shadow:0 18px 50px -12px rgba(0,0,0,.6)}
+.amenu .mh{padding:8px 10px 6px;font-weight:800}
+.amenu .mh small{display:block;font-weight:500;color:var(--muted-foreground);font-size:12px}
+.amenu hr{border:0;border-top:1px solid var(--border);margin:4px 0}
+.amenu a,.amenu button{display:flex;width:100%;align-items:center;gap:10px;padding:9px 10px;border-radius:9px;border:0;background:none;text-decoration:none;cursor:pointer;font-weight:600;text-align:left}
+.amenu a:hover,.amenu button:hover{background:var(--muted)}
+.amenu svg.ic{width:16px;height:16px;color:var(--muted-foreground)}
+.dialog{position:fixed;z-index:80;left:50%;top:50%;width:min(420px,calc(100% - 32px));translate:-50% -50%;padding:22px;border-radius:20px;background:var(--card);border:1px solid var(--border);box-shadow:0 30px 80px -20px rgba(0,0,0,.7);opacity:0;scale:.96;pointer-events:none;transition:opacity .15s ease-in,scale .15s ease-in}
+.dialog.on{opacity:1;scale:1;pointer-events:auto;transition:opacity .25s ease-out,scale .25s var(--ease-bouncy)}
+.dialog h2{margin:12px 0 6px;font:850 22px/1.2 var(--font-sans);letter-spacing:-.02em}
+.dialog p{margin:0;color:var(--muted-foreground)}
+.dialog .acts{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
+.dialog .dic{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;background:var(--destructive-soft);color:var(--destructive)}
+.dialog .who{display:flex;align-items:center;gap:10px;margin-top:14px;padding:10px 12px;border-radius:12px;background:var(--muted)}
+.dialog .who .av{width:32px;height:32px;border-radius:9px;font-size:12px;cursor:default}
+.dialog .who b{display:block;font-size:13px}
+.dialog .who span{font-size:12px;color:var(--muted-foreground)}
+@container dev (max-width:639px){.dialog{top:auto;bottom:16px;translate:-50% 0}.dialog .acts{flex-direction:column-reverse}.dialog .acts .btn{width:100%}}
+.spin{width:16px;height:16px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.drawer{position:fixed;z-index:70;top:0;bottom:0;left:0;width:var(--drawer-width);max-width:86%;background:var(--card);border-right:1px solid var(--border);padding:16px;display:flex;flex-direction:column;transform:translateX(-105%);transition:transform .25s ease-in;overflow-y:auto}
+.drawer.on{transform:none;transition:transform .4s var(--ease-bouncy)}
+.drawer .nav a,.drawer .nav button{min-height:44px}
+.drawer .ibtn{margin-left:auto}
+.toast{position:fixed;z-index:90;left:50%;bottom:20px;translate:-50% 0;max-width:calc(100% - 32px);padding:10px 14px;border-radius:12px;background:var(--foreground);color:var(--background);font-weight:600;box-shadow:0 14px 40px -10px rgba(0,0,0,.6);opacity:0;transform:translateY(10px);transition:opacity .2s,transform .3s var(--ease-bouncy);pointer-events:none}
+.toast.on{opacity:1;transform:none}
+
+/* Streak popover */
+.streak-pop{width:340px;max-width:calc(100cqw - 24px);padding:18px;border-radius:20px;background:var(--card);border:1px solid var(--border);box-shadow:0 24px 60px -14px rgba(0,0,0,.65),0 0 0 1px var(--streak-glow) inset;overflow:hidden}
+.streak-pop::before{content:"";position:absolute;inset:-40% -20% auto auto;width:260px;height:260px;background:radial-gradient(closest-side,var(--streak-glow),transparent);pointer-events:none}
+.sp-top{position:relative;display:flex;align-items:center;gap:14px}
+.sp-num{font:850 54px/.9 var(--font-display);letter-spacing:-.05em;background:linear-gradient(180deg,var(--warning),var(--streak));-webkit-background-clip:text;background-clip:text;color:transparent;font-variant-numeric:tabular-nums}
+.sp-flame{width:54px;height:54px;border-radius:16px;display:grid;place-items:center;background:var(--streak-soft);color:var(--streak-vivid)}
+.sp-flame svg.ic{width:30px;height:30px;fill:color-mix(in srgb,var(--streak-vivid) 35%,transparent)}
+.sp-flame.anim svg{animation:flick 1.6s ease-in-out infinite;transform-origin:50% 90%}
+@keyframes flick{0%,100%{transform:scale(1) rotate(0)}30%{transform:scale(1.06,1.1) rotate(-3deg)}60%{transform:scale(.97,1.03) rotate(2deg)}}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:4px}
+.week li{list-style:none;display:flex;flex-direction:column;align-items:center;gap:5px}
+.week .dn{font:700 11px var(--font-mono);color:var(--muted-foreground)}
+.week .dd{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font:800 12px var(--font-mono);box-shadow:inset 0 0 0 1px var(--border);color:var(--muted-foreground)}
+.week .dd svg.ic{width:15px;height:15px;stroke-width:3}
+.week [data-s="done"] .dd{background:var(--streak-soft);color:var(--streak);box-shadow:none}
+.week [data-s="today-done"] .dd{background:var(--streak);color:var(--primary-foreground);box-shadow:0 0 0 3px var(--streak-glow)}
+.week [data-s="today"] .dd{box-shadow:inset 0 0 0 2px var(--streak);color:var(--streak)}
+.week [data-s="today"] .dn,.week [data-s="today-done"] .dn{color:var(--streak)}
+.week [data-s="frozen"] .dd{background:var(--freeze-soft);color:var(--chart-2);box-shadow:inset 0 0 0 1.5px var(--chart-2)}
+.week [data-s="missed"] .dd{box-shadow:inset 0 0 0 1.5px var(--input-border)}
+.week ul{display:contents}
+.week-wrap{margin:0;padding:0}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.kv>div{padding:10px 12px;border-radius:12px;background:var(--muted)}
+.kv b{display:block;font:800 18px var(--font-mono);letter-spacing:-.03em}
+.kv span{font-size:12px;color:var(--muted-foreground);font-weight:600}
+
+/* Reduced motion (OS or Settings switch / mockup toggle) */
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+:root[data-motion="reduce"] *,:root[data-motion="reduce"] *::before,:root[data-motion="reduce"] *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+
+
+/* ---------- shared page patterns ---------- */
+.pg{display:none;flex-direction:column;gap:20px;min-width:0}
+.pg.on{display:flex}
+.pg.on.enter{animation:page-drop .22s ease-out both}
+@keyframes page-drop{from{opacity:0;transform:translateY(-8px)}}
+.phead{position:relative;overflow:hidden;border-radius:24px;padding:24px;border:1px solid var(--border);
+  background:radial-gradient(ellipse 60% 140% at 100% 0%,var(--glow-soft),transparent 60%),var(--card)}
+.phead::after{content:"";position:absolute;inset:0;background:linear-gradient(var(--border) 1px,transparent 1px) 0 0/30px 30px,linear-gradient(90deg,var(--border) 1px,transparent 1px) 0 0/30px 30px;opacity:.3;-webkit-mask:linear-gradient(90deg,transparent 35%,#000);mask:linear-gradient(90deg,transparent 35%,#000);pointer-events:none}
+.phead>*{position:relative;z-index:1}
+.phead h1{margin:0;font:850 32px/1.1 var(--font-sans);letter-spacing:-.025em}
+.phead p{margin:6px 0 0;color:var(--muted-foreground);max-width:560px}
+.phead .row{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.phead .art{position:absolute;right:28px;top:50%;translate:0 -50%;display:flex;gap:10px;align-items:flex-end;z-index:1}
+.phead .art .hx{--s:58px;--d:8px}.phead .art .hx:nth-child(2){--s:76px;--d:10px}
+.minis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:18px}
+.mini{padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--background) 70%,transparent);border:1px solid var(--border)}
+.mini b{display:block;font:800 22px/1.1 var(--font-mono);letter-spacing:-.03em}
+.mini span{font-size:12px;font-weight:600;color:var(--muted-foreground)}
+.toolbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.toolbar .input{flex:1;min-width:220px;max-width:380px}
+.sec-h{display:flex;align-items:center;gap:10px;margin:4px 0 0}
+.sec-h h2{margin:0;font:800 18px/1.25 var(--font-sans)}
+.empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:32px;border-radius:20px;border:1.5px dashed var(--border);color:var(--muted-foreground)}
+@container dev (max-width:639px){
+  .phead{padding:18px;border-radius:20px}.phead h1{font-size:26px}.phead .art{display:none}
+  .minis{grid-template-columns:1fr 1fr}
+  .toolbar .input{max-width:none;min-width:0;flex:1 1 100%}
+  .up{grid-template-columns:minmax(0,1fr) auto;padding:14px}.up>.hx{display:none}.up .btn{padding:0 12px}
+  .mcard header>.cap{display:none}
+}
+/* ---------- Materi ---------- */
+.up{text-decoration:none;color:inherit;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:16px;align-items:center;padding:16px 18px;border-radius:18px;border:1px solid var(--glow);background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 70%,var(--card)),var(--card))}
+.up .hx{--s:52px;--d:7px}
+.up b{font-size:16px}
+.mgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start}
+.mcard{overflow:hidden}
+.mcard header{display:flex;gap:14px;align-items:center;padding:16px 18px;border-bottom:1px solid var(--border)}
+.mcard[data-state="active"] header{background:radial-gradient(ellipse 80% 160% at 0% 0%,var(--glow-soft),transparent 70%)}
+.mcard header h2{margin:2px 0 6px;font:800 18px/1.2 var(--font-sans)}
+.fns{display:flex;flex-wrap:wrap;gap:4px}
+.fns code{font-size:11px;padding:1px 6px;background:var(--muted);color:var(--muted-foreground)}
+.topics{list-style:none;margin:0;padding:6px}
+.topics a{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;min-height:44px;padding:8px 10px;border-radius:12px;text-decoration:none;transition:background .2s,transform .25s var(--ease-bouncy)}
+.topics a:hover{background:var(--muted);transform:translateX(3px)}
+.topics .no{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:var(--muted);font:700 12px var(--font-mono);color:var(--muted-foreground)}
+.topics a:hover .no{background:var(--primary);color:var(--primary-foreground)}
+.topics svg.ic{width:16px;height:16px;color:var(--muted-foreground)}
+.topics .t{font-weight:650}
+.topics mark{background:var(--warning-soft);color:inherit;border-radius:3px}
+/* ---------- History ---------- */
+.trend{padding:16px 18px}
+.trend .bars{display:flex;gap:6px;align-items:flex-end;height:96px;position:relative;margin-top:10px}
+.trend .bars::before{content:"90";position:absolute;left:0;right:0;bottom:90%;border-top:1px dashed var(--input-border);font:700 10px/1 var(--font-mono);color:var(--muted-foreground);text-align:right;transform:translateY(-100%);padding-bottom:2px;pointer-events:none}
+.trend .bars{margin-top:22px}
+.trend .bars i{flex:1;border-radius:5px 5px 2px 2px;background:var(--accent);box-shadow:inset 0 2px 0 var(--primary);min-width:0}
+.trend .bars i.hi{background:var(--primary)}
+.trend .bars i.ts{background:linear-gradient(var(--chart-3),var(--primary))}
+[data-hlist]{display:flex;flex-direction:column;gap:10px}
+.day-h{display:flex;align-items:center;gap:10px;margin:10px 0 0;color:var(--muted-foreground)}
+.day-h:first-child{margin-top:0}
+.day-h::after{content:"";flex:1;height:1px;background:var(--border)}
+.hlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.hrow{display:grid;grid-template-columns:48px minmax(0,1fr) auto auto 18px;gap:14px;align-items:center;padding:12px 14px;border-radius:16px;background:var(--card);border:1px solid var(--border);text-decoration:none;transition:transform .25s var(--ease-bouncy),border-color .2s,background .2s}
+.hrow:hover{transform:translateY(-2px);border-color:var(--glow)}
+.hrow:hover>svg.ic{transform:translateX(3px);color:var(--primary)}
+.hrow>svg.ic{transition:transform .25s var(--ease-bouncy);color:var(--muted-foreground)}
+.sc{--p:80;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--c,var(--foreground)) calc(var(--p)*1%),var(--muted) 0)}
+.sc b{width:38px;height:38px;border-radius:50%;background:var(--card);display:grid;place-items:center;font:800 14px var(--font-mono)}
+.sc[data-band="hi"]{--c:var(--primary)}
+.sc[data-band="lo"]{--c:var(--input-border)}
+.sc[data-band="lo"] b{color:var(--muted-foreground)}
+.hrow .nm b{display:block}
+.hrow .nm span{font-size:12.5px;color:var(--muted-foreground)}
+.hrow .tg{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.hrow .tm{text-align:right;font:700 15px var(--font-mono);font-variant-numeric:tabular-nums}
+.hrow .tm span{display:block;font:600 11px var(--font-sans);color:var(--muted-foreground)}
+.badge-rec{background:var(--streak-soft);color:var(--streak)}
+@container dev (max-width:639px){
+  .hrow{grid-template-columns:44px minmax(0,1fr) auto;gap:10px;padding:10px 12px}
+  .hrow>svg.ic{display:none}
+  .hrow .tg{grid-column:2 / -1;justify-content:flex-start;order:5}
+  .sc{width:44px;height:44px}.sc b{width:35px;height:35px;font-size:13px}
+}
+/* ---------- Records ---------- */
+.rhero{position:relative;overflow:hidden;border-radius:24px;padding:24px;background:linear-gradient(160deg,var(--records-surface),var(--records-surface-end));color:var(--records-foreground)}
+.rhero .lbl{color:color-mix(in srgb,var(--records-foreground) 70%,transparent)}
+.rhero h1{margin:4px 0 0;font:850 32px/1.1 var(--font-sans);letter-spacing:-.025em}
+.rhero p{margin:6px 0 0;color:color-mix(in srgb,var(--records-foreground) 80%,transparent)}
+.rhero .big{font:850 64px/1 var(--font-mono);letter-spacing:-.05em;font-variant-numeric:tabular-nums}
+.rhero .big i{font-style:normal;color:var(--records-accent)}
+.rhero .grid{display:grid;grid-template-columns:minmax(0,1.2fr) repeat(2,minmax(0,1fr));gap:16px;margin-top:20px}
+.rhero .cell{padding:14px 16px;border-radius:16px;border:1px dashed color-mix(in srgb,var(--records-accent) 45%,transparent);background:rgba(255,255,255,.03)}
+.rhero .cell{display:flex;flex-direction:column;justify-content:flex-end;gap:2px}
+.rhero .cell b{display:block;font:800 26px/1.1 var(--font-mono)}
+.rhero .cell span{font-size:12px;color:color-mix(in srgb,var(--records-foreground) 70%,transparent)}
+.rhero .trophy{position:absolute;right:24px;top:20px;color:var(--records-accent);opacity:.9}
+.rhero .trophy svg.ic{width:56px;height:56px;stroke-width:1.4}
+.rgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start}
+.rcard header{display:flex;gap:12px;align-items:center;padding:14px 16px;border-bottom:1px solid var(--border)}
+.rcard header b{display:block;font-size:15px}
+.rlist{list-style:none;margin:0;padding:6px}
+.rlist li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:8px 10px;border-radius:12px}
+.rlist li:hover{background:var(--muted)}
+.rlist .it b{display:block;font-size:13.5px}
+.rlist .it span{font-size:11.5px;color:var(--muted-foreground)}
+.rlist .tm{font:800 18px var(--font-mono);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.rlist li.best .tm{color:var(--primary)}
+.rlist .again{width:34px;height:34px;border-radius:10px}
+.rlist li.test{background:color-mix(in srgb,var(--accent) 50%,transparent)}
+@container dev (max-width:1023px){.rgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.mgrid{grid-template-columns:minmax(0,1fr)}}
+@container dev (max-width:639px){.rgrid{grid-template-columns:minmax(0,1fr)}.rhero .grid{grid-template-columns:1fr 1fr}.rhero .grid .cell:first-child{grid-column:1 / -1}.rhero .big{font-size:48px}.rhero .trophy{display:none}.rlist .again{display:none}.rhero h1{font-size:26px}}
+/* ---------- Tips ---------- */
+.keysrow{display:flex;gap:8px;align-items:center;overflow-x:auto;scrollbar-width:none;padding:2px;margin:-2px}
+.keysrow>*{flex:none}
+.kchip{display:inline-flex;align-items:center;gap:3px;padding:5px 8px;border-radius:10px;border:1px solid var(--border);background:var(--card);cursor:pointer;color:var(--muted-foreground);font-size:12px;transition:transform .2s var(--ease-bouncy),border-color .2s}
+.kchip:hover{transform:translateY(-2px);border-color:var(--glow)}
+.kchip[aria-pressed="true"]{border-color:var(--primary);box-shadow:0 0 0 3px var(--glow-soft)}
+.kchip kbd{font-size:11px;padding:0 5px}
+.tgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;list-style:none;margin:0;padding:0}
+.tcard{position:relative;display:flex;flex-direction:column;gap:8px;height:100%;padding:16px;transition:transform .25s var(--ease-bouncy),border-color .2s}
+.tcard:hover{transform:translateY(-3px);border-color:var(--glow)}
+.tcard::before{content:"";position:absolute;left:16px;right:16px;top:0;height:3px;border-radius:0 0 3px 3px;background:linear-gradient(90deg,var(--primary),var(--chart-3));opacity:.75}
+.tcard h3{margin:0;font:800 15.5px/1.3 var(--font-sans)}
+.tcard p{margin:0;font-size:13.5px;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.tcard[data-open] p{-webkit-line-clamp:unset}
+.tcard .ks{margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:6px}
+.tfeat{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center;padding:18px 20px;border-radius:20px;border:1px solid var(--border);background:radial-gradient(ellipse 50% 140% at 0% 50%,var(--warning-soft),transparent 70%),var(--card)}
+.tfeat .bulb{width:56px;height:56px;border-radius:16px;display:grid;place-items:center;background:var(--warning-soft);color:var(--warning)}
+.tfeat .bulb svg.ic{width:28px;height:28px}
+@container dev (max-width:1023px){.tgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@container dev (max-width:639px){.tgrid{grid-template-columns:minmax(0,1fr)}.tfeat{grid-template-columns:minmax(0,1fr)}.tfeat .bulb{display:none}}
+/* ---------- Settings ---------- */
+.prof{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.prof .avb{width:72px;height:72px;border-radius:20px;background:linear-gradient(135deg,var(--primary),var(--chart-3));color:var(--primary-foreground);display:grid;place-items:center;font:850 26px var(--font-sans);box-shadow:0 14px 30px -12px var(--glow-strong)}
+.prof h1{font-size:28px}
+.prof .chipsr{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.sgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start}
+.scard{padding:18px}
+.scard h2{margin:0 0 4px;display:flex;align-items:center;gap:8px;font:800 16px var(--font-sans)}
+.scard h2 .si{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:var(--muted);color:var(--foreground)}
+.scard h2 .si svg.ic{width:16px;height:16px}
+.scard>p{margin:0 0 14px;font-size:13px;color:var(--muted-foreground)}
+.themes{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.thc{display:flex;flex-direction:column;gap:8px;padding:8px;border-radius:16px;border:1.5px solid var(--border);background:var(--background);cursor:pointer;text-align:left;transition:border-color .2s,transform .25s var(--ease-bouncy)}
+.thc:hover{transform:translateY(-2px)}
+.thc[aria-pressed="true"]{border-color:var(--primary);box-shadow:0 0 0 3px var(--glow-soft)}
+.thc .pv{height:74px;border-radius:10px;display:grid;grid-template-columns:22px 1fr;gap:5px;padding:6px;overflow:hidden}
+.thc .pv i{border-radius:5px;display:block}
+.thc .pv .c{display:grid;gap:5px;grid-template-rows:10px 1fr}
+.thc .lab{display:flex;align-items:center;justify-content:space-between;font-weight:700;padding:0 4px 2px}
+.thc .lab .ck{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;box-shadow:inset 0 0 0 1.5px var(--input-border)}
+.thc[aria-pressed="true"] .lab .ck{background:var(--primary);color:var(--primary-foreground);box-shadow:none}
+.thc .lab .ck svg.ic{width:12px;height:12px;stroke-width:3;opacity:0}
+.thc[aria-pressed="true"] .lab .ck svg.ic{opacity:1}
+.srow{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 0;border-top:1px solid var(--border)}
+.srow:first-of-type{border-top:0}
+.srow .l b{display:block}
+.srow .l span{font-size:12px;color:var(--muted-foreground);font-weight:500}
+.sw{position:relative;width:46px;height:28px;border-radius:99px;border:0;background:var(--input-border);cursor:pointer;flex:none;transition:background .2s}
+.sw::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.3);transition:transform .25s var(--ease-bouncy)}
+.sw[aria-checked="true"]{background:var(--primary)}
+.sw[aria-checked="true"]::after{transform:translateX(18px)}
+.mprev{display:flex;align-items:center;gap:14px;padding:12px;border-radius:14px;background:var(--background);border:1px solid var(--border);margin-top:4px}
+.mprev .hx{--s:44px;--d:6px}
+.danger-zone{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px;border-radius:14px;border:1px solid color-mix(in srgb,var(--destructive) 35%,var(--border));background:color-mix(in srgb,var(--destructive-soft) 45%,transparent)}
+.saved{font-size:12px;color:var(--muted-foreground);min-height:18px;margin:0}
+@container dev (max-width:1023px){.sgrid{grid-template-columns:minmax(0,1fr)}}
+@container dev (max-width:639px){.danger-zone .btn{width:100%}.prof .avb{width:56px;height:56px;font-size:20px;border-radius:16px}}
+
+</style>
+</head>
+<body>
+
+<div class="mk-tb" role="toolbar" aria-label="Mockup controls">
+  <div class="mk-name"><i><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M3 15h18M9 3v18"/></svg></i><b>Penyegaran UI</b><small>mockup 9.1</small></div>
+  <nav class="mk-links" aria-label="Mockups">
+    <a href="index.html" data-keep>Index</a>
+    <a href="level-map.html" data-keep >Level Map</a>
+    <a href="dashboard.html" data-keep >Dashboard</a>
+    <a href="pages.html" data-keep aria-current="page">Pages</a>
+  </nav>
+  <span class="mk-sp"></span>
+  <select data-page aria-label="Page"><option value="materi">Page: Materi</option><option value="history">Page: History</option><option value="records">Page: Records</option><option value="tips">Page: Tips &amp; Tricks</option><option value="settings">Page: Settings</option></select>
+<div class="mk-seg"><button data-open="logout"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg><span>Logout dialog</span></button></div>
+  <div class="mk-seg" role="group" aria-label="Device"><button data-set-device="desktop" aria-pressed="false"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></svg><span>Desktop</span></button><button data-set-device="phone" aria-pressed="false"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></svg><span>Phone</span></button></div>
+  <div class="mk-seg" role="group" aria-label="Theme"><button data-set-theme="dark" aria-pressed="false"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><span>Dark</span></button><button data-set-theme="light" aria-pressed="false"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg><span>Light</span></button></div>
+  <div class="mk-seg" role="group" aria-label="Motion"><button data-set-motion="full" aria-pressed="false"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg><span>Motion</span></button><button data-set-motion="reduce" aria-pressed="false"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M10.513 4.856 13.12 2.17a.5.5 0 0 1 .86.46l-1.377 4.317"/><path d="M15.656 10H20a1 1 0 0 1 .78 1.63l-1.72 1.773"/><path d="M16.273 16.273 10.88 21.83a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14H4a1 1 0 0 1-.78-1.63l4.507-4.643"/><path d="m2 2 20 20"/></svg><span>Reduced</span></button></div>
+</div>
+<div class="mk-stage"><div class="mk-device">
+  <div class="mk-vp" id="vp">
+    <div class="app">
+      <aside class="sb" aria-label="Sidebar"><div class="brand"><span class="logo"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M3 15h18M9 3v18"/></svg></span><div><b>WORKING HARD</b><span>with EXCEL</span></div></div>
+  <p class="lbl grp" id="s-menu">Menu</p>
+  <nav aria-labelledby="s-menu"><ul class="nav">
+  <li><a href="dashboard.html" data-nav="dashboard" data-keep  ><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>Dashboard</a></li><li><a href="level-map.html" data-nav="levels" data-keep  ><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/></svg>Level Map<span class="cnt" aria-hidden="true">L6</span></a></li><li><a href="pages.html#materi" data-nav="materi" data-keep aria-current="page" ><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/></svg>Materi</a></li><li><a href="pages.html#history" data-nav="history" data-keep  ><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>History</a></li><li><a href="pages.html#records" data-nav="records" data-keep  ><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>Records</a></li><li><a href="pages.html#tips" data-nav="tips" data-keep  ><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>Tips & Tricks</a></li><li><a href="#" data-nav="setup" data-keep  data-mock="Setup Guide tidak diubah di epic ini."><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>Setup Guide</a></li>
+  </ul></nav>
+  <p class="lbl grp" id="s-gen">General</p>
+  <nav aria-labelledby="s-gen"><ul class="nav">
+    <li><a href="pages.html#settings" data-nav="settings" data-keep ><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>Settings</a></li>
+    <li><button type="button" data-open="logout"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>Log out</button></li>
+  </ul></nav>
+  <div class="sb-foot"><p>5 of 9 levels passed</p><div class="bar" role="progressbar" aria-label="Levels passed" aria-valuemin="0" aria-valuemax="9" aria-valuenow="5"><i style="width:55.5%"></i></div></div></aside>
+      <div class="main">
+        <header class="hd">
+          <button class="ibtn menu" data-open="drawer" aria-label="Open menu" aria-expanded="false"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg></button>
+          <div class="ttl" data-hd-title>Materi</div><div class="sp"></div>
+          <button class="chip-streak" data-open="streak" aria-haspopup="dialog" aria-expanded="false" aria-label="Streak: 12 days. Open streak details"><span class="dot" aria-hidden="true"></span><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg><span data-streak-n>12</span></button>
+          <div class="theme" role="group" aria-label="Theme"><button data-set-theme="light" aria-label="Light theme" aria-pressed="false"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></button><button data-set-theme="dark" aria-label="Dark theme" aria-pressed="false"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></button></div>
+          <button class="av" data-open="avatar" aria-haspopup="menu" aria-expanded="false" aria-label="Account menu, El Zavier"><span aria-hidden="true">EZ</span></button>
+        </header>
+        <main class="body" id="main">
+<section class="pg" id="pg-materi" data-title="Materi" lang="id">
+  <header class="phead">
+    <h1 lang="en">Materi</h1>
+    <p>Pelajaran lengkap per topik, dari dasar. Boleh dibaca kapan saja, urut atau lompat.</p>
+    <div class="art" aria-hidden="true"><span class="hx" data-state="passed" ><span class="fr"></span><span class="gl"></span><span class="g"></span><span class="pl pl1"></span><span class="pl"></span><span class="sd"></span><span class="tp"><span class="ic-wrap"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></span></span></span><span class="hx" data-state="active" data-current><span class="fr"></span><span class="gl"></span><span class="g"></span><span class="pl pl1"></span><span class="pl"></span><span class="sd"></span><span class="tp"><span class="ic-wrap"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/></svg></span></span></span><span class="hx" data-state="locked" ><span class="fr"></span><span class="gl"></span><span class="g"></span><span class="pl pl1"></span><span class="pl"></span><span class="sd"></span><span class="tp"><span class="ic-wrap"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/></svg></span></span></span></div>
+    <div class="toolbar" style="margin-top:16px" lang="en">
+      <label class="input"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><span class="sr">Search topics</span><input type="search" placeholder="Search topics" data-msearch></label>
+      <span class="pill mute">45 topics · 9 levels</span>
+    </div>
+  </header>
+  <a class="up" href="#" data-mock="Buka topik LET (5.8).">
+    <span class="hx" data-state="active" ><span class="fr"></span><span class="gl"></span><span class="g"></span><span class="pl pl1"></span><span class="pl"></span><span class="sd"></span><span class="tp"><span class="ic-wrap"><span class="num">6</span></span></span></span>
+    <span style="min-width:0"><span class="lbl" style="color:var(--primary)" lang="en">Up next · Level 6</span><b style="display:block;margin-top:2px">LET: beri nama hasil antara</b><span class="cap">Cocok dibaca sebelum Practice 4. Sekitar 5 menit.</span></span>
+    <span class="btn out sm" lang="en">Read<svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span>
+  </a>
+  <div class="chips" role="group" aria-label="Filter by level" lang="en" data-mchips>
+    <button class="fchip" aria-pressed="true" data-lv="all">All</button>
+    <button class="fchip" aria-pressed="false" data-lv="1">L1<span class="n">6</span></button><button class="fchip" aria-pressed="false" data-lv="2">L2<span class="n">6</span></button><button class="fchip" aria-pressed="false" data-lv="3">L3<span class="n">5</span></button><button class="fchip" aria-pressed="false" data-lv="4">L4<span class="n">3</span></button><button class="fchip" aria-pressed="false" data-lv="5">L5<span class="n">5</span></button><button class="fchip" aria-pressed="false" data-lv="6">L6<span class="n">5</span></button><button class="fchip" aria-pressed="false" data-lv="7">L7<span class="n">5</span></button><button class="fchip" aria-pressed="false" data-lv="8">L8<span class="n">5</span></button><button class="fchip" aria-pressed="false" data-lv="9">L9<span class="n">5</span></button>
+  </div>
+  <div class="mgrid" data-mgrid>
+    <section class="card mcard" data-state="passed" data-lv="1" aria-labelledby="m-1">
+      <header><span class="hx sz-mini" data-state="passed" ><span class="fr"></span><span class="gl"></span><span class="g"></span><span class="pl pl1"></span><span class="pl"></span><span class="sd"></span><span class="tp"><span class="ic-wrap"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span></span></span><div style="min-width:0;flex:1"><p class="lbl" style="margin:0" lang="en">Level 1 · Passed</p><h2 id="m-1">Fondasi</h2><div class="fns" lang="en"><code>$ references</code><code>Excel Table (Ctrl+T)</code><code>Sort & Filter</code></div></div><span class="cap" lang="en" style="white-space:nowrap">6 topics</span></header>
+      <ol class="topics"><li><a href="#" data-mock="Buka topik (5.8)." data-t="rumus dan alamat sel"><span class="no">1</span><span class="t">Rumus dan alamat sel</span><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a></li><li><a href="#" data-mock="Buka topik (5.8)." data-t="referensi relatif, absolut, dan campuran"><span class="no">2</span><span class="t">Referensi relatif, absolut, dan campuran</span><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a></li><li><a href="#" data-mock="Buka topik (5.8)." data-t="isi cepat: fill handle, ctrl+d, ctrl+enter"><span class="no">3</span><span class="t">Isi cepat: fill handle, Ctrl+D, Ctrl+Enter</span><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a></li><li><a href="#" data-mock="Buka topik (5.8)." data-t="sum, average, counta, max, min, dan porsi persen"><span class="no">4</span><span class="t">SUM, AVERAGE, COUNTA, MAX, MIN, dan porsi persen</span><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a></li><li><a href="#" data-mock="Buka topik (5.8)." data-t="excel table dan structured reference"><span class="no">5</span><span class="t">Excel Table dan structured reference</span><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a></li><li><a href="#" data-mock="Buka topik (5.8)." data-t="sort, sortby, filter, dan spill"><span class="no">6</span><span class="t">SORT, SORTBY, FILTER, dan spill</span><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a></li></ol>
+    </section><section class="card mcard" data-state="passed" data-lv="2" aria-labelledby="m-2">
+      <header><span class="hx sz-mini" data-state="passed" ><span class="fr"></span><span class="gl"></span><span class="g"></span><span class="pl pl1"></span><span class="pl"></span><span class="sd"></span><span class="tp"><span class="ic-wrap"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span></span></span><div style="min-width:0;flex:1"><p class="lbl" style="margin:0" lang="en">Level 2 · Passed</p><h2 id="m-2">Logika</h2><div class="fns" lang="en"><code>IF</code><code>IFS</code><code>AND</code><code>OR</code><code>IFERROR</code></div></div><span class="cap" lang="en" style="white-space:nowrap">6 topics</span></header>
+      <ol class="topics"><li><a href="#" data-mock="Buka topik (5.8)." data-t="operator perbandingan dan true/false"><span class="no">1</span><span class="t">Operator perbandingan dan TRUE/FALSE</span><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a></li><li><a href="#" data-mock="Buka topik (5.8)." data-t="if: syarat, hasil benar, hasil salah"><span class="no">2</span><span class="t">IF: syarat, hasil benar, hasil salah</span><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a></li><li><a href="#" data-mock="Buka topik (5.8)." data-t="ifs dan if bertingkat"><span class="no">3</span><span class="t">IFS dan IF bertingkat</span><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a></li><li><a href="#" data-mock="Buka topik (5.8)." data-t="and dan or di dalam if"><span class="no">4</span><span class="t">AND dan OR di dalam IF</span><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a></li><li><a href="#" data-mock="Buka topik (5.8)." data-t="iferror: ganti error dengan nilai pilihanmu"><span class="no">5</span><span class="t">IFERROR: ganti error dengan nilai pilihanmu</span><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a></li><li><a href="#" data-mock="Buka topik (5.8)." data-t="countif: hitung yang memenuhi syarat"><span class="no">6</span><span class="t">COUNTIF: hitung yang memenuhi syarat</span><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a></li></ol>
+    </section><section class="card mcard" data-state="passed" data-lv="3" aria-labelledby="m-3">
+      <header><span class="hx sz-mini" data-state="passed" ><span class="fr"></span><span class="gl"></span><span class="g"></span><span class="pl pl1"></span><span class="pl"></span><span class="sd"></span><span class="tp"><span class="ic-wrap"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span></span></span><div style="min-width:0;flex:1"><p class="lbl" style="margin:0" lang="en">Level 3 · Passed</p><h2 id="m-3">Hitung bersyarat</h2><div class="fns" lang="en"><code>COUNTIFS</code><code>SUMIFS</code><code>AVERAGEIFS</code><code>MAXIFS</code><code>MINIFS</code></div></div><span class="cap" lang="en" style="white-space:nowrap">5 topics</span></header>
+      <ol class="topics"><li><a href="#" data-mock="Buka topik (5.8)." data-t="countifs: hitung dengan banyak syarat"><span class="no">1</span><span class="t">COUNTIFS: hitung dengan banyak syarat</span><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a></li><li><a href="#" data-mock="Buka topik (5.8)." data-t="sumif dan sumifs"><span class="no">2</span><span class="t">SUMIF dan SUMIFS</span><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a></li><li><a href="#" data-mock="Buka topik (5.8)." data-t="averageif, averageifs, dan #div/0!"><span class="no">3</span><span class="t">AVERAGEIF, AVERAGEIFS, dan #DIV/0!</span><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a></li><li><a href="#" data-mock="Buka topik (5.8)." data-t="maxifs dan minifs"><span class="no">4</span><span class="t">MAXIFS dan MINIFS</span><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a></li><li><a href="#" data-mock="Buka topik (5.8)." data-t="kriteria dari sel dan mengunci rentang"><span class="no">5</span><span class="t">Kriteria dari sel dan mengunci rentang</span><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a></li></ol>
+    </section><section class="card mcard" data-state="passed" data-lv="4" aria-labelledby="m-4">
+      <header><span class="hx sz-mini" data-state="passed" ><span class="fr"></span><span class="gl"></span><span class="g"></span><span class="pl pl1"></span><span class="pl"></span><span class="sd"></span><span class="tp"><span class="ic-wrap"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span></span></span><div style="min-width:0;flex:1"><p class="lbl" style="margin:0" lang="en">Level 4 · Passed</p><h2 id="m-4">Cari data</h2><div class="fns" lang="en"><code>VLOOKUP</code><code>XLOOKUP</code><code>INDEX</code><code>MATCH</code></div></div><span class="cap" lang="en" style="white-space:nowrap">3 topics</span></header>
+      <ol class="topics"><li><a href="#" data-mock="Buka topik (5.8)." data-t="vlookup: cari kode, ambil data di sebelahnya"><span class="no">1</span><span class="t">VLOOKUP: cari kode, ambil data di sebelahnya</span><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a></li><li><a href="#" data-mock="Buka topik (5.8)." data-t="xlookup: cari di mana saja, ambil dari mana saja"><span class="no">2</span><span class="t">XLOOKUP: cari di mana saja, ambil dari mana saja</span><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a></li><li><a href="#" data-mock="Buka topik (5.8)." data-t="match dan index+match"><span class="no">3</span><span class="t">MATCH dan INDEX+MATCH</span><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a></li></ol>
+    </section><section class="card mcard" data-state="passed" data-lv="5" aria-labelledby="m-5">
+      <header><span class="hx sz-mini" data-state="passed" ><span class="fr"></span><span class="gl"></span><span class="g"></span><span class="pl pl1"></span><span class="pl"></span><span class="sd"></span><span class="tp"><span class="ic-wrap"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span></span></span><div style="min-width:0;flex:1"><p class="lbl" style="margin:0" lang="en">Level 5 · Passed</p><h2 id="m-5">Rapikan data</h2><div class="fns" lang="en"><code>TRIM</code><code>CLEAN</code><code>PROPER</code><code>LEFT</code><code>MID</code><code>+3</code></div></div><span class="cap" lang="en" style="white-space:nowrap">5 topics</span></header>
+      <ol class="topics"><li><a href="#" data-mock="Buka topik (5.8)." data-t="trim, clean, proper: rapikan spasi dan huruf"><span class="no">1</span><span class="t">TRIM, CLEAN, PROPER: rapikan spasi dan huruf</span><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a></li><li><a href="#" data-mock="Buka topik (5.8)." data-t="left, mid, right, find, len: potong teks"><span class="no">2</span><span class="t">LEFT, MID, RIGHT, FIND, LEN: potong teks</span><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a></li><li><a href="#" data-mock="Buka topik (5.8)." data-t="date, text, edate: hitung dengan tanggal"><span class="no">3</span><span class="t">DATE, TEXT, EDATE: hitung dengan tanggal</span><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a></li><li><a href="#" data-mock="Buka topik (5.8)." data-t="countif dan remove duplicates: urus data dobel"><span class="no">4</span><span class="t">COUNTIF dan Remove Duplicates: urus data dobel</span><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a></li><li><a href="#" data-mock="Buka topik (5.8)." data-t="power query dasar: rapikan data lewat menu"><span class="no">5</span><span class="t">Power Query dasar: rapikan data lewat menu</span><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a></li></ol>
+    </section><section class="card mcard" data-state="active" data-lv="6" aria-labelledby="m-6">
+      <header><span class="hx sz-mini" data-state="active" ><span class="fr"></span><span class="gl"></span><span class="g"></span><span class="pl pl1"></span><span class="pl"></span><span class="sd"></span><span class="tp"><span class="ic-wrap"><span class="num">6</span></span></span></span><div style="min-width:0;flex:1"><p class="lbl" style="margin:0" lang="en">Level 6 · <span style="color:var(--primary)">Active</span></p><h2 id="m-6">Rumus modern</h2><div class="fns" lang="en"><code>UNIQUE</code><code>FILTER</code><code>SORT</code><code>SORTBY</code><code>LET</code><code>+1</code></div></div><span class="cap" lang="en" style="white-space:nowrap">5 topics</span></header>
+      <ol class="topics"><li><a href="#" data-mock="Buka topik (5.8)." data-t="unique: daftar tanpa dobel"><span class="no">1</span><span class="t">UNIQUE: daftar tanpa dobel</span><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a></li><li><a href="#" data-mock="Buka topik (5.8)." data-t="filter: saring data dengan rumus"><span class="no">2</span><span class="t">FILTER: saring data dengan rumus</span><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a></li><li><a href="#" data-mock="Buka topik (5.8)." data-t="sort dan sortby: urutkan dengan rumus"><span class="no">3</span><span class="t">SORT dan SORTBY: urutkan dengan rumus</span><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a></li><li><a href="#" data-mock="Buka topik (5.8)." data-t="let: beri nama hasil antara"><span class="no">4</span><span class="t">LET: beri nama hasil antara</span><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a></li><li><a href="#" data-mock="Buka topik (5.8)." data-t="menggabungkan fungsi array dinamis"><span class="no">5</span><span class="t">Menggabungkan fungsi array dinamis</span><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a></li></ol>
+    </section><section class="card mcard" data-state="locked" data-lv="7" aria-labelledby="m-7">
+      <header><span class="hx sz-mini" data-state="locked" ><span class="fr"></span><span class="gl"></span><span class="g"></span><span class="pl pl1"></span><span class="pl"></span><span class="sd"></span><span class="tp"><span class="ic-wrap"><span class="num">7</span></span></span></span><div style="min-width:0;flex:1"><p class="lbl" style="margin:0" lang="en">Level 7</p><h2 id="m-7">Pivot</h2><div class="fns" lang="en"><code>GETPIVOTDATA</code></div></div><span class="cap" lang="en" style="white-space:nowrap">5 topics</span></header>
+      <ol class="topics"><li><a href="#" data-mock="Buka topik (5.8)." data-t="pivottable dasar dan refresh"><span class="no">1</span><span class="t">PivotTable dasar dan Refresh</span><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a></li><li><a href="#" data-mock="Buka topik (5.8)." data-t="area field: rows, columns, values, filters"><span class="no">2</span><span class="t">Area field: Rows, Columns, Values, Filters</span><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a></li><li><a href="#" data-mock="Buka topik (5.8)." data-t="value field settings: sum, count, average"><span class="no">3</span><span class="t">Value Field Settings: Sum, Count, Average</span><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a></li><li><a href="#" data-mock="Buka topik (5.8)." data-t="pivotchart: grafik dari pivottable"><span class="no">4</span><span class="t">PivotChart: grafik dari PivotTable</span><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a></li><li><a href="#" data-mock="Buka topik (5.8)." data-t="slicer: tombol filter pivottable"><span class="no">5</span><span class="t">Slicer: tombol filter PivotTable</span><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a></li></ol>
+    </section><section class="card mcard" data-state="locked" data-lv="8" aria-labelledby="m-8">
+      <header><span class="hx sz-mini" data-state="locked" ><span class="fr"></span><span class="gl"></span><span class="g"></span><span class="pl pl1"></span><span class="pl"></span><span class="sd"></span><span class="tp"><span class="ic-wrap"><span class="num">8</span></span></span></span><div style="min-width:0;flex:1"><p class="lbl" style="margin:0" lang="en">Level 8</p><h2 id="m-8">Lintas file</h2><div class="fns" lang="en"><code>SUMIFS</code><code>COUNTIFS</code><code>XLOOKUP</code><code>INDEX</code><code>MATCH</code></div></div><span class="cap" lang="en" style="white-space:nowrap">5 topics</span></header>
+      <ol class="topics"><li><a href="#" data-mock="Buka topik (5.8)." data-t="external link: rumus yang merujuk file lain"><span class="no">1</span><span class="t">External link: rumus yang merujuk file lain</span><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a></li><li><a href="#" data-mock="Buka topik (5.8)." data-t="edit links, change source, dan update values"><span class="no">2</span><span class="t">Edit Links, Change Source, dan Update Values</span><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a></li><li><a href="#" data-mock="Buka topik (5.8)." data-t="sumifs, countifs, dan xlookup ke file lain"><span class="no">3</span><span class="t">SUMIFS, COUNTIFS, dan XLOOKUP ke file lain</span><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a></li><li><a href="#" data-mock="Buka topik (5.8)." data-t="pivottable dari file lain"><span class="no">4</span><span class="t">PivotTable dari file lain</span><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a></li><li><a href="#" data-mock="Buka topik (5.8)." data-t="power query dari workbook lain"><span class="no">5</span><span class="t">Power Query dari workbook lain</span><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a></li></ol>
+    </section><section class="card mcard" data-state="locked" data-lv="9" aria-labelledby="m-9">
+      <header><span class="hx sz-mini" data-state="locked" ><span class="fr"></span><span class="gl"></span><span class="g"></span><span class="pl pl1"></span><span class="pl"></span><span class="sd"></span><span class="tp"><span class="ic-wrap"><span class="num">9</span></span></span></span><div style="min-width:0;flex:1"><p class="lbl" style="margin:0" lang="en">Level 9</p><h2 id="m-9">Summary</h2><div class="fns" lang="en"><code>SUM</code><code>AVERAGEIFS</code><code>SUMIFS</code><code>LARGE</code><code>XLOOKUP</code></div></div><span class="cap" lang="en" style="white-space:nowrap">5 topics</span></header>
+      <ol class="topics"><li><a href="#" data-mock="Buka topik (5.8)." data-t="kpi dan persen capaian"><span class="no">1</span><span class="t">KPI dan persen capaian</span><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a></li><li><a href="#" data-mock="Buka topik (5.8)." data-t="before vs after: membandingkan dua periode"><span class="no">2</span><span class="t">Before vs after: membandingkan dua periode</span><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a></li><li><a href="#" data-mock="Buka topik (5.8)." data-t="top n: nilai terbesar dan namanya"><span class="no">3</span><span class="t">Top N: nilai terbesar dan namanya</span><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a></li><li><a href="#" data-mock="Buka topik (5.8)." data-t="grafik tren dengan line chart"><span class="no">4</span><span class="t">Grafik tren dengan Line Chart</span><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a></li><li><a href="#" data-mock="Buka topik (5.8)." data-t="conditional formatting: less than dan data bars"><span class="no">5</span><span class="t">Conditional formatting: Less Than dan Data Bars</span><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a></li></ol>
+    </section>
+  </div>
+  <p class="empty" data-mempty hidden>Nggak ada topik yang cocok. Coba kata lain, ya.</p>
+</section>
+<section class="pg" id="pg-history" data-title="History">
+  <header class="phead">
+    <div class="row"><div><h1>History</h1><p lang="id">Semua percobaan yang sudah dinilai, yang terbaru di atas. Klik satu untuk lihat hasil dan Tips-nya.</p></div></div>
+    <div class="minis">
+      <div class="mini"><b>47</b><span>Graded attempts</span></div>
+      <div class="mini"><b>87</b><span>Average score</span></div>
+      <div class="mini"><b>11</b><span>Scores of 100</span></div>
+      <div class="mini"><b>6h 40m</b><span>Time practised</span></div>
+    </div>
+  </header>
+  <section class="card trend" aria-labelledby="tr-t">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 id="tr-t" class="lbl" style="margin:0">Last 14 attempts</h2><span class="cap"><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:linear-gradient(var(--chart-3),var(--primary));vertical-align:-1px"></span> Test</span></div>
+    <div class="bars" role="img" aria-label="Scores of the last 14 attempts, between 64 and 100"><i class="" style="height:78%"></i><i class="" style="height:85%"></i><i class="ts" style="height:72%"></i><i class="hi" style="height:90%"></i><i class="hi" style="height:100%"></i><i class="" style="height:84%"></i><i class="ts" style="height:96%"></i><i class="hi" style="height:90%"></i><i class="" style="height:88%"></i><i class="ts" style="height:72%"></i><i class="hi" style="height:96%"></i><i class="" style="height:64%"></i><i class="hi" style="height:92%"></i><i class="" style="height:88%"></i></div>
+  </section>
+  <div class="toolbar">
+    <div class="chips" role="group" aria-label="Filter attempts" data-hchips>
+      <button class="fchip" aria-pressed="true" data-k="all">All<span class="n">47</span></button>
+      <button class="fchip" aria-pressed="false" data-k="Practice">Practice<span class="n">39</span></button>
+      <button class="fchip" aria-pressed="false" data-k="Test">Test<span class="n">8</span></button>
+      <button class="fchip" aria-pressed="false" data-k="Ujian">Ujian Akhir<span class="n">0</span></button>
+    </div>
+  </div>
+  <div data-hlist>
+  <p class="lbl day-h" >Today</p><ul class="hlist"><li data-kind="Practice"><a class="hrow" href="#" data-mock="Buka Results lama (/history/[id])." aria-label="Level 6 · Practice 3, Rumus modern, score 95/100, time 05:48">
+      <span class="sc" data-band="hi" style="--p:95"><b>95</b></span>
+      <span class="nm"><b>Level 6 · Practice 3</b><span><span lang="id">Rumus modern</span> · 20:14</span></span>
+      <span class="tg"><span class="pill badge-rec"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>New record</span></span>
+      <span class="tm">05:48<span>time</span></span><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a></li><li data-kind="Practice"><a class="hrow" href="#" data-mock="Buka Results lama (/history/[id])." aria-label="Level 6 · Practice 2, Rumus modern, score 88/100, time 07:02">
+      <span class="sc" data-band="mid" style="--p:88"><b>88</b></span>
+      <span class="nm"><b>Level 6 · Practice 2</b><span><span lang="id">Rumus modern</span> · 19:31</span></span>
+      <span class="tg"></span>
+      <span class="tm">07:02<span>time</span></span><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a></li></ul><p class="lbl day-h" >Yesterday</p><ul class="hlist"><li data-kind="Practice"><a class="hrow" href="#" data-mock="Buka Results lama (/history/[id])." aria-label="Level 6 · Practice 1, Rumus modern, score 92/100, time 06:14">
+      <span class="sc" data-band="hi" style="--p:92"><b>92</b></span>
+      <span class="nm"><b>Level 6 · Practice 1</b><span><span lang="id">Rumus modern</span> · 21:05</span></span>
+      <span class="tg"><span class="pill badge-rec"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>New record</span></span>
+      <span class="tm">06:14<span>time</span></span><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a></li><li data-kind="Practice"><a class="hrow" href="#" data-mock="Buka Results lama (/history/[id])." aria-label="Level 6 · Practice 1, Rumus modern, score 64/100, time 09:40">
+      <span class="sc" data-band="lo" style="--p:64"><b>64</b></span>
+      <span class="nm"><b>Level 6 · Practice 1</b><span><span lang="id">Rumus modern</span> · 20:22</span></span>
+      <span class="tg"><span class="pill warn"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>1 hint</span></span>
+      <span class="tm">09:40<span>time</span></span><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a></li></ul><p class="lbl day-h" lang="id" data-ago="3">Senin, 28 Des 2026</p><ul class="hlist"><li data-kind="Test"><a class="hrow" href="#" data-mock="Buka Results lama (/history/[id])." aria-label="Level 5 · Test, Rapikan data, score 96/100, time 11:20">
+      <span class="sc" data-band="hi" style="--p:96"><b>96</b></span>
+      <span class="nm"><b>Level 5 · Test</b><span><span lang="id">Rapikan data</span> · 19:48</span></span>
+      <span class="tg"><span class="pill ok"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Passed</span><span class="pill badge-rec"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>New record</span></span>
+      <span class="tm">11:20<span>time</span></span><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a></li><li data-kind="Practice"><a class="hrow" href="#" data-mock="Buka Results lama (/history/[id])." aria-label="Level 5 · Practice 5, Rapikan data, score 90/100, time 08:12">
+      <span class="sc" data-band="hi" style="--p:90"><b>90</b></span>
+      <span class="nm"><b>Level 5 · Practice 5</b><span><span lang="id">Rapikan data</span> · 19:02</span></span>
+      <span class="tg"></span>
+      <span class="tm">08:12<span>time</span></span><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a></li></ul><p class="lbl day-h" lang="id" data-ago="4">Minggu, 27 Des 2026</p><ul class="hlist"><li data-kind="Practice"><a class="hrow" href="#" data-mock="Buka Results lama (/history/[id])." aria-label="Level 5 · Practice 4, Rapikan data, score 84/100, time 07:55">
+      <span class="sc" data-band="mid" style="--p:84"><b>84</b></span>
+      <span class="nm"><b>Level 5 · Practice 4</b><span><span lang="id">Rapikan data</span> · 20:40</span></span>
+      <span class="tg"><span class="pill warn"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>1 hint</span></span>
+      <span class="tm">07:55<span>time</span></span><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a></li></ul><p class="lbl day-h" lang="id" data-ago="5">Sabtu, 26 Des 2026</p><ul class="hlist"><li data-kind="Practice"><a class="hrow" href="#" data-mock="Buka Results lama (/history/[id])." aria-label="Level 5 · Practice 3, Rapikan data, score 100/100, time 06:31">
+      <span class="sc" data-band="hi" style="--p:100"><b>100</b></span>
+      <span class="nm"><b>Level 5 · Practice 3</b><span><span lang="id">Rapikan data</span> · 21:12</span></span>
+      <span class="tg"><span class="pill badge-rec"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>New record</span></span>
+      <span class="tm">06:31<span>time</span></span><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a></li><li data-kind="Test"><a class="hrow" href="#" data-mock="Buka Results lama (/history/[id])." aria-label="Level 5 · Test, Rapikan data, score 72/100, time 13:05">
+      <span class="sc" data-band="mid" style="--p:72"><b>72</b></span>
+      <span class="nm"><b>Level 5 · Test</b><span><span lang="id">Rapikan data</span> · 20:10</span></span>
+      <span class="tg"></span>
+      <span class="tm">13:05<span>time</span></span><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a></li></ul>
+  </div>
+  <p class="cap" style="text-align:center">Showing 9 of 47 · <button class="link" data-mock="Muat lebih banyak (HISTORY_LIMIT).">Show more</button></p>
+</section>
+<section class="pg" id="pg-records" data-title="Records">
+  <header class="rhero">
+    <span class="trophy" aria-hidden="true"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg></span>
+    <p class="lbl" style="margin:0">Personal bests</p>
+    <h1>Records</h1>
+    <p lang="id">Waktu tercepat per latihan. Kalahkan rekormu sendiri, nilainya nggak harus 100.</p>
+    <div class="grid">
+      <div class="cell"><span>Newest record · Level 6 · Practice 3</span><div class="big">05<i>:</i>48</div><span lang="id">Hari ini · lebih cepat 1:12 dari sebelumnya</span></div>
+      <div class="cell"><b>33</b><span>Items with a record</span></div>
+      <div class="cell"><b>04<span style="color:var(--records-accent)">:</span>07</b><span>Fastest · Level 5 · Practice 2</span></div>
+    </div>
+  </header>
+  <div class="rgrid">
+    <section class="card rcard" aria-labelledby="r-6"><header><span class="hx sz-mini" data-state="active" ><span class="fr"></span><span class="gl"></span><span class="g"></span><span class="pl pl1"></span><span class="pl"></span><span class="sd"></span><span class="tp"><span class="ic-wrap"><span class="num">6</span></span></span></span><div style="min-width:0;flex:1"><span class="lbl">Level 6</span><b id="r-6" lang="id">Rumus modern</b></div><span class="cap">3 records</span></header>
+      <ul class="rlist"><li class="best "><span class="it"><b>Practice 1 <svg class="ic " style="width:12px;height:12px;color:var(--primary);vertical-align:-1px" " viewBox="0 0 24 24" aria-hidden="true"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"/></svg></b><span>90/100 · 20 Des 2026</span></span><span class="tm">04:43</span><button class="ibtn again" aria-label="Practice again, Level 6 Practice 1" data-mock="Practice again (Start tidak berubah)."><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button></li><li class=" "><span class="it"><b>Practice 2</b><span>92/100 · 21 Des 2026</span></span><span class="tm">05:44</span><button class="ibtn again" aria-label="Practice again, Level 6 Practice 2" data-mock="Practice again (Start tidak berubah)."><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button></li><li class=" "><span class="it"><b>Practice 3</b><span>86/100 · 22 Des 2026</span></span><span class="tm">05:48</span><button class="ibtn again" aria-label="Practice again, Level 6 Practice 3" data-mock="Practice again (Start tidak berubah)."><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button></li></ul></section><section class="card rcard" aria-labelledby="r-5"><header><span class="hx sz-mini" data-state="passed" ><span class="fr"></span><span class="gl"></span><span class="g"></span><span class="pl pl1"></span><span class="pl"></span><span class="sd"></span><span class="tp"><span class="ic-wrap"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span></span></span><div style="min-width:0;flex:1"><span class="lbl">Level 5</span><b id="r-5" lang="id">Rapikan data</b></div><span class="cap">6 records</span></header>
+      <ul class="rlist"><li class=" "><span class="it"><b>Practice 1</b><span>88/100 · 17 Des 2026</span></span><span class="tm">08:06</span><button class="ibtn again" aria-label="Practice again, Level 5 Practice 1" data-mock="Practice again (Start tidak berubah)."><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button></li><li class="best "><span class="it"><b>Practice 2 <svg class="ic " style="width:12px;height:12px;color:var(--primary);vertical-align:-1px" " viewBox="0 0 24 24" aria-hidden="true"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"/></svg></b><span>98/100 · 18 Des 2026</span></span><span class="tm">04:07</span><button class="ibtn again" aria-label="Practice again, Level 5 Practice 2" data-mock="Practice again (Start tidak berubah)."><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button></li><li class=" "><span class="it"><b>Practice 3</b><span>100/100 · 19 Des 2026</span></span><span class="tm">05:08</span><button class="ibtn again" aria-label="Practice again, Level 5 Practice 3" data-mock="Practice again (Start tidak berubah)."><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button></li><li class=" "><span class="it"><b>Practice 4</b><span>93/100 · 20 Des 2026</span></span><span class="tm">06:09</span><button class="ibtn again" aria-label="Practice again, Level 5 Practice 4" data-mock="Practice again (Start tidak berubah)."><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button></li><li class=" "><span class="it"><b>Practice 5</b><span>94/100 · 21 Des 2026</span></span><span class="tm">07:10</span><button class="ibtn again" aria-label="Practice again, Level 5 Practice 5" data-mock="Practice again (Start tidak berubah)."><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button></li><li class=" test"><span class="it"><b>Test</b><span>96/100 · 22 Des 2026</span></span><span class="tm">08:11</span><button class="ibtn again" aria-label="Practice again, Level 5 Test" data-mock="Practice again (Start tidak berubah)."><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button></li></ul></section><section class="card rcard" aria-labelledby="r-4"><header><span class="hx sz-mini" data-state="passed" ><span class="fr"></span><span class="gl"></span><span class="g"></span><span class="pl pl1"></span><span class="pl"></span><span class="sd"></span><span class="tp"><span class="ic-wrap"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span></span></span><div style="min-width:0;flex:1"><span class="lbl">Level 4</span><b id="r-4" lang="id">Cari data</b></div><span class="cap">6 records</span></header>
+      <ul class="rlist"><li class=" "><span class="it"><b>Practice 1</b><span>93/100 · 14 Des 2026</span></span><span class="tm">06:29</span><button class="ibtn again" aria-label="Practice again, Level 4 Practice 1" data-mock="Practice again (Start tidak berubah)."><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button></li><li class=" "><span class="it"><b>Practice 2</b><span>94/100 · 15 Des 2026</span></span><span class="tm">07:30</span><button class="ibtn again" aria-label="Practice again, Level 4 Practice 2" data-mock="Practice again (Start tidak berubah)."><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button></li><li class=" "><span class="it"><b>Practice 3</b><span>96/100 · 16 Des 2026</span></span><span class="tm">08:31</span><button class="ibtn again" aria-label="Practice again, Level 4 Practice 3" data-mock="Practice again (Start tidak berubah)."><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button></li><li class="best "><span class="it"><b>Practice 4 <svg class="ic " style="width:12px;height:12px;color:var(--primary);vertical-align:-1px" " viewBox="0 0 24 24" aria-hidden="true"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"/></svg></b><span>90/100 · 17 Des 2026</span></span><span class="tm">04:32</span><button class="ibtn again" aria-label="Practice again, Level 4 Practice 4" data-mock="Practice again (Start tidak berubah)."><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button></li><li class=" "><span class="it"><b>Practice 5</b><span>92/100 · 18 Des 2026</span></span><span class="tm">05:33</span><button class="ibtn again" aria-label="Practice again, Level 4 Practice 5" data-mock="Practice again (Start tidak berubah)."><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button></li><li class=" test"><span class="it"><b>Test</b><span>86/100 · 19 Des 2026</span></span><span class="tm">06:34</span><button class="ibtn again" aria-label="Practice again, Level 4 Test" data-mock="Practice again (Start tidak berubah)."><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button></li></ul></section><section class="card rcard" aria-labelledby="r-3"><header><span class="hx sz-mini" data-state="passed" ><span class="fr"></span><span class="gl"></span><span class="g"></span><span class="pl pl1"></span><span class="pl"></span><span class="sd"></span><span class="tp"><span class="ic-wrap"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span></span></span><div style="min-width:0;flex:1"><span class="lbl">Level 3</span><b id="r-3" lang="id">Hitung bersyarat</b></div><span class="cap">6 records</span></header>
+      <ul class="rlist"><li class="best "><span class="it"><b>Practice 1 <svg class="ic " style="width:12px;height:12px;color:var(--primary);vertical-align:-1px" " viewBox="0 0 24 24" aria-hidden="true"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"/></svg></b><span>90/100 · 11 Des 2026</span></span><span class="tm">04:52</span><button class="ibtn again" aria-label="Practice again, Level 3 Practice 1" data-mock="Practice again (Start tidak berubah)."><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button></li><li class=" "><span class="it"><b>Practice 2</b><span>92/100 · 12 Des 2026</span></span><span class="tm">05:53</span><button class="ibtn again" aria-label="Practice again, Level 3 Practice 2" data-mock="Practice again (Start tidak berubah)."><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button></li><li class=" "><span class="it"><b>Practice 3</b><span>86/100 · 13 Des 2026</span></span><span class="tm">06:54</span><button class="ibtn again" aria-label="Practice again, Level 3 Practice 3" data-mock="Practice again (Start tidak berubah)."><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button></li><li class=" "><span class="it"><b>Practice 4</b><span>88/100 · 14 Des 2026</span></span><span class="tm">07:55</span><button class="ibtn again" aria-label="Practice again, Level 3 Practice 4" data-mock="Practice again (Start tidak berubah)."><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button></li><li class=" "><span class="it"><b>Practice 5</b><span>98/100 · 15 Des 2026</span></span><span class="tm">08:56</span><button class="ibtn again" aria-label="Practice again, Level 3 Practice 5" data-mock="Practice again (Start tidak berubah)."><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button></li><li class=" test"><span class="it"><b>Test</b><span>100/100 · 16 Des 2026</span></span><span class="tm">04:57</span><button class="ibtn again" aria-label="Practice again, Level 3 Test" data-mock="Practice again (Start tidak berubah)."><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button></li></ul></section><section class="card rcard" aria-labelledby="r-2"><header><span class="hx sz-mini" data-state="passed" ><span class="fr"></span><span class="gl"></span><span class="g"></span><span class="pl pl1"></span><span class="pl"></span><span class="sd"></span><span class="tp"><span class="ic-wrap"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span></span></span><div style="min-width:0;flex:1"><span class="lbl">Level 2</span><b id="r-2" lang="id">Logika</b></div><span class="cap">6 records</span></header>
+      <ul class="rlist"><li class=" "><span class="it"><b>Practice 1</b><span>88/100 · 8 Des 2026</span></span><span class="tm">08:15</span><button class="ibtn again" aria-label="Practice again, Level 2 Practice 1" data-mock="Practice again (Start tidak berubah)."><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button></li><li class="best "><span class="it"><b>Practice 2 <svg class="ic " style="width:12px;height:12px;color:var(--primary);vertical-align:-1px" " viewBox="0 0 24 24" aria-hidden="true"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"/></svg></b><span>98/100 · 9 Des 2026</span></span><span class="tm">04:16</span><button class="ibtn again" aria-label="Practice again, Level 2 Practice 2" data-mock="Practice again (Start tidak berubah)."><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button></li><li class=" "><span class="it"><b>Practice 3</b><span>100/100 · 10 Des 2026</span></span><span class="tm">05:17</span><button class="ibtn again" aria-label="Practice again, Level 2 Practice 3" data-mock="Practice again (Start tidak berubah)."><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button></li><li class=" "><span class="it"><b>Practice 4</b><span>93/100 · 11 Des 2026</span></span><span class="tm">06:18</span><button class="ibtn again" aria-label="Practice again, Level 2 Practice 4" data-mock="Practice again (Start tidak berubah)."><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button></li><li class=" "><span class="it"><b>Practice 5</b><span>94/100 · 12 Des 2026</span></span><span class="tm">07:19</span><button class="ibtn again" aria-label="Practice again, Level 2 Practice 5" data-mock="Practice again (Start tidak berubah)."><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button></li><li class=" test"><span class="it"><b>Test</b><span>96/100 · 13 Des 2026</span></span><span class="tm">08:20</span><button class="ibtn again" aria-label="Practice again, Level 2 Test" data-mock="Practice again (Start tidak berubah)."><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button></li></ul></section><section class="card rcard" aria-labelledby="r-1"><header><span class="hx sz-mini" data-state="passed" ><span class="fr"></span><span class="gl"></span><span class="g"></span><span class="pl pl1"></span><span class="pl"></span><span class="sd"></span><span class="tp"><span class="ic-wrap"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span></span></span><div style="min-width:0;flex:1"><span class="lbl">Level 1</span><b id="r-1" lang="id">Fondasi</b></div><span class="cap">6 records</span></header>
+      <ul class="rlist"><li class=" "><span class="it"><b>Practice 1</b><span>93/100 · 5 Des 2026</span></span><span class="tm">06:38</span><button class="ibtn again" aria-label="Practice again, Level 1 Practice 1" data-mock="Practice again (Start tidak berubah)."><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button></li><li class=" "><span class="it"><b>Practice 2</b><span>94/100 · 6 Des 2026</span></span><span class="tm">07:39</span><button class="ibtn again" aria-label="Practice again, Level 1 Practice 2" data-mock="Practice again (Start tidak berubah)."><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button></li><li class=" "><span class="it"><b>Practice 3</b><span>96/100 · 7 Des 2026</span></span><span class="tm">08:40</span><button class="ibtn again" aria-label="Practice again, Level 1 Practice 3" data-mock="Practice again (Start tidak berubah)."><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button></li><li class="best "><span class="it"><b>Practice 4 <svg class="ic " style="width:12px;height:12px;color:var(--primary);vertical-align:-1px" " viewBox="0 0 24 24" aria-hidden="true"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"/></svg></b><span>90/100 · 8 Des 2026</span></span><span class="tm">04:41</span><button class="ibtn again" aria-label="Practice again, Level 1 Practice 4" data-mock="Practice again (Start tidak berubah)."><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button></li><li class=" "><span class="it"><b>Practice 5</b><span>92/100 · 9 Des 2026</span></span><span class="tm">05:42</span><button class="ibtn again" aria-label="Practice again, Level 1 Practice 5" data-mock="Practice again (Start tidak berubah)."><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button></li><li class=" test"><span class="it"><b>Test</b><span>86/100 · 10 Des 2026</span></span><span class="tm">06:43</span><button class="ibtn again" aria-label="Practice again, Level 1 Test" data-mock="Practice again (Start tidak berubah)."><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button></li></ul></section>
+    <section class="card rcard" aria-labelledby="r-ua" style="border-style:dashed"><header><span class="hx sz-mini" data-state="locked" data-final><span class="fr"></span><span class="gl"></span><span class="g"></span><span class="pl pl1"></span><span class="pl"></span><span class="sd"></span><span class="tp"><span class="ic-wrap"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" x2="4" y1="22" y2="15"/></svg></span></span></span><div style="flex:1"><span class="lbl">Final exam</span><b id="r-ua" lang="id">Ujian Akhir</b></div></header>
+      <p class="cap" style="margin:0;padding:16px" lang="id">Belum ada rekor. Ujian Akhir terbuka setelah Test Level 9 lulus.</p></section>
+  </div>
+</section>
+<section class="pg" id="pg-tips" data-title="Tips &amp; Tricks">
+  <header class="phead">
+    <div class="row"><div><h1>Tips &amp; Tricks</h1><p lang="id">Semua Tips dari latihan yang sudah kamu kerjakan, siap dibaca ulang.</p></div></div>
+    <div class="art" aria-hidden="true" style="top:38%"><span class="hx" data-state="passed" ><span class="fr"></span><span class="gl"></span><span class="g"></span><span class="pl pl1"></span><span class="pl"></span><span class="sd"></span><span class="tp"><span class="ic-wrap"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg></span></span></span><span class="hx" data-state="active" ><span class="fr"></span><span class="gl"></span><span class="g"></span><span class="pl pl1"></span><span class="pl"></span><span class="sd"></span><span class="tp"><span class="ic-wrap"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M10 8h.01"/><path d="M12 12h.01"/><path d="M14 8h.01"/><path d="M16 12h.01"/><path d="M18 8h.01"/><path d="M6 8h.01"/><path d="M7 16h10"/><path d="M8 12h.01"/><rect width="20" height="16" x="2" y="4" rx="2"/></svg></span></span></span></div>
+    <div class="toolbar" style="margin-top:16px">
+      <label class="input"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><span class="sr">Search tips</span><input type="search" placeholder="Search tips" data-tsearch></label>
+      <span class="pill mute">9 tips · 4 levels</span>
+    </div>
+  </header>
+  <div class="tfeat">
+    <span class="bulb"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg></span>
+    <div><p class="lbl" style="margin:0;color:var(--warning)">Tip of the day · Level 3</p><h3 lang="id" style="margin:4px 0 4px;font:800 18px/1.3 var(--font-sans)">Cek total dengan filter dan status bar</h3><p lang="id" style="margin:0">Nyalakan filter dengan Ctrl+Shift+L, saring satu lini, lalu blok kolom yang dijumlah: status bar di bawah menampilkan Sum. Angkanya harus sama dengan hasil rumusmu. Matikan lagi filternya dengan Ctrl+Shift+L sebelum Finish.</p><div style="margin-top:10px;display:flex;gap:4px;align-items:center;color:var(--muted-foreground)"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd></div></div>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:10px">
+    <div class="chips" role="group" aria-label="Filter by level" data-tchips>
+      <button class="fchip" aria-pressed="true" data-lv="all">All levels</button>
+      <button class="fchip" aria-pressed="false" data-lv="1">Level 1<span class="n">4</span></button><button class="fchip" aria-pressed="false" data-lv="2">Level 2<span class="n">1</span></button><button class="fchip" aria-pressed="false" data-lv="3">Level 3<span class="n">4</span></button>
+    </div>
+    <div class="keysrow" role="group" aria-label="Filter by shortcut"><span class="lbl">Shortcuts</span><button class="kchip" aria-pressed="false" data-key="Ctrl+Shift+L"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd></button><button class="kchip" aria-pressed="false" data-key="Shift+F3"><kbd>Shift</kbd>+<kbd>F3</kbd></button><button class="kchip" aria-pressed="false" data-key="Ctrl+T"><kbd>Ctrl</kbd>+<kbd>T</kbd></button><button class="kchip" aria-pressed="false" data-key="Ctrl+Shift+T"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd></button><button class="kchip" aria-pressed="false" data-key="Ctrl+A"><kbd>Ctrl</kbd>+<kbd>A</kbd></button><button class="kchip" aria-pressed="false" data-key="F4"><kbd>F4</kbd></button><button class="kchip" aria-pressed="false" data-key="Alt+="><kbd>Alt</kbd>+<kbd>=</kbd></button><button class="kchip" aria-pressed="false" data-key="Ctrl+Space"><kbd>Ctrl</kbd>+<kbd>Space</kbd></button></div>
+  </div>
+  <p class="cap" aria-live="polite" data-tshown style="margin:-8px 0 0">9 tips</p>
+  <ul class="tgrid" data-tgrid>
+    <li data-lv="3" data-keys="Ctrl+Shift+L" data-txt="cek total dengan filter dan status bar nyalakan filter dengan ctrl+shift+l, saring satu lini, lalu blok kolom yang dijumlah: status bar di bawah menampilkan sum. angkanya harus sama dengan hasil rumusmu. matikan lagi filternya dengan ctrl+shift+l sebelum finish."><article class="card tcard"><div style="display:flex;justify-content:space-between;align-items:center"><span class="tag">Level 3</span></div><h3 lang="id">Cek total dengan filter dan status bar</h3><p lang="id">Nyalakan filter dengan Ctrl+Shift+L, saring satu lini, lalu blok kolom yang dijumlah: status bar di bawah menampilkan Sum. Angkanya harus sama dengan hasil rumusmu. Matikan lagi filternya dengan Ctrl+Shift+L sebelum Finish.</p><div class="ks"><span style="display:flex;gap:3px;align-items:center;color:var(--muted-foreground);font-size:12px"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd></span><button class="link" data-more style="font-size:12.5px">Show more</button></div></article></li><li data-lv="3" data-keys="Shift+F3" data-txt="sumifs: kolom yang dijumlah ditulis paling depan beda dengan sumif, argumen pertama sumifs adalah kolom yang dijumlah, baru sesudahnya pasangan rentang kriteria dan kriteria. semua rentang harus sama tinggi; kalau tidak, hasilnya #value!. lupa urutannya? shift+f3 membuka insert function."><article class="card tcard"><div style="display:flex;justify-content:space-between;align-items:center"><span class="tag">Level 3</span></div><h3 lang="id">SUMIFS: kolom yang dijumlah ditulis paling depan</h3><p lang="id">Beda dengan SUMIF, argumen pertama SUMIFS adalah kolom yang dijumlah, baru sesudahnya pasangan rentang kriteria dan kriteria. Semua rentang harus sama tinggi; kalau tidak, hasilnya #VALUE!. Lupa urutannya? Shift+F3 membuka Insert Function.</p><div class="ks"><span style="display:flex;gap:3px;align-items:center;color:var(--muted-foreground);font-size:12px"><kbd>Shift</kbd>+<kbd>F3</kbd></span><button class="link" data-more style="font-size:12.5px">Show more</button></div></article></li><li data-lv="1" data-keys="Ctrl+T" data-txt="jadikan data excel table dengan ctrl+t klik satu sel di dalam data lalu tekan ctrl+t. pastikan my table has headers dicentang, lalu ok. table ikut melebar saat baris baru ditambahkan, dan tombol filter langsung terpasang di judul kolom."><article class="card tcard"><div style="display:flex;justify-content:space-between;align-items:center"><span class="tag">Level 1</span></div><h3 lang="id">Jadikan data Excel Table dengan Ctrl+T</h3><p lang="id">Klik satu sel di dalam data lalu tekan Ctrl+T. Pastikan My table has headers dicentang, lalu OK. Table ikut melebar saat baris baru ditambahkan, dan tombol filter langsung terpasang di judul kolom.</p><div class="ks"><span style="display:flex;gap:3px;align-items:center;color:var(--muted-foreground);font-size:12px"><kbd>Ctrl</kbd>+<kbd>T</kbd></span><button class="link" data-more style="font-size:12.5px">Show more</button></div></article></li><li data-lv="1" data-keys="Ctrl+Shift+T" data-txt="total row tanpa mengetik rumus klik satu sel di dalam table lalu tekan ctrl+shift+t untuk memunculkan total row di bawah table. klik sel di baris itu untuk memilih sum, count, max, atau average dari daftarnya."><article class="card tcard"><div style="display:flex;justify-content:space-between;align-items:center"><span class="tag">Level 1</span></div><h3 lang="id">Total Row tanpa mengetik rumus</h3><p lang="id">Klik satu sel di dalam Table lalu tekan Ctrl+Shift+T untuk memunculkan Total Row di bawah Table. Klik sel di baris itu untuk memilih Sum, Count, Max, atau Average dari daftarnya.</p><div class="ks"><span style="display:flex;gap:3px;align-items:center;color:var(--muted-foreground);font-size:12px"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd></span><button class="link" data-more style="font-size:12.5px">Show more</button></div></article></li><li data-lv="2" data-keys="Ctrl+A Shift+F3" data-txt="isi argumen if lewat kotak dialog ketik =if( lalu tekan ctrl+a: kotak function arguments terbuka dengan isian logical_test, value_if_true dan value_if_false, lengkap dengan hasil sementaranya. lupa nama fungsinya? shift+f3 membuka insert function."><article class="card tcard"><div style="display:flex;justify-content:space-between;align-items:center"><span class="tag">Level 2</span></div><h3 lang="id">Isi argumen IF lewat kotak dialog</h3><p lang="id">Ketik =IF( lalu tekan Ctrl+A: kotak Function Arguments terbuka dengan isian Logical_test, Value_if_true dan Value_if_false, lengkap dengan hasil sementaranya. Lupa nama fungsinya? Shift+F3 membuka Insert Function.</p><div class="ks"><span style="display:flex;gap:3px;align-items:center;color:var(--muted-foreground);font-size:12px"><kbd>Ctrl</kbd>+<kbd>A</kbd><span style="width:8px"></span><kbd>Shift</kbd>+<kbd>F3</kbd></span><button class="link" data-more style="font-size:12.5px">Show more</button></div></article></li><li data-lv="3" data-keys="F4" data-txt="syarat tambahan, pasangan tambahan setiap syarat baru di sumifs adalah satu pasangan baru: rentang kriteria lalu kriterianya. kriteria dari sel parameter dikunci supaya tidak bergeser saat rumus disalin."><article class="card tcard"><div style="display:flex;justify-content:space-between;align-items:center"><span class="tag">Level 3</span></div><h3 lang="id">Syarat tambahan, pasangan tambahan</h3><p lang="id">Setiap syarat baru di SUMIFS adalah satu pasangan baru: rentang kriteria lalu kriterianya. Kriteria dari sel parameter dikunci supaya tidak bergeser saat rumus disalin.</p><div class="ks"><span style="display:flex;gap:3px;align-items:center;color:var(--muted-foreground);font-size:12px"><kbd>F4</kbd></span></div></article></li><li data-lv="1" data-keys="Alt+=" data-txt="ringkasan cepat dengan autosum klik sel kosong di bawah atau di samping angka lalu tekan alt+= untuk menulis sum otomatis. panah kecil di tombol autosum (home → editing) juga punya max, min, average, dan count numbers."><article class="card tcard"><div style="display:flex;justify-content:space-between;align-items:center"><span class="tag">Level 1</span></div><h3 lang="id">Ringkasan cepat dengan AutoSum</h3><p lang="id">Klik sel kosong di bawah atau di samping angka lalu tekan Alt+= untuk menulis SUM otomatis. Panah kecil di tombol AutoSum (Home → Editing) juga punya Max, Min, Average, dan Count Numbers.</p><div class="ks"><span style="display:flex;gap:3px;align-items:center;color:var(--muted-foreground);font-size:12px"><kbd>Alt</kbd>+<kbd>=</kbd></span><button class="link" data-more style="font-size:12.5px">Show more</button></div></article></li><li data-lv="1" data-keys="Ctrl+Space" data-txt="rumus dengan nama kolom table saat mengetik rumus, blok isi satu kolom table dengan mouse: excel menulis nama kolomnya, misalnya table1[kode batch], bukan alamat sel. ctrl+space memilih isi kolom table tempat kursor berada."><article class="card tcard"><div style="display:flex;justify-content:space-between;align-items:center"><span class="tag">Level 1</span></div><h3 lang="id">Rumus dengan nama kolom Table</h3><p lang="id">Saat mengetik rumus, blok isi satu kolom Table dengan mouse: Excel menulis nama kolomnya, misalnya Table1[Kode Batch], bukan alamat sel. Ctrl+Space memilih isi kolom Table tempat kursor berada.</p><div class="ks"><span style="display:flex;gap:3px;align-items:center;color:var(--muted-foreground);font-size:12px"><kbd>Ctrl</kbd>+<kbd>Space</kbd></span><button class="link" data-more style="font-size:12.5px">Show more</button></div></article></li><li data-lv="3" data-keys="F4" data-txt="kriteria teks dari sel, bukan diketik nama produk yang diketik di rumus mudah salah eja dan harus diganti satu per satu. merujuk sel yang berisi nama produk membuat rekap ikut berubah begitu isi sel itu diganti."><article class="card tcard"><div style="display:flex;justify-content:space-between;align-items:center"><span class="tag">Level 3</span></div><h3 lang="id">Kriteria teks dari sel, bukan diketik</h3><p lang="id">Nama produk yang diketik di rumus mudah salah eja dan harus diganti satu per satu. Merujuk sel yang berisi nama produk membuat rekap ikut berubah begitu isi sel itu diganti.</p><div class="ks"><span style="display:flex;gap:3px;align-items:center;color:var(--muted-foreground);font-size:12px"><kbd>F4</kbd></span><button class="link" data-more style="font-size:12.5px">Show more</button></div></article></li>
+  </ul>
+  <div class="empty" data-tempty hidden><span lang="id" data-tempty-msg>Nggak ada Tips yang cocok.</span><button class="link" data-tclear>Clear filters</button></div>
+</section>
+<section class="pg" id="pg-settings" data-title="Settings">
+  <header class="phead">
+    <div class="prof">
+      <span class="avb" aria-hidden="true">EZ</span>
+      <div style="flex:1;min-width:0"><p class="lbl" style="margin:0">Settings</p><h1>El Zavier</h1>
+        <div class="chipsr"><span class="pill mute"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>Google account</span><span class="pill ok"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/></svg>Level 6</span><span class="pill risk" style="box-shadow:none"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>12-day streak</span></div></div>
+    </div>
+  </header>
+  <div class="sgrid">
+    <section class="card scard" aria-labelledby="s-ap">
+      <h2 id="s-ap"><span class="si"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></span>Appearance</h2>
+      <p lang="id">Tema disimpan di perangkat ini.</p>
+      <div class="themes" role="group" aria-label="Theme">
+        <button class="thc" data-set-theme="dark" aria-pressed="false"><span class="pv" style="background:#0b0d0c"><i style="background:#151917"></i><span class="c"><i style="background:#1c211e"></i><i style="background:linear-gradient(135deg,#151917 60%,#34d17f55)"></i></span></span><span class="lab">Dark<span class="ck"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span></span></button>
+        <button class="thc" data-set-theme="light" aria-pressed="false"><span class="pv" style="background:#f5f5f7;box-shadow:inset 0 0 0 1px #d9d9de"><i style="background:#fff;box-shadow:0 0 0 1px #d9d9de"></i><span class="c"><i style="background:#ededf0"></i><i style="background:linear-gradient(135deg,#fff 60%,#107c4133);box-shadow:0 0 0 1px #d9d9de"></i></span></span><span class="lab">Light<span class="ck"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span></span></button>
+      </div>
+    </section>
+    <section class="card scard" aria-labelledby="s-mo">
+      <h2 id="s-mo"><span class="si"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg></span>Motion</h2>
+      <p lang="id">Animasi Level Map, panel, dan kartu.</p>
+      <div class="srow"><div class="l"><b id="rm-l">Reduce motion</b><span id="rm-h">Motion also stays off whenever your device asks for less motion.</span></div><button class="sw" role="switch" aria-checked="false" aria-labelledby="rm-l" aria-describedby="rm-h" data-motion-switch></button></div>
+      <div class="mprev" aria-hidden="true"><span class="hx" data-state="active" data-current><span class="fr"></span><span class="gl"></span><span class="g"></span><span class="pl pl1"></span><span class="pl"></span><span class="sd"></span><span class="tp"><span class="ic-wrap"><span class="num">6</span></span></span></span><span class="cap" lang="id" data-mprev>Contoh: node aktif berdenyut pelan. Saat Reduce motion nyala, cuma satu cincin diam.</span></div>
+      <p class="saved" role="status" data-saved></p>
+    </section>
+    <section class="card scard" aria-labelledby="s-st">
+      <h2 id="s-st"><span class="si" style="color:var(--streak)"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg></span>Streak</h2>
+      <p lang="id">Hari berganti jam 00:00 di zona waktu ini.</p>
+      <div class="srow"><div class="l"><b>Streak time zone</b><span>Set at first login</span></div><span class="mono" style="font-weight:700">Asia/Jakarta</span></div>
+      <div class="srow"><div class="l"><b>Freezes</b><span>New ones every Monday</span></div><span class="pill freeze"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><line x1="2" x2="22" y1="12" y2="12"/><line x1="12" x2="12" y1="2" y2="22"/><path d="m20 16-4-4 4-4"/><path d="m4 8 4 4-4 4"/><path d="m16 4-4 4-4-4"/><path d="m8 20 4-4 4 4"/></svg>1 of 2 left</span></div>
+    </section>
+    <section class="card scard" aria-labelledby="s-ac">
+      <h2 id="s-ac"><span class="si"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg></span>Account</h2>
+      <p lang="id">Progres, streak, dan rekor tersimpan di akunmu.</p>
+      <div class="srow"><div class="l"><b>Signed in as El Zavier</b><span>Google account</span></div><a class="link" href="#" data-mock="Setup Guide tidak diubah di epic ini.">Setup Guide<svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a></div>
+      <div class="danger-zone"><div><b>Log out</b><div class="cap" lang="id">Keluar dari perangkat ini saja.</div></div><button class="btn danger" data-open="logout"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>Log out</button></div>
+    </section>
+  </div>
+</section></main>
+      </div>
+    </div>
+  </div>
+  
+  <div class="scrim" id="scrim"></div>
+  <div class="pop-layer amenu" id="avatar-menu" role="menu" aria-label="Account" inert>
+    <div class="mh">El Zavier<small>Google account</small></div><hr>
+    <a role="menuitem" href="pages.html#settings" data-keep><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>Settings</a>
+    <button role="menuitem" type="button" data-open="logout"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>Log out</button>
+  </div>
+  <div class="pop-layer wide streak-pop" id="streak-pop" role="dialog" aria-labelledby="sp-title" inert>
+    <div class="sp-top">
+      <div class="sp-flame anim"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg></div>
+      <div style="flex:1;min-width:0"><div class="sp-num" data-streak-n>12</div><div id="sp-title" style="font-weight:800">day streak</div></div>
+      <button class="ibtn sp-close" aria-label="Close streak details" style="align-self:flex-start;width:36px;height:36px"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+    </div>
+    <div data-streak-status style="margin:12px 0 14px;position:relative"></div>
+    <p class="lbl" style="margin:0 0 8px">This week</p>
+    <ol class="week week-wrap" data-week aria-label="This week"></ol>
+    <div class="kv" style="margin-top:14px">
+      <div><b data-longest>21 days</b><span>Longest streak</span></div>
+      <div><b data-weekdays>4/7</b><span>Days this week</span></div>
+    </div>
+    <div style="margin-top:14px">
+      <div style="display:flex;justify-content:space-between;gap:8px;font-size:12px;font-weight:700"><span data-ms-name>Next milestone · 14 days</span><span class="mono" data-ms-left>2 to go</span></div>
+      <div class="bar" style="height:8px"><i data-ms-bar style="width:86%;background:linear-gradient(90deg,var(--warning),var(--streak))"></i></div>
+      <p lang="id" class="cap" style="margin:8px 0 0" data-ms-copy>Dua hari lagi tembus 14 hari. Jangan putus, ya!</p>
+    </div>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:14px;flex-wrap:wrap">
+      <span class="pill freeze"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><line x1="2" x2="22" y1="12" y2="12"/><line x1="12" x2="12" y1="2" y2="22"/><path d="m20 16-4-4 4-4"/><path d="m4 8 4 4-4 4"/><path d="m16 4-4 4-4-4"/><path d="m8 20 4-4 4 4"/></svg>1 of 2 freezes left</span>
+      <a class="link" href="dashboard.html" data-keep>Open Dashboard<svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+    </div>
+  </div>
+  <aside class="drawer" id="drawer" aria-label="Menu" inert>
+    <div style="display:flex;align-items:center"><div class="brand"><span class="logo"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M3 15h18M9 3v18"/></svg></span><div><b>WORKING HARD</b><span>with EXCEL</span></div></div><button class="ibtn" data-close="drawer" aria-label="Close menu"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
+    
+  <p class="lbl grp" id="d-menu">Menu</p>
+  <nav aria-labelledby="d-menu"><ul class="nav">
+  <li><a href="dashboard.html" data-nav="dashboard" data-keep  ><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>Dashboard</a></li><li><a href="level-map.html" data-nav="levels" data-keep  ><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/></svg>Level Map<span class="cnt" aria-hidden="true">L6</span></a></li><li><a href="pages.html#materi" data-nav="materi" data-keep aria-current="page" ><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/></svg>Materi</a></li><li><a href="pages.html#history" data-nav="history" data-keep  ><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>History</a></li><li><a href="pages.html#records" data-nav="records" data-keep  ><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>Records</a></li><li><a href="pages.html#tips" data-nav="tips" data-keep  ><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>Tips & Tricks</a></li><li><a href="#" data-nav="setup" data-keep  data-mock="Setup Guide tidak diubah di epic ini."><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>Setup Guide</a></li>
+  </ul></nav>
+  <p class="lbl grp" id="d-gen">General</p>
+  <nav aria-labelledby="d-gen"><ul class="nav">
+    <li><a href="pages.html#settings" data-nav="settings" data-keep ><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>Settings</a></li>
+    <li><button type="button" data-open="logout"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>Log out</button></li>
+  </ul></nav>
+  <div class="sb-foot"><p>5 of 9 levels passed</p><div class="bar" role="progressbar" aria-label="Levels passed" aria-valuemin="0" aria-valuemax="9" aria-valuenow="5"><i style="width:55.5%"></i></div></div>
+  </aside>
+  <div class="dialog" id="logout-dialog" role="alertdialog" aria-modal="true" aria-labelledby="lg-t" aria-describedby="lg-d" inert>
+    <div class="dic"><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg></div>
+    <h2 id="lg-t">Log out?</h2>
+    <p id="lg-d" lang="id">Kamu akan keluar dari perangkat ini. Progres, streak, dan rekor tetap aman di akunmu.</p>
+    <div class="who"><span class="av" aria-hidden="true">EZ</span><div><b>El Zavier</b><span>Google account</span></div></div>
+    <div class="acts"><button class="btn out" data-logout-cancel>Cancel</button><button class="btn danger" data-logout-confirm><svg class="ic " viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>Log out</button></div>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</div></div>
+<script>
+const ICONS={"check":"<path d=\"M20 6 9 17l-5-5\"/>","lock":"<rect width=\"18\" height=\"11\" x=\"3\" y=\"11\" rx=\"2\"/><path d=\"M7 11V7a5 5 0 0 1 10 0v4\"/>","flame":"<path d=\"M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z\"/>","flag":"<path d=\"M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z\"/><line x1=\"4\" x2=\"4\" y1=\"22\" y2=\"15\"/>","trophy":"<path d=\"M6 9H4.5a2.5 2.5 0 0 1 0-5H6\"/><path d=\"M18 9h1.5a2.5 2.5 0 0 0 0-5H18\"/><path d=\"M4 22h16\"/><path d=\"M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22\"/><path d=\"M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22\"/><path d=\"M18 2H6v7a6 6 0 0 0 12 0V2Z\"/>","construction":"<rect x=\"2\" y=\"6\" width=\"20\" height=\"8\" rx=\"1\"/><path d=\"M17 14v7\"/><path d=\"M7 14v7\"/><path d=\"M17 3v3\"/><path d=\"M7 3v3\"/><path d=\"M10 14 2.3 6.3\"/><path d=\"m14 6 7.7 7.7\"/><path d=\"m8 6 8 8\"/>","x":"<path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/>","chevron-right":"<path d=\"m9 18 6-6-6-6\"/>","chevron-down":"<path d=\"m6 9 6 6 6-6\"/>","play":"<polygon points=\"6 3 20 12 6 21 6 3\"/>","book-open":"<path d=\"M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z\"/><path d=\"M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z\"/>","history":"<path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"/><path d=\"M3 3v5h5\"/><path d=\"M12 7v5l4 2\"/>","settings":"<path d=\"M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>","lightbulb":"<path d=\"M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5\"/><path d=\"M9 18h6\"/><path d=\"M10 22h4\"/>","map":"<path d=\"M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z\"/><path d=\"M15 5.764v15\"/><path d=\"M9 3.236v15\"/>","layout-grid":"<rect width=\"7\" height=\"7\" x=\"3\" y=\"3\" rx=\"1\"/><rect width=\"7\" height=\"7\" x=\"14\" y=\"3\" rx=\"1\"/><rect width=\"7\" height=\"7\" x=\"14\" y=\"14\" rx=\"1\"/><rect width=\"7\" height=\"7\" x=\"3\" y=\"14\" rx=\"1\"/>","graduation-cap":"<path d=\"M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z\"/><path d=\"M22 10v6\"/><path d=\"M6 12.5V16a6 3 0 0 0 12 0v-3.5\"/>","log-out":"<path d=\"M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4\"/><polyline points=\"16 17 21 12 16 7\"/><line x1=\"21\" x2=\"9\" y1=\"12\" y2=\"12\"/>","sun":"<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2\"/><path d=\"M12 20v2\"/><path d=\"m4.93 4.93 1.41 1.41\"/><path d=\"m17.66 17.66 1.41 1.41\"/><path d=\"M2 12h2\"/><path d=\"M20 12h2\"/><path d=\"m6.34 17.66-1.41 1.41\"/><path d=\"m19.07 4.93-1.41 1.41\"/>","moon":"<path d=\"M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z\"/>","snowflake":"<line x1=\"2\" x2=\"22\" y1=\"12\" y2=\"12\"/><line x1=\"12\" x2=\"12\" y1=\"2\" y2=\"22\"/><path d=\"m20 16-4-4 4-4\"/><path d=\"m4 8 4 4-4 4\"/><path d=\"m16 4-4 4-4-4\"/><path d=\"m8 20 4-4 4 4\"/>","clock":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><polyline points=\"12 6 12 12 16 14\"/>","map-pin":"<path d=\"M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0\"/><circle cx=\"12\" cy=\"10\" r=\"3\"/>","target":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><circle cx=\"12\" cy=\"12\" r=\"6\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/>","timer":"<line x1=\"10\" x2=\"14\" y1=\"2\" y2=\"2\"/><line x1=\"12\" x2=\"15\" y1=\"14\" y2=\"11\"/><circle cx=\"12\" cy=\"14\" r=\"8\"/>","sparkles":"<path d=\"M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z\"/>","search":"<circle cx=\"11\" cy=\"11\" r=\"8\"/><path d=\"m21 21-4.3-4.3\"/>","menu":"<line x1=\"4\" x2=\"20\" y1=\"12\" y2=\"12\"/><line x1=\"4\" x2=\"20\" y1=\"6\" y2=\"6\"/><line x1=\"4\" x2=\"20\" y1=\"18\" y2=\"18\"/>","monitor":"<rect width=\"20\" height=\"14\" x=\"2\" y=\"3\" rx=\"2\"/><line x1=\"8\" x2=\"16\" y1=\"21\" y2=\"21\"/><line x1=\"12\" x2=\"12\" y1=\"17\" y2=\"21\"/>","smartphone":"<rect width=\"14\" height=\"20\" x=\"5\" y=\"2\" rx=\"2\" ry=\"2\"/><path d=\"M12 18h.01\"/>","rotate-ccw":"<path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"/><path d=\"M3 3v5h5\"/>","arrow-up-right":"<path d=\"M7 7h10v10\"/><path d=\"M7 17 17 7\"/>","arrow-right":"<path d=\"M5 12h14\"/><path d=\"m12 5 7 7-7 7\"/>","calendar":"<rect width=\"18\" height=\"18\" x=\"3\" y=\"4\" rx=\"2\"/><path d=\"M16 2v4\"/><path d=\"M8 2v4\"/><path d=\"M3 10h18\"/>","keyboard":"<path d=\"M10 8h.01\"/><path d=\"M12 12h.01\"/><path d=\"M14 8h.01\"/><path d=\"M16 12h.01\"/><path d=\"M18 8h.01\"/><path d=\"M6 8h.01\"/><path d=\"M7 16h10\"/><path d=\"M8 12h.01\"/><rect width=\"20\" height=\"16\" x=\"2\" y=\"4\" rx=\"2\"/>","user":"<circle cx=\"12\" cy=\"8\" r=\"5\"/><path d=\"M20 21a8 8 0 0 0-16 0\"/>","bar-chart":"<path d=\"M3 3v18h18\"/><path d=\"M18 17V9\"/><path d=\"M13 17V5\"/><path d=\"M8 17v-3\"/>","zap":"<path d=\"M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z\"/>","zap-off":"<path d=\"M10.513 4.856 13.12 2.17a.5.5 0 0 1 .86.46l-1.377 4.317\"/><path d=\"M15.656 10H20a1 1 0 0 1 .78 1.63l-1.72 1.773\"/><path d=\"M16.273 16.273 10.88 21.83a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14H4a1 1 0 0 1-.78-1.63l4.507-4.643\"/><path d=\"m2 2 20 20\"/>","globe":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20\"/><path d=\"M2 12h20\"/>","trending-up":"<polyline points=\"22 7 13.5 15.5 8.5 10.5 2 17\"/><polyline points=\"16 7 22 7 22 13\"/>","info":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 16v-4\"/><path d=\"M12 8h.01\"/>","shield-check":"<path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\"/><path d=\"m9 12 2 2 4-4\"/>","book":"<path d=\"M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20\"/>","grid":"<rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"3\"/><path d=\"M3 9h18M3 15h18M9 3v18\"/>","star":"<path d=\"M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z\"/>","external":"<path d=\"M15 3h6v6\"/><path d=\"M10 14 21 3\"/><path d=\"M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6\"/>"};
+/* Shared mockup behaviour: toolbar (device / theme / motion), layers (menu, popover, drawer, dialog), streak popover, Logout confirm. */
+(function(){
+  const root=document.documentElement;
+  const q=new URLSearchParams(location.search);
+  const $=(s,el=document)=>el.querySelector(s), $$=(s,el=document)=>[...el.querySelectorAll(s)];
+  window.$=$; window.$$=$$;
+  window.ic=(n,c='')=>`<svg class="ic ${c}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]||''}</svg>`;
+  window.reduced=()=>root.dataset.motion==='reduce'||matchMedia('(prefers-reduced-motion: reduce)').matches;
+  /* Hex node markup (same as the build helper) */
+  window.hexHTML=(o)=>{
+    const tag=o.tag||'button';
+    const sparks=o.sparks===false?'':[0,60,120,180,240,300].map(a=>`<span class="sp" style="--a:${a}deg"></span>`).join('');
+    const attrs=o.attrs||'';
+    return `<${tag} class="hx ${o.size?'sz-'+o.size:''} ${o.cls||''}" data-state="${o.state}"${o.final?' data-final':''}${o.current?' data-current':''} ${tag==='button'?'type="button"':''} ${attrs}>`+
+      `<span class="fr"></span><span class="gl"></span><span class="g"></span><span class="pl pl1"></span><span class="pl"></span><span class="sd"></span>`+
+      `<span class="tp"><span class="ic-wrap">${o.content||''}</span></span><span class="fx"></span>${sparks}</${tag}>`;
+  };
+
+  /* ---------- toolbar ---------- */
+  const setTheme=t=>{root.dataset.theme=t;$$('[data-set-theme]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.setTheme===t)));};
+  const setDevice=d=>{root.dataset.device=d;$$('[data-set-device]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.setDevice===d)));window.dispatchEvent(new Event('mk-device'));};
+  const setMotion=m=>{ if(m==='reduce')root.dataset.motion='reduce'; else delete root.dataset.motion;
+    $$('[data-set-motion]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.setMotion===(m==='reduce'?'reduce':'full'))));
+    $$('[data-motion-switch]').forEach(s=>s.setAttribute('aria-checked',String(m==='reduce')));
+    window.dispatchEvent(new Event('mk-motion'));};
+  window.mk={setTheme,setDevice,setMotion};
+  setTheme(q.get('theme')||'dark');
+  setDevice(q.get('device')||(innerWidth<700?'phone':'desktop'));
+  setMotion(q.get('motion')||(matchMedia('(prefers-reduced-motion: reduce)').matches?'reduce':'full'));
+  document.addEventListener('click',e=>{
+    const t=e.target.closest('[data-set-theme]'); if(t){setTheme(t.dataset.setTheme);return;}
+    const d=e.target.closest('[data-set-device]'); if(d){setDevice(d.dataset.setDevice);return;}
+    const m=e.target.closest('[data-set-motion]'); if(m){setMotion(m.dataset.setMotion);return;}
+    const sw=e.target.closest('[data-motion-switch]'); if(sw){setMotion(sw.getAttribute('aria-checked')==='true'?'full':'reduce');return;}
+  });
+  const tb=$('.mk-tb'); const fit=()=>root.style.setProperty('--tbh',tb.offsetHeight+'px'); fit(); addEventListener('resize',fit);
+
+  /* ---------- layers ---------- */
+  const stack=[];
+  const scrim=$('#scrim');
+  window.openLayer=(el,trigger,opts={})=>{
+    if(stack.some(l=>l.el===el))return;
+    stack.push({el,trigger,opts}); el.classList.add('on'); el.removeAttribute('inert');
+    if(trigger)trigger.setAttribute('aria-expanded','true');
+    if(opts.scrim){scrim.classList.add('on');}
+    const f=opts.focus?$(opts.focus,el):el.querySelector('button,a,[tabindex]');
+    if(f)setTimeout(()=>f.focus({preventScroll:true}),reduced()?0:40);
+    opts.onOpen&&opts.onOpen();
+  };
+  window.closeLayer=(el)=>{
+    const i=el?stack.findIndex(l=>l.el===el):stack.length-1; if(i<0)return;
+    const [l]=stack.splice(i,1); l.el.classList.remove('on'); l.el.setAttribute('inert','');
+    if(l.trigger){l.trigger.setAttribute('aria-expanded','false');l.trigger.focus({preventScroll:true});}
+    if(!stack.some(s=>s.opts.scrim))scrim.classList.remove('on');
+    l.opts.onClose&&l.opts.onClose();
+  };
+  window.isOpen=el=>stack.some(l=>l.el===el);
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&stack.length){e.preventDefault();closeLayer();}});
+  scrim.addEventListener('click',()=>{const top=stack[stack.length-1]; if(top&&!top.opts.modalNoDismiss)closeLayer();});
+  document.addEventListener('pointerdown',e=>{ // light dismiss for non-scrim layers
+    const top=stack[stack.length-1]; if(!top||top.opts.scrim||top.opts.persistent)return;
+    if(top.el.contains(e.target)||(top.trigger&&top.trigger.contains(e.target)))return; closeLayer();
+  });
+  const dev=$('.mk-device');
+  const place=(el,anchor,align='right')=>{
+    const d=dev.getBoundingClientRect(), a=anchor.getBoundingClientRect();
+    const narrow=d.width<640;
+    el.style.top=(a.bottom-d.top+8)+'px';
+    if(narrow&&el.classList.contains('wide')){el.style.left='12px';el.style.right='12px';}
+    else if(align==='right'){el.style.right=Math.max(8,d.right-a.right)+'px';el.style.left='auto';}
+    else {el.style.left=(a.left-d.left)+'px';el.style.right='auto';}
+  };
+  const toggle=(el,trigger,opts)=>isOpen(el)?closeLayer(el):openLayer(el,trigger,opts);
+
+  /* avatar menu */
+  const am=$('#avatar-menu');
+  $$('[data-open="avatar"]').forEach(b=>b.addEventListener('click',()=>{place(am,b);toggle(am,b);}));
+  /* streak popover */
+  const sp=$('#streak-pop');
+  $$('[data-open="streak"]').forEach(b=>b.addEventListener('click',()=>{place(sp,b);toggle(sp,b,{focus:'.sp-close'});}));
+  $$('.sp-close').forEach(b=>b.addEventListener('click',()=>closeLayer(sp)));
+  /* drawer */
+  const dr=$('#drawer');
+  $$('[data-open="drawer"]').forEach(b=>b.addEventListener('click',()=>openLayer(dr,b,{scrim:true})));
+  $$('[data-close="drawer"]').forEach(b=>b.addEventListener('click',()=>closeLayer(dr)));
+  /* Logout confirmation (alertdialog) */
+  const lg=$('#logout-dialog');
+  window.openLogout=(trigger)=>{ while(stack.length&&!stack[stack.length-1].opts.scrim)closeLayer(); if(isOpen(dr))closeLayer(dr);
+    resetLogout(); openLayer(lg,trigger,{scrim:true,modalNoDismiss:true,focus:'[data-logout-cancel]'}); };
+  const resetLogout=()=>{const b=$('[data-logout-confirm]',lg);b.disabled=false;b.innerHTML=ic('log-out')+'Log out';$('[data-logout-cancel]',lg).disabled=false;};
+  document.addEventListener('click',e=>{const t=e.target.closest('[data-open="logout"]'); if(t){e.preventDefault();openLogout(t);}});
+  $('[data-logout-cancel]',lg).addEventListener('click',()=>closeLayer(lg));
+  $('[data-logout-confirm]',lg).addEventListener('click',e=>{const b=e.currentTarget;b.disabled=true;$('[data-logout-cancel]',lg).disabled=true;b.innerHTML='<span class="spin"></span>Logging out…';
+    setTimeout(()=>{closeLayer(lg);toast('Mockup: di aplikasi, kamu keluar lalu masuk ke halaman Login.');},1100);});
+  /* toast */
+  let tt; window.toast=(m)=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2600);};
+  $$('[data-mock]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();toast(a.dataset.mock);}));
+
+  /* streak sample → chip, popover (and any [data-week] strip on the page) */
+  window.applyStreak=(s)=>{
+    $$('[data-streak-n]').forEach(e=>e.textContent=s.n);
+    $$('.chip-streak').forEach(c=>{c.dataset.today=s.todayDone?'done':'pending';c.setAttribute('aria-label',`Streak: ${s.n} days, ${s.todayDone?'done today':'not yet today'}. Open streak details`);});
+    $$('[data-week]').forEach(w=>renderWeek(w,s.todayIdx,s.todayDone,s.frozenIdx));
+    const left=s.msLeft, h=Math.floor(left/3.6e6), m=Math.floor(left%3.6e6/6e4);
+    $$('[data-streak-status]').forEach(e=>e.innerHTML=s.todayDone?`<span class="pill ok">${ic('check')}Done today</span>`:`<span class="pill risk">${ic('clock')}Not yet today · ${h}h ${m}m left</span>`);
+    const days=Array.from({length:s.todayIdx+1},(_,i)=>i<s.todayIdx?(i===s.frozenIdx?0:1):(s.todayDone?1:0)).reduce((a,b)=>a+b,0);
+    $$('[data-weekdays]').forEach(e=>e.textContent=`${days}/7`);
+    $$('[data-longest]').forEach(e=>e.textContent=`${s.longest} days`);
+    const ms=[3,7,14,30,60,100].find(x=>x>s.n)||s.n+50, prev=[0,3,7,14,30,60,100].filter(x=>x<=s.n).pop();
+    $$('[data-ms-left]').forEach(e=>e.textContent=`${ms-s.n} to go`);
+    $$('[data-ms-bar]').forEach(e=>e.style.width=Math.round((s.n-prev)/(ms-prev)*100)+'%');
+    $$('[data-ms-name]').forEach(e=>e.textContent=`Next milestone · ${ms} days`);
+    const word=['','Satu','Dua','Tiga','Empat','Lima','Enam','Tujuh'][ms-s.n]||String(ms-s.n);
+    $$('[data-ms-copy]').forEach(e=>e.textContent=`${word} hari lagi tembus ${ms} hari. Jangan putus, ya!`);
+  };
+  window.SAMPLE_TODAY=(()=>{const d=new Date();return (d.getDay()+6)%7;})();
+
+  /* streak popover content (sample week, relative to "today") */
+  window.renderWeek=(el,todayIdx,todayDone,frozenIdx)=>{
+    const names=['M','T','W','T','F','S','S'], full=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+    el.innerHTML=names.map((n,i)=>{
+      let s='future',g='';
+      if(i<todayIdx){s=i===frozenIdx?'frozen':'done';g=s==='frozen'?ic('snowflake'):ic('check');}
+      else if(i===todayIdx){s=todayDone?'today-done':'today';g=todayDone?ic('check'):'?';}
+      const word={done:'practised',frozen:'frozen','today-done':'practised',today:'not yet',future:'upcoming'}[s];
+      return `<li data-s="${s}"><span class="dn" aria-hidden="true">${n}</span><span class="dd" aria-hidden="true">${g}</span><span class="sr">${i===todayIdx?'Today':full[i]}: ${word}</span></li>`;
+    }).join('');
+  };
+})();
+
+(function(){ /* keep toolbar state across mockup links */
+  document.addEventListener('click',e=>{const a=e.target.closest('a[data-keep]'); if(!a||a.dataset.mock)return; const u=new URL(a.getAttribute('href'),location.href);
+    const r=document.documentElement; u.searchParams.set('theme',r.dataset.theme); u.searchParams.set('device',r.dataset.device); if(r.dataset.motion)u.searchParams.set('motion','reduce'); else u.searchParams.delete('motion');
+    if(u.pathname===location.pathname&&u.hash){e.preventDefault();history.replaceState(null,'',u.search+u.hash);window.dispatchEvent(new HashChangeEvent('hashchange'));return;}
+    a.href=u.toString();});
+})();
+
+const PAGES=['materi','history','records','tips','settings'];
+function show(p,anim=true){ if(!PAGES.includes(p))p='materi';
+  $$('.pg').forEach(s=>{const on=s.id==='pg-'+p; s.classList.toggle('on',on); s.classList.remove('enter'); if(on&&anim&&!reduced()){void s.offsetWidth;s.classList.add('enter');}});
+  $$('[data-nav]').forEach(a=>{ if(a.dataset.nav===p)a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current'); });
+  const t=$('#pg-'+p).dataset.title; $('[data-hd-title]').innerHTML=t; document.title=t.replace('&amp;','&')+' · Penyegaran UI mockup';
+  $('[data-page]').value=p; $('#vp').scrollTop=0; if(isOpen($('#drawer')))closeLayer($('#drawer'));
+}
+addEventListener('hashchange',()=>show(location.hash.slice(1)));
+$('[data-page]').addEventListener('change',e=>{history.replaceState(null,'',location.search+'#'+e.target.value);show(e.target.value);});
+/* Materi: search + level chips */
+let mlv='all';
+function mfilter(){const q=$('[data-msearch]').value.trim().toLowerCase(); let any=0;
+  $$('.mcard').forEach(c=>{const lvOk=mlv==='all'||c.dataset.lv===mlv; let n=0;
+    $$('.topics li',c).forEach(li=>{const a=li.querySelector('a'), t=a.querySelector('.t'); const ok=!q||a.dataset.t.includes(q); li.hidden=!ok; if(ok)n++;
+      t.innerHTML=q&&ok?(()=>{const tx=t.textContent,i=tx.toLowerCase().indexOf(q);return i<0?tx:tx.slice(0,i)+'<mark>'+tx.slice(i,i+q.length)+'</mark>'+tx.slice(i+q.length);})():t.textContent;});
+    c.hidden=!lvOk||n===0; if(!c.hidden)any++;});
+  $('[data-mempty]').hidden=any>0;}
+$('[data-msearch]').addEventListener('input',mfilter);
+$('[data-mchips]').addEventListener('click',e=>{const b=e.target.closest('.fchip');if(!b)return;mlv=b.dataset.lv;$$('.fchip',b.parentElement).forEach(x=>x.setAttribute('aria-pressed',String(x===b)));mfilter();});
+/* History chips */
+$('[data-hchips]').addEventListener('click',e=>{const b=e.target.closest('.fchip');if(!b)return;$$('.fchip',b.parentElement).forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
+  const k=b.dataset.k; $$('[data-hlist] li').forEach(li=>li.hidden=!(k==='all'||li.dataset.kind===k));
+  $$('[data-hlist] .hlist').forEach(ul=>{const vis=[...ul.children].some(li=>!li.hidden); ul.hidden=!vis; ul.previousElementSibling.hidden=!vis;});
+  if(k==='Ujian')toast('Belum ada percobaan Ujian Akhir.');});
+/* Tips: level, shortcut, search */
+let tlv='all', tkey=null;
+function tfilter(){const q=$('[data-tsearch]').value.trim().toLowerCase(); let n=0;
+  $$('[data-tgrid] li').forEach(li=>{const ok=(tlv==='all'||li.dataset.lv===tlv)&&(!tkey||li.dataset.keys.split(' ').includes(tkey))&&(!q||li.dataset.txt.includes(q)); li.hidden=!ok; if(ok)n++;});
+  $('[data-tshown]').textContent=n===1?'1 tip':n+' tips';
+  $('[data-tempty]').hidden=n>0;
+  if(!n)$('[data-tempty-msg]').textContent=q?(tlv==='all'?'Nggak ada Tips yang cocok dengan "'+q+'".':'Nggak ada Tips Level '+tlv+' yang cocok dengan "'+q+'".'):(tlv==='all'?'Belum ada Tips — selesaikan latihan dulu, ya.':'Belum ada Tips untuk Level '+tlv+' — selesaikan latihan dulu, ya.');}
+$('[data-tsearch]').addEventListener('input',tfilter);
+$('[data-tchips]').addEventListener('click',e=>{const b=e.target.closest('.fchip');if(!b)return;tlv=b.dataset.lv;$$('.fchip',b.parentElement).forEach(x=>x.setAttribute('aria-pressed',String(x===b)));tfilter();});
+$$('.kchip').forEach(b=>b.addEventListener('click',()=>{tkey=tkey===b.dataset.key?null:b.dataset.key;$$('.kchip').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.key===tkey)));tfilter();}));
+$('[data-tclear]').addEventListener('click',()=>{tlv='all';tkey=null;$('[data-tsearch]').value='';$$('[data-tchips] .fchip').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.lv==='all')));$$('.kchip').forEach(x=>x.setAttribute('aria-pressed','false'));tfilter();});
+$$('[data-more]').forEach(b=>b.addEventListener('click',()=>{const c=b.closest('.tcard');const o=c.hasAttribute('data-open');if(o)c.removeAttribute('data-open');else c.setAttribute('data-open','');b.textContent=o?'Show more':'Show less';}));
+/* Settings: saved line */
+addEventListener('mk-motion',()=>{const s=$('[data-saved]'); if(s){s.textContent='Saved on this device.';}});
+$$('[data-ago]').forEach(p=>{const d=new Date();d.setDate(d.getDate()-+p.dataset.ago);p.textContent=new Intl.DateTimeFormat('id-ID',{weekday:'long',day:'numeric',month:'short',year:'numeric'}).format(d);});
+applyStreak({n:12,todayIdx:SAMPLE_TODAY,todayDone:true,frozenIdx:SAMPLE_TODAY>2?1:-1,longest:21,msLeft:0});
+show(location.hash.slice(1)||'materi',false);
+
+</script>
+</body>
+</html>

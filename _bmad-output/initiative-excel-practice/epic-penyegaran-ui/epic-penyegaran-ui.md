@@ -3,7 +3,7 @@ type: epic
 title: "Penyegaran UI"
 parent: initiative-excel-practice
 covers: []
-after: [7]
+after: []
 assignee: ""
 risk: medium
 ---

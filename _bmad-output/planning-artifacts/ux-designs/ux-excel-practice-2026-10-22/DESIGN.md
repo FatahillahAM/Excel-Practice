@@ -540,3 +540,94 @@ Brand layer:
 | Cap 3D tilt at ~25° and the Score Badge at one turn | Spin or Z-rotate large objects, or scroll-scrub an outcome (score, badge, pass/fail) |
 | Animate glows via a pseudo-element's opacity/transform | Animate `box-shadow` or `filter: blur()` in loops |
 | Treat the Excel logo as a private-use asset (Microsoft trademark) | Ship the Excel logo if the app is ever shared — swap for an own spreadsheet glyph |
+
+## Penyegaran UI (epic 9)
+
+Spec for tickets 9.2–9.7. Mockups (dark default; toolbar: Desktop / Phone 360 px, Dark / Light, Reduced motion): [mockups/refresh/index.html](mockups/refresh/index.html) · [level-map](mockups/refresh/level-map.html) · [dashboard](mockups/refresh/dashboard.html) · [pages](mockups/refresh/pages.html). Tokens are the ones above (`src/app/globals.css`); epic 9 adds no new color token. Where this section and the older Dashboard/Level Map rules above differ, **this section wins** (e.g. the Dashboard now carries more than two heroes, and the Level Map path uses hex nodes). Texts: titles, buttons and labels in English, hints and messages in casual Indonesian, as in the rest of the app.
+
+### Hex node (3D, CSS only)
+
+- **Shape:** one rounded flat-top hexagon `clip-path` (`--hex`, w:h = 1:0.866) shared by every layer. No images, no WebGL, no library.
+- **Sizes** (`--s` width / `--d` extrusion depth): level 84/10 · Test 56/7 · Ujian Akhir 116/13 · mini (Dashboard, Materi, Records lists) 36/5. Below 460 px width every Level Map size × 0.82.
+- **Layers, bottom → top:** `fr` focus/selected ring (hex, `{colors.ring}`, −5 px outset) · `gl` radial glow (`{colors.glow-soft}`; not a `filter`, which `clip-path` would cut) · `g` ground shadow (ellipse under the node, `--ground`: dark `rgba(0,0,0,.55)`, light `rgba(20,30,25,.22)`; hidden on mini) · `pl`×2 pulse · `sd` side (offset `--d` down; horizontal gradient: 82% side + black at the edges → `--side`) · `tp` top (optional rim of `--rim-w`, face gradient 170° `--top-a` → `--top-b`, white 28% → 0 highlight with `soft-light`; holds the icon or number) · `fx` burst · `sp` sparks.
+- **States:**
+
+| State | Top face | Side | Icon | Rim |
+|---|---|---|---|---|
+| passed | `primary` mixed 78% with white → `primary` (light: 82%) | `{colors.primary-edge}` | check, `primary-foreground` | — |
+| active (current level) | `chart-3` 60% in `primary` → `primary` | `primary-edge` | level number, mono 800 | — + pulse |
+| open (Test ready, Ujian Akhir open) | `card` | `primary-edge` | `primary` | 3 px `primary` |
+| locked | `muted` 82% in `card` → `muted` | `--side-locked` (`muted` 55% in black; light 78%) | lock, `muted-foreground` | 1.5 px `input-border` |
+| uc (Under Construction) | hatch `warning` 18% in `card` / `uc-hatch`, −45°, 6 px | `uc-hatch` 60% in black | construction, `warning` | 2 px `warning` |
+| Ujian Akhir (`data-final`) | same state rules on a `records-surface` → `records-surface-end` island; flag icon | | | 2 px |
+
+- **Current node** (`data-current`): two `pl` layers, `{colors.glow}`, `scale 1 → 1.65`, opacity .75 → 0, 2.4 s `--ease-cinematic`, infinite, second one 1.2 s later. Reduced motion: one still ring (opacity .5, scale 1.28).
+- **Labels:** "LEVEL n" (`label` type, `primary` when reachable) + name (`h3` 800) + status line (`muted-foreground`, mono numbers). They sit left of the node when the path swings right, right otherwise; Ujian Akhir and the side track label sit below.
+
+### Level Map path
+
+- Board = Level Path card with the A–H column strip and cell grid. Node order: L1, Test L1, L2, … L9, Test L9, Ujian Akhir.
+- x = center + `A · f(i)`, `f(i) = −sin((i+2)·π/4)`, `A = min(150, W·0.25)` (phone 0.27). Vertical step: Test 92 px, level 104 px, Ujian Akhir 132 px (× 0.82 under 460 px).
+- Road: three SVG strokes along a smooth curve through the nodes, `road-side` (darker, +4 px down), `road`, `road-dots`; the done part repeats as `done-side` + `done` in `primary` with `pathLength=100` (drawn by dash offset).
+- Side track (Co-authoring, CAP-15): uc node right of L8 at x = center + `A·1.12`, joined to L8 by a dashed `warning` spur, label "Side track" + name + "Under Construction" below.
+- Callout above the current node: "Next · Practice n" / "Start Test" / "Start Ujian Akhir" / "Lulus · try again", bobbing 2.4 s (static under reduced motion).
+
+### Motion
+
+All easings are the existing `--ease-bouncy` `cubic-bezier(.34,1.56,.64,1)` and `--ease-cinematic` `cubic-bezier(.16,1,.3,1)`. Only `transform` and `opacity` animate (and SVG `stroke-dashoffset`); never `box-shadow`, `filter` or layout.
+
+| Moment | Spec |
+|---|---|
+| Opener (Level Map, first view per visit, ≈3 s) | scene fade .4 s → laptop rises .9 s, lid opens .95 s @.15 s, screen on .35 s @.75 s · Excel tile flips in 1.2 s @.1 s · mini board rises .85 s @.45 s, its trail draws .7 s @1.05 s, mini hexes pop .35 s bouncy, 60 ms stagger · formula chips drift in .7 s, 110 ms stagger, then float 6 s · light sweep 1.1 s @1.2 s · real board tilts in from `rotateX(22deg)` .95 s @1.15 s · nodes pop .5 s bouncy from 1.45 s, 48 ms stagger · road fades in @1.5 s · done trail draws 1.1 s @1.75 s · callout pops @2.55 s. Any key, click or wheel skips to the end frame. A "Replay intro" icon button (top right of the scene) replays it. |
+| Node press | pointerdown: top face sinks `0.75 × --d` (.14 s ease-out), side stays → looks pressed. |
+| Node pop (reachable node) | click: top `hx-pop` .42 s bouncy (sink → +6 px & scale 1.09 → settle), `fx` burst `glow-strong` scale .9 → 1.9 .5 s, 6 sparks fly out .55 s. The panel opens 170 ms after the click. |
+| Locked / uc node | shake .4 s (±5 px, ±3°) and the panel still opens with the unlock rule. |
+| Panel in / out (desktop, sheet) | in `translateX(48px)`+fade .48 s cinematic; out `translateX(40px)` .22 s ease-in; rows stagger 45 ms (+80 ms) from `translateX(18px)`; switching level: content swap-out .14 s to the left, then rows stagger in. |
+| Bottom sheet (phone) | in `translateY(100%) → 0` .38 s cinematic, rows from `translateY(14px)`; scrim fades .2 s. |
+| Page / card entrance | page content `page-drop` .22 s; Dashboard cards rise 12 px .5 s cinematic, 60 ms stagger (first load only). |
+| Hover | cards lift 2–4 px with bouncy .25 s, border → `{colors.glow}`. |
+| Reduced motion (OS setting **or** Settings switch) | all animations and transitions off; static styles are the end frame; pulse → still ring; no opener, the panel opens at once; callout and floats still. |
+
+### Level Detail Panel
+
+- **≥1024 px:** inline sticky column next to the board (grid `minmax(0,1fr) 430px`). Before anything is picked it shows the empty state "No level selected" + hint; after the opener the current level opens by itself.
+- **640–1023 px:** right sheet over a scrim (`{spacing.panel-width}`), close button + Esc.
+- **<640 px:** bottom sheet (`role="dialog"`, grab handle, max 88% height, scrim). Start is replaced by the phone message ("Latihan dikerjakan di Excel laptop, ya. …").
+- Content top → bottom: mini hex + "LEVEL n · STATE" + name + functions (mono) · pips + "n/5 practices done" · practice rows (status circle, "Done · Best 90 · 04:43", Materi link) · Test row (locked rule or Ready) · sticky footer with the primary action.
+- Header streak chip opens the **Streak popover** (same content as the Dashboard streak card, compact: number, today state, this week, longest, next milestone, freezes, "Open Dashboard").
+
+### Dashboard (R3)
+
+- **Grid ≥1024 px:** 12 columns, gap 20. Left `span 8`: Continue → stats row (3 tiles) → Progress per level. Right rail `span 4`: Streak → Ujian Akhir → (nothing else). Full width last row: Tip of the day.
+- **<1024 px:** one column in this order: greeting → Continue → Streak → Stats → Ujian Akhir → Progress per level → Tip. Phone: stats 2 + 1, levels list one column, Continue hides the big hex and Start (phone message instead).
+- **Greeting row:** "Good morning / afternoon / evening, {name}" with sun/moon icon by local hour (<4 "Still up", <11 morning, <18 afternoon, else evening), `h1` "Dashboard", one Indonesian status line. Clock card: `HH:MM` mono 30 px (live, minute tick), date `id-ID` long, chip "WIB · Asia/Jakarta" (streak time zone), optional "Add location" chip → browser permission → city name; denied or no reverse-geocoding = chip stays "Add location".
+- **Continue card:** label "CONTINUE", "Level n · name", Indonesian remaining line, pips, Start (primary), Materi link, big active hex (120/14) linking to the Level Map. Ujian Akhir phase: pips = passes in a row, "Start Ujian Akhir".
+- **Streak card:** gradient numeral (`warning` → `streak`, 96 px display, tabular), "day streak", flame `streak-vivid` · status pill (Done today / "Not yet today · Xh Ym left") · this-week row (done / today-done / today / frozen / missed / future) · Longest streak + Days this week · next milestone bar (3/7/14/30/60/100) · last 4 weeks heat grid (7 × 4, 16 px cells) · at-risk message + "Use freeze" · freeze pill. At risk = numeral at .88 opacity, desaturated.
+- **Stat tiles:** label with icon, mono 30 px value, delta or tag, a tiny graphic (sparkline of the last 10 scores; practice/Test mix bar; 7 bars of minutes this week, frozen day outlined in `chart-2`), caption.
+- **Progress per level:** conic ring "5/9" + caption, 2-column list of 9 rows: mini hex, "n · name", "Test ✓" / "3/5" / "Locked", 5 practice segments + 1 wider Test segment. Active row tinted `accent` with `glow` outline. Each row links to the Level Map.
+- **Ujian Akhir card:** `records-surface` gradient, "FINAL EXAM", 5 pass dots (`records-accent` + check when passed), "n/5 passes in a row", locked line "Pass Test Level 9 to unlock." or Start.
+- **Tip of the day:** bulb tile `warning-soft`, source "From Level n · Practice n", title, body, keys in Kbd, "Another tip", "All Tips →". Pick is stable per day.
+
+### Page patterns (Materi, History, Records, Tips & Tricks, Settings)
+
+Shared: a **page header card** (radius 24, `card` + green radial haze top right + faded cell grid on the right half; `h1` 32 px 850; Indonesian intro line; optional decorative hex trio on the right, hidden on phone) followed by the page body; filter chips (`fchip`, pressed = inverted) scroll sideways on phone; every search/filter has an empty state (dashed box, Indonesian message, "Clear filters").
+
+- **Materi:** header with search + "45 topics · 9 levels" · **Up next** strip (active hex, "Up next · Level 6", lesson title, "Read") · level chips L1–L9 with counts · 2-column level cards (header: mini hex, "LEVEL n · Passed/Active", name, function chips; body: numbered topic rows, 44 px min, hover slides 3 px) · search highlights the match with `mark` (`warning-soft`).
+- **History:** header with 4 mini stats (graded attempts, average score, scores of 100, time practised) · "Last 14 attempts" bar chart (90 line dashed; Test bars `chart-3` → `primary`) · chips All / Practice / Test / Ujian Akhir with counts · rows grouped by day ("Today", "Yesterday", then `id-ID` weekday date): score ring (≥90 `primary`, 70–89 `foreground`, <70 `input-border`, calm—no red), item, level name + time of day, pills (New record, Passed, n hint), duration mono, chevron. Phone: pills wrap under the name, chevron hidden.
+- **Records:** inverted hero on `records-surface` (Personal bests, newest record big mono with `records-accent` colon, items with a record, fastest overall) · 3-column level cards (2 at tablet, 1 on phone): header with mini hex, rows "Practice n ★" (best of the level in `primary`) + score · date + time mono + Practice again icon button (desktop only) · Ujian Akhir card dashed until unlocked.
+- **Tips & Tricks:** header with search + count · featured Tip of the day strip · level chips + **Shortcuts** row (Kbd chips; one at a time filters tips by that key) · live count "n tips" · 3-column tip cards (top accent bar `primary` → `chart-3`, level tag, title, 4-line clamp + "Show more", keys).
+- **Settings:** profile header (72 px gradient initials tile, name, chips Google account / Level n / streak; no email) · 2-column cards: Appearance (two theme preview cards with check), Motion (Reduce motion switch + live preview hex: pulse vs still ring; "Saved on this device." after change), Streak (time zone, freezes; read-only), Account (signed in as, Setup Guide link, danger zone with Log out).
+
+### Logout dialog
+
+- Every Log out (sidebar, drawer, avatar menu, Settings) opens a confirm `alertdialog`; nothing logs out directly. Focus starts on **Cancel**; Esc = Cancel; a scrim click does nothing (alertdialog).
+- Content: `destructive-soft` icon tile, "Log out?", "Kamu akan keluar dari perangkat ini. Progres, streak, dan rekor tetap aman di akunmu.", account row (initials, name, "Google account"), actions Cancel (outline) + Log out (danger). Confirm shows a spinner "Logging out…" and disables both buttons until the redirect to Login.
+- Desktop: centered, 420 px, `dialog-in`. Phone: bottom-anchored card with 16 px margin, buttons full width, Log out on top.
+
+### Phone (360 px) rules
+
+- Container breakpoints: `<1024` one column / sheets; `<640` phone layout; `<460` Level Map scale 0.82; `<420` header controls 36–40 px.
+- No horizontal page scroll at 360 px; only chip rows and the shortcut row scroll sideways.
+- Start actions are replaced by the phone message; Practice again buttons hidden.
+- Touch targets ≥ 44 px (topic rows, history rows, chips 36 px tall with 8 px gaps).
+- Phone motion: transform/opacity only, no blur or `backdrop-filter` inside animations.
