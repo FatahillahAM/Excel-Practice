@@ -1,4 +1,6 @@
-import { Lock } from "lucide-react";
+import { Check, Construction, Flag, Lock, Trophy } from "lucide-react";
+import type { CSSProperties, ReactNode } from "react";
+import { HexNode } from "@/components/levels/hex-node";
 import { FinalExamCounter } from "@/components/final-exam/final-exam-counter";
 import { STATE_ICON, STATE_LABEL } from "@/components/levels/level-node";
 import type { LevelModule } from "@/core/content/level-module";
@@ -27,18 +29,62 @@ const CAPTION = "text-xs leading-[1.4] font-medium";
 const VALUE = "font-mono text-[15px] font-semibold text-muted-foreground tabular-nums";
 /** An item without a graded (or timed) attempt yet. */
 const NO_VALUE = "—";
-const PANEL = "flex w-full max-w-[430px] flex-col gap-[14px] rounded-lg border border-border bg-card p-4 sm:p-[22px]";
-const HEADING = "text-[32px] leading-[1.1] font-[850] tracking-[-0.025em] outline-none";
+/** The panel card (`globals.css` › Level Detail Panel): head, a body that scrolls, the foot with the Primary Button. */
+const PANEL = "lp";
+const MINI_ICON = "size-[13px] stroke-3";
+
+/** A part's place in the staggered entrance (DESIGN.md › Motion › Panel in: 45 ms apart). */
+const order = (index: number) => ({ "--k": index }) as CSSProperties;
+
+/** The head's look: open (glow haze), locked, Under Construction (hatch), the Ujian Akhir (records island). */
+type Tone = "open" | "locked" | "uc" | "final";
 
 /** The eyebrow: the state icon, "Level N · <state>" (or the state alone without a number). */
 function Eyebrow({ number, state }: { number: number | null; state: LevelState }) {
   const Icon = STATE_ICON[state];
-  const open = state === "active" || state === "passed";
   return (
-    <p data-slot="panel-eyebrow" className={cn(LABEL, "flex items-center gap-1.5", open ? "text-primary" : "text-muted-foreground")}>
+    <p data-slot="panel-eyebrow" className={cn(LABEL, "lp-eb")}>
       <Icon aria-hidden="true" className={cn("size-3.5", state === "locked" && "text-warning")} />
       {number !== null ? `Level ${number} · ${STATE_LABEL[state]}` : STATE_LABEL[state]}
     </p>
+  );
+}
+
+/**
+ * The panel head (9.3 mockup): the mini hex of the node, the eyebrow, the
+ * name (focus target on open) and the functions. The Close button is the
+ * Level Map's (it sits over the head's top right corner).
+ */
+function PanelHead({
+  tone,
+  hex,
+  headingId,
+  number,
+  state,
+  name,
+  functions,
+}: {
+  tone: Tone;
+  hex: ReactNode;
+  headingId: string;
+  number: number | null;
+  state: LevelState;
+  name: string;
+  functions?: readonly string[];
+}) {
+  return (
+    <header className="lp-head" data-tone={tone}>
+      <span className="lp-anim" style={order(0)}>
+        {hex}
+      </span>
+      <div className="lp-anim min-w-0" style={order(1)}>
+        <Eyebrow number={number} state={state} />
+        <h2 id={headingId} lang="id" className="lp-title" tabIndex={-1}>
+          {name}
+        </h2>
+        {functions && functions.length > 0 && <p className="lp-fn">{functions.join(" · ")}</p>}
+      </div>
+    </header>
   );
 }
 
@@ -56,6 +102,7 @@ export function ReadOnlyLevelPanel({
   state,
   functions,
   reason,
+  final = false,
 }: {
   idBase: string;
   number: number | null;
@@ -63,35 +110,45 @@ export function ReadOnlyLevelPanel({
   state: "locked" | "under_construction";
   functions?: readonly string[];
   reason?: string;
+  /** The Ujian Akhir: its head is the records island with a flag. */
+  final?: boolean;
 }) {
   const headingId = `${idBase}-heading`;
   const lockText = reason ?? (number !== null ? lockedReason(number) : undefined);
+  const locked = state === "locked";
+  const Icon = final ? Flag : locked ? Lock : Construction;
   return (
     <section aria-labelledby={headingId} data-readonly="true" className={PANEL}>
-      <div className="flex flex-col gap-1">
-        <Eyebrow number={number} state={state} />
-        <h2 id={headingId} lang="id" className={HEADING} tabIndex={-1}>
-          {name}
-        </h2>
-        {functions && functions.length > 0 && (
-          <p className="font-mono text-xs leading-[1.4] text-muted-foreground">{functions.join(" · ")}</p>
+      <PanelHead
+        tone={final ? "final" : locked ? "locked" : "uc"}
+        hex={
+          <HexNode state={locked ? "locked" : "uc"} size="mini" final={final}>
+            <Icon className={MINI_ICON} />
+          </HexNode>
+        }
+        headingId={headingId}
+        number={number}
+        state={state}
+        name={name}
+        functions={functions}
+      />
+      <div className="lp-body">
+        {locked && lockText !== undefined ? (
+          <p id={`${idBase}-reason`} className="lp-lock lp-anim" style={order(2)}>
+            <Lock aria-hidden="true" className="size-4 shrink-0 text-warning" />
+            {lockText}
+          </p>
+        ) : (
+          <p className="lp-anim" style={order(2)}>
+            <span
+              data-slot="under-construction-tag"
+              className={cn(LABEL, "inline-block rounded-[6px] border border-dashed border-border px-2 py-1 text-muted-foreground")}
+            >
+              {STATE_LABEL.under_construction}
+            </span>
+          </p>
         )}
       </div>
-      {state === "locked" && lockText !== undefined ? (
-        <p id={`${idBase}-reason`} className="flex items-center gap-1.5 font-medium text-muted-foreground">
-          <Lock aria-hidden="true" className="size-4 shrink-0 text-warning" />
-          {lockText}
-        </p>
-      ) : (
-        <p>
-          <span
-            data-slot="under-construction-tag"
-            className={cn(LABEL, "inline-block rounded-[6px] border border-dashed border-border px-2 py-1 text-muted-foreground")}
-          >
-            {STATE_LABEL.under_construction}
-          </span>
-        </p>
-      )}
     </section>
   );
 }
@@ -130,38 +187,46 @@ export function FinalExamPanel({
   const minutes = Math.round(FINAL_EXAM.timeLimitS / 60);
   return (
     <section aria-labelledby={headingId} data-slot="final-exam-panel" className={PANEL}>
-      <div className="flex flex-col gap-1">
-        <Eyebrow number={null} state="active" />
-        <h2 id={headingId} lang="id" className={HEADING} tabIndex={-1}>
-          {FINAL_EXAM_NAME}
-        </h2>
-        <p className="font-mono text-xs leading-[1.4] text-muted-foreground">{functions.join(" · ")}</p>
+      <PanelHead
+        tone="final"
+        hex={
+          <HexNode state="active" size="mini" final>
+            <Flag className={MINI_ICON} />
+          </HexNode>
+        }
+        headingId={headingId}
+        number={null}
+        state="active"
+        name={FINAL_EXAM_NAME}
+        functions={functions}
+      />
+      <div className="lp-body">
+        <ul className="lp-anim flex list-disc flex-col gap-1 pl-5 text-sm leading-[1.4]" style={order(2)}>
+          <li>{minutes} minutes. The time left shows in Excel&apos;s status bar; Finish runs by itself when time is up.</li>
+          <li>No hints. 100 points.</li>
+          <li>Three data sheets to move to their own files first; the Instructions sheet shows how.</li>
+          <li lang="id">{finalExamMessages.rule(minutes)}</li>
+        </ul>
+        {standing !== null && (
+          <div data-slot="final-exam-standing" className="lp-anim flex flex-col gap-1" style={order(3)}>
+            <FinalExamCounter standing={standing} className="font-bold" />
+            {standing.lulus && (
+              <p data-slot="final-exam-lulus" lang="id" className="text-sm leading-[1.4] font-medium text-primary">
+                {finalExamMessages.lulusPanel}
+              </p>
+            )}
+          </div>
+        )}
+        <p data-slot="final-exam-best" className={cn(CAPTION, "lp-anim text-muted-foreground")} style={order(4)}>
+          Best <span className={VALUE}>{bestScore === undefined ? NO_VALUE : String(bestScore)}</span> · Record{" "}
+          <span data-slot="record-time" className={VALUE}>
+            {record ? formatElapsed(record.seconds) : NO_VALUE}
+          </span>
+        </p>
       </div>
-      <ul className="flex list-disc flex-col gap-1 pl-5 text-sm leading-[1.4]">
-        <li>{minutes} minutes. The time left shows in Excel&apos;s status bar; Finish runs by itself when time is up.</li>
-        <li>No hints. 100 points.</li>
-        <li>Three data sheets to move to their own files first; the Instructions sheet shows how.</li>
-        <li lang="id">{finalExamMessages.rule(minutes)}</li>
-      </ul>
-      {standing !== null && (
-        <div data-slot="final-exam-standing" className="flex flex-col gap-1">
-          <FinalExamCounter standing={standing} className="font-bold" />
-          {standing.lulus && (
-            <p data-slot="final-exam-lulus" lang="id" className="text-sm leading-[1.4] font-medium text-primary">
-              {finalExamMessages.lulusPanel}
-            </p>
-          )}
-        </div>
-      )}
-      <p data-slot="final-exam-best" className={cn(CAPTION, "text-muted-foreground")}>
-        Best <span className={VALUE}>{bestScore === undefined ? NO_VALUE : String(bestScore)}</span> · Record{" "}
-        <span data-slot="record-time" className={VALUE}>
-          {record ? formatElapsed(record.seconds) : NO_VALUE}
-        </span>
-      </p>
-      <div className="pt-1">
+      <footer className="lp-foot lp-anim" style={order(5)}>
         <StartControl itemId={FINAL_EXAM.itemId} text={`Start ${FINAL_EXAM_NAME}`} lock={startLock} fullWidth />
-      </div>
+      </footer>
     </section>
   );
 }
@@ -233,138 +298,141 @@ export function LevelDetailPanel({
   const passed = state === "passed";
   // The lock reason is shown once: under the Primary Button, else in its own line.
   const lockLineId = panel.primary ? `start-${panel.primary.itemId}-lock` : `level-${level.id}-lock`;
-  const again = (itemId: string) => (
-    <div className="pt-1.5">
-      <StartControl itemId={itemId} text="Practice again" variant="secondary" lock={startLock} reasonId={startLock ? lockLineId : undefined} />
-    </div>
+  const againControl = (itemId: string) => (
+    <StartControl itemId={itemId} text="Practice again" variant="secondary" lock={startLock} reasonId={startLock ? lockLineId : undefined} />
   );
+
+  /** Best and Record (hidden on a phone, where the status line carries them). */
+  const values = (itemId: string | null) => (
+    <dl className="prow-vals">
+      <div>
+        <dt>Best</dt>
+        <dd className={VALUE}>{best(itemId)}</dd>
+      </div>
+      <div>
+        <dt>Record</dt>
+        <dd data-slot="record-time" className={VALUE}>
+          {time(itemId)}
+        </dd>
+      </div>
+    </dl>
+  );
+  const phoneValues = (itemId: string | null) => (
+    <span className="prow-ph">
+      Best {best(itemId)} · {time(itemId)}
+    </span>
+  );
+  const testState = panel.test.status === "passed" ? "done" : panel.test.status === "open" || panel.test.status === "failed" ? "next" : "pending";
 
   return (
     <section aria-labelledby={headingId} className={PANEL}>
-      <div className="flex flex-col gap-1">
-        <Eyebrow number={level.number} state={passed ? "passed" : "active"} />
-        <h2 id={headingId} lang="id" className={HEADING} tabIndex={-1}>
-          {level.name}
-        </h2>
-        <p className="font-mono text-xs leading-[1.4] text-muted-foreground">{level.functions.join(" · ")}</p>
-      </div>
+      <PanelHead
+        tone="open"
+        hex={
+          <HexNode state={passed ? "passed" : "active"} size="mini">
+            {passed ? <Check className={MINI_ICON} /> : <span className="hx-num">{level.number}</span>}
+          </HexNode>
+        }
+        headingId={headingId}
+        number={level.number}
+        state={passed ? "passed" : "active"}
+        name={level.name}
+        functions={level.functions}
+      />
 
-      <div className="flex items-center gap-3">
-        <div aria-hidden="true" className="flex flex-1 gap-1">
-          {panel.pips.map((pip, index) => (
-            <span key={index} data-pip={pip} className={cn("h-2 flex-1 rounded-[3px]", PIP[pip])} />
-          ))}
+      <div className="lp-body">
+        <div className="lp-anim flex items-center gap-3" style={order(2)}>
+          <div aria-hidden="true" className="flex flex-1 gap-1">
+            {panel.pips.map((pip, index) => (
+              <span key={index} data-pip={pip} className={cn("h-2 flex-1 rounded-[3px]", PIP[pip])} />
+            ))}
+          </div>
+          <span className={cn(CAPTION, "whitespace-nowrap text-muted-foreground")}>
+            {panel.doneCount}/{PRACTICE_COUNT} practices done
+          </span>
         </div>
-        <span className={cn(CAPTION, "whitespace-nowrap text-muted-foreground")}>
-          {panel.doneCount}/{PRACTICE_COUNT} practices done
-        </span>
-      </div>
 
-      <div className="overflow-hidden rounded-[14px] border border-border">
-        <table className="w-full border-collapse text-left">
-          <thead className="bg-muted">
-            <tr className={cn(LABEL, "h-[30px] text-[10.5px] tracking-[0.08em] text-muted-foreground")}>
-              <th scope="col" className="px-3 font-bold">
-                Item
-              </th>
-              <th scope="col" className="hidden px-2 font-bold sm:table-cell">
-                Best
-              </th>
-              <th scope="col" className="hidden px-3 font-bold sm:table-cell">
-                Record
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {panel.practices.map((practice) => {
-              const muted = practice.status === "unavailable";
-              return (
-                <tr key={practice.number} className="h-[52px] border-t border-border">
-                  <td className="px-3 py-1.5">
-                    <span className={cn("block font-bold", muted && "text-muted-foreground")}>{practice.label}</span>
-                    <span
-                      className={cn(
-                        CAPTION,
-                        "block",
-                        practice.status === "done" ? "text-primary" : "text-muted-foreground",
-                      )}
-                    >
-                      {PRACTICE_STATUS[practice.status]}
-                    </span>
-                    {!muted && (
-                      <span className={cn(CAPTION, "block text-muted-foreground sm:hidden")}>
-                        Best {best(practice.itemId)} · {time(practice.itemId)}
-                      </span>
-                    )}
-                    {practice.status !== "next" && <MateriSheet itemLabel={practice.label} cards={practice.materi} levelId={level.id} />}
-                    {practice.practiceAgain && practice.itemId && again(practice.itemId)}
-                  </td>
-                  <td className={cn(VALUE, "hidden px-2 sm:table-cell")}>{best(practice.itemId)}</td>
-                  <td data-slot="record-time" className={cn(VALUE, "hidden px-3 sm:table-cell")}>
-                    {time(practice.itemId)}
-                  </td>
-                </tr>
-              );
-            })}
-            <tr className="h-[52px] border-t border-border bg-accent/55">
-              <td className="px-3 py-1.5">
-                <span
-                  className={cn(
-                    "block font-bold",
-                    (panel.test.status === "locked" || panel.test.status === "unavailable") && "text-muted-foreground",
-                  )}
-                >
-                  {panel.test.label}
+        <ol aria-label="Practices" className="lp-rows">
+          {panel.practices.map((practice, index) => {
+            const muted = practice.status === "unavailable";
+            const materi = practice.status !== "next" && practice.materi.length > 0;
+            const again = practice.practiceAgain && practice.itemId;
+            return (
+              <li key={practice.number} data-s={practice.status} className="prow lp-anim" style={order(3 + index)}>
+                <span aria-hidden="true" className="prow-st">
+                  {practice.status === "done" ? <Check className="size-4 stroke-3" /> : practice.number}
                 </span>
-                {panel.test.status === "locked" && (
-                  <span className={cn(CAPTION, "flex items-center gap-1.5 text-muted-foreground")}>
-                    <Lock aria-hidden="true" className="size-[13px] shrink-0 text-warning" />
-                    {testLockLine(panel.test.toGo)}
+                <div className="min-w-0">
+                  <b className={cn("block", muted && "text-muted-foreground")}>{practice.label}</b>
+                  <span className="prow-sub">
+                    {PRACTICE_STATUS[practice.status]}
+                    {!muted && phoneValues(practice.itemId)}
                   </span>
+                </div>
+                {values(practice.itemId)}
+                {(materi || again) && (
+                  <div className="prow-more">
+                    {materi && <MateriSheet itemLabel={practice.label} cards={practice.materi} levelId={level.id} />}
+                    {again && againControl(practice.itemId!)}
+                  </div>
                 )}
-                {panel.test.status === "open" && <span className={cn(CAPTION, "block text-primary")}>Open</span>}
-                {panel.test.status === "passed" && <span className={cn(CAPTION, "block text-primary")}>✓ Passed</span>}
-                {panel.test.status === "failed" && (
-                  <span className={cn(CAPTION, "block text-muted-foreground")}>Not passed yet</span>
+              </li>
+            );
+          })}
+          <li data-slot="test-row" data-s={testState} className="prow prow-test lp-anim" style={order(8)}>
+            <span aria-hidden="true" className="prow-st">
+              <Trophy className="size-4" />
+            </span>
+            <div className="min-w-0">
+              <b
+                className={cn(
+                  "block",
+                  (panel.test.status === "locked" || panel.test.status === "unavailable") && "text-muted-foreground",
                 )}
-                {panel.test.status === "unavailable" && (
-                  <>
-                    <span className={cn(CAPTION, "block text-muted-foreground")}>{PRACTICE_STATUS.unavailable}</span>
-                    <span data-slot="test-unavailable" className={cn(CAPTION, "block text-muted-foreground")}>
-                      {TEST_UNAVAILABLE_LINE}
-                    </span>
-                  </>
-                )}
-                <span className={cn(CAPTION, "block text-muted-foreground sm:hidden")}>
-                  Best {best(panel.test.itemId)} · {time(panel.test.itemId)}
+              >
+                {panel.test.label}
+              </b>
+              {panel.test.status === "locked" && (
+                <span className="prow-sub">
+                  <Lock aria-hidden="true" className="mr-1 inline size-[13px] shrink-0 align-[-2px] text-warning" />
+                  {testLockLine(panel.test.toGo)}
                 </span>
-                {panel.test.practiceAgain && panel.test.itemId && again(panel.test.itemId)}
-              </td>
-              <td className={cn(VALUE, "hidden px-2 sm:table-cell")}>{best(panel.test.itemId)}</td>
-              <td data-slot="record-time" className={cn(VALUE, "hidden px-3 sm:table-cell")}>
-                {time(panel.test.itemId)}
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+              )}
+              {panel.test.status === "open" && (
+                <span className="prow-sub" data-tone="primary">
+                  Open
+                </span>
+              )}
+              {panel.test.status === "passed" && <span className="prow-sub">✓ Passed</span>}
+              {panel.test.status === "failed" && <span className="prow-sub">Not passed yet</span>}
+              {panel.test.status === "unavailable" && (
+                <>
+                  <span className="prow-sub">{PRACTICE_STATUS.unavailable}</span>
+                  <span data-slot="test-unavailable" className="prow-sub">
+                    {TEST_UNAVAILABLE_LINE}
+                  </span>
+                </>
+              )}
+              <span className="prow-sub prow-ph-line">
+                Best {best(panel.test.itemId)} · {time(panel.test.itemId)}
+              </span>
+            </div>
+            {values(panel.test.itemId)}
+            {panel.test.practiceAgain && panel.test.itemId && <div className="prow-more">{againControl(panel.test.itemId)}</div>}
+          </li>
+        </ol>
 
-      {level.number === lastLevel && panel.test.status === "passed" && (
-        <p className="font-bold text-primary">{comingSoonLine(lastLevel, !FINAL_EXAM.underConstruction)}</p>
-      )}
+        {level.number === lastLevel && panel.test.status === "passed" && (
+          <p className="font-bold text-primary">{comingSoonLine(lastLevel, !FINAL_EXAM.underConstruction)}</p>
+        )}
 
-      {nextPractice && (
-        <div data-slot="materi-next" className="pt-1">
-          <MateriSheet itemLabel={nextPractice.label} cards={nextPractice.materi} levelId={level.id} prominent />
-        </div>
-      )}
+        {nextPractice && (
+          <div data-slot="materi-next" className="lp-anim" style={order(9)}>
+            <MateriSheet itemLabel={nextPractice.label} cards={nextPractice.materi} levelId={level.id} prominent />
+          </div>
+        )}
 
-      {panel.primary ? (
-        <div className="pt-1">
-          <StartControl itemId={panel.primary.itemId} text={panel.primary.text} lock={startLock} fullWidth />
-        </div>
-      ) : (
-        startLock && (
+        {!panel.primary && startLock && (
           <p id={lockLineId} className="text-xs leading-[1.4] font-medium text-muted-foreground">
             {startLock.reason}
             {startLock.attemptId && (
@@ -376,7 +444,13 @@ export function LevelDetailPanel({
               </>
             )}
           </p>
-        )
+        )}
+      </div>
+
+      {panel.primary && (
+        <footer className="lp-foot lp-anim" style={order(10)}>
+          <StartControl itemId={panel.primary.itemId} text={panel.primary.text} lock={startLock} fullWidth />
+        </footer>
       )}
     </section>
   );

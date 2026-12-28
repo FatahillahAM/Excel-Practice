@@ -165,7 +165,7 @@ export function LevelMapView({
         bestScore={bestScores?.get(FINAL_EXAM.itemId)}
       />
     ) : (
-      <ReadOnlyLevelPanel idBase="level-final" number={null} name={FINAL_EXAM_NAME} state={final} reason={FINAL_EXAM_LOCKED_REASON} />
+      <ReadOnlyLevelPanel idBase="level-final" number={null} name={FINAL_EXAM_NAME} state={final} reason={FINAL_EXAM_LOCKED_REASON} functions={finalExam.functions} final />
     );
   nodes.push({
     key: "side",
