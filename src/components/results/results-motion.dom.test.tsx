@@ -3,7 +3,7 @@ import "@/test/dom";
 import { act, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { FLOORED_0, PRACTICE_64, PRACTICE_85, SCORE_79, SCORE_80, TEST_72, TEST_88, V1_NO_TIPS_80 } from "@/core/grading/__fixtures__/results";
+import { buildResult, FLOORED_0, PRACTICE_64, PRACTICE_85, SCORE_79, SCORE_80, TEST_72, TEST_88, V1_NO_TIPS_80 } from "@/core/grading/__fixtures__/results";
 import type { Result } from "@/core/grading/result";
 import { ResultsView, type ResultsViewProps } from "./results-view";
 
@@ -123,6 +123,31 @@ describe("Results motion", () => {
     view(PRACTICE_85, { item: null, level: null });
     expect(badge().dataset.animate).toBe("turn");
     expect(fires()).toHaveLength(0);
+  });
+
+  it("Ujian Akhir (7.5): a pass by its rule (≥ 90, no hints) turns, lifts and has the fire; 80 or a hint stays calm and still", () => {
+    const ua = { itemId: "UA", item: null, level: null } as const;
+    view(buildResult(), ua);
+    expect(badge().dataset.animate).toBe("turn");
+    expect(fires()).toHaveLength(1);
+    expect(heading().textContent).toBe("Ujian Akhir — 100/100");
+  });
+
+  it.each([
+    ["SCORE_80", SCORE_80],
+    ["PRACTICE_85 (3 hints)", PRACTICE_85],
+    ["100 with a hint", buildResult({ hintsUsed: 1 })],
+  ] as const)("Ujian Akhir %s is calm and still", (_name, result) => {
+    view(result, { itemId: "UA", item: null, level: null });
+    expect(badge().dataset.variant).toBe("calm");
+    expectStill(result.score, "false");
+  });
+
+  it("Ujian Akhir: the counter read's verdict decides the variant", () => {
+    const failedByRead = { passed: false, reason: "time", standing: { streak: 0, lulus: false, lulusAttemptId: null }, lulusNow: false } as const;
+    view(buildResult(), { itemId: "UA", item: null, level: null, finalExam: failedByRead });
+    expect(badge().dataset.variant).toBe("calm");
+    expectStill(100, "false");
   });
 
   it("static mode has no motion for a Test passed", () => {

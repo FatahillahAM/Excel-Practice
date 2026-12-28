@@ -1,10 +1,24 @@
 import { describe, expect, it } from "vitest";
 import { FLOORED_0, buildResult } from "@/core/grading/__fixtures__/results";
-import { comingSoonLine, deductionParts, deductionText, knownItem, levelLabel, resultsMotion, resultsOutcome, shortcutKeys, endOfContentLine, type OutcomeItem } from "./outcome";
+import {
+  comingSoonLine,
+  deductionParts,
+  deductionText,
+  endOfContentLine,
+  finalExamCounterText,
+  finalExamResults,
+  finalExamVerdictText,
+  knownItem,
+  levelLabel,
+  resultsMotion,
+  resultsOutcome,
+  shortcutKeys,
+  type OutcomeItem,
+} from "./outcome";
 
 const practice = { kind: "practice", number: 1 } as const;
 const test = { kind: "test", number: 1 } as const;
-const at = (score: number) => ({ score });
+const at = (score: number, hintsUsed = 0) => ({ score, hintsUsed });
 
 describe("resultsOutcome", () => {
   it("is pass from 80 and calm below", () => {
@@ -33,6 +47,18 @@ describe("resultsOutcome", () => {
     expect(resultsOutcome({ item: other, itemId: "L10-X", result: at(90) })).toEqual({ variant: "pass", heading: "L10-X — 90/100" });
     expect(resultsOutcome({ item: other, itemId: "UA", result: at(90) })).toEqual({ variant: "pass", heading: "Ujian Akhir — 90/100" });
     expect(resultsOutcome({ item: null, itemId: "UA", result: at(50) }).heading).toBe("Ujian Akhir — 50/100");
+  });
+
+  it("the final exam is a pass only by its own rule (7.5): ≥ 90 and no hints, not the levels' 80", () => {
+    expect(resultsOutcome({ item: null, itemId: "UA", result: at(90) }).variant).toBe("pass");
+    expect(resultsOutcome({ item: null, itemId: "UA", result: at(89) }).variant).toBe("calm");
+    expect(resultsOutcome({ item: null, itemId: "UA", result: at(80) }).variant).toBe("calm");
+    expect(resultsOutcome({ item: null, itemId: "UA", result: at(100, 1) }).variant).toBe("calm");
+    // The counter read's verdict wins over the Result alone (e.g. a file the read says came in late).
+    expect(resultsOutcome({ item: null, itemId: "UA", result: at(95), finalExamPassed: false })).toEqual({ variant: "calm", heading: "Ujian Akhir — 95/100" });
+    expect(resultsOutcome({ item: null, itemId: "UA", result: at(95), finalExamPassed: true }).variant).toBe("pass");
+    // Another item is untouched by it.
+    expect(resultsOutcome({ item: test, itemId: "L01-T", result: at(85), finalExamPassed: false }).variant).toBe("pass");
   });
 
   it("falls back to the item id for an item the registry does not know", () => {
@@ -82,7 +108,7 @@ describe("resultsMotion", () => {
     [79, 80].flatMap((score) => (["live", "static"] as const).map((mode) => ({ name, item, score, mode }))),
   );
   it.each(cases)("$name, score $score, $mode", ({ item, score, mode }) => {
-    const { variant } = resultsOutcome({ item, itemId: "X", result: { score } });
+    const { variant } = resultsOutcome({ item, itemId: "X", result: at(score) });
     const motion = resultsMotion({ variant, kind: knownItem(item)?.kind ?? null, mode });
     const moving = mode === "live" && score >= 80;
     expect(motion).toEqual({ turn: moving, scene: moving, fire: moving && item?.kind === "test" });
@@ -112,5 +138,56 @@ describe("endOfContentLine (5.5, data-driven in 6.2)", () => {
     expect(endOfContentLine({ item: test, level: level9, result: at(80), lastLevel: 9, finalExamOpen: true })).toBe("Level 9 complete — Ujian Akhir is open");
     expect(endOfContentLine({ item: test, level: level9, result: at(80), lastLevel: 9 })).toBe("Level 9 complete — Ujian Akhir is coming soon");
     expect(endOfContentLine({ item: test, level: level9, result: at(79), lastLevel: 9, finalExamOpen: true })).toBeNull();
+  });
+});
+
+describe("final exam Results (7.5)", () => {
+  const standing = (streak: number, lulus = false) => ({ streak, lulus, lulusAttemptId: lulus ? "x" : null });
+
+  it("from the counter read: verdict, reason, standing and the Lulus attempt", () => {
+    expect(finalExamResults(at(95), { verdict: { outcome: "passed" }, standing: standing(3), lulusNow: false })).toEqual({
+      passed: true,
+      reason: null,
+      standing: standing(3),
+      lulusNow: false,
+    });
+    expect(finalExamResults(at(95), { verdict: { outcome: "failed", reason: "time" }, standing: standing(0, true), lulusNow: false })).toEqual({
+      passed: false,
+      reason: "time",
+      standing: standing(0, true),
+      lulusNow: false,
+    });
+    expect(finalExamResults(at(95), { verdict: { outcome: "passed" }, standing: standing(5, true), lulusNow: true }).lulusNow).toBe(true);
+  });
+
+  it("without the read: the Result alone, no counter", () => {
+    expect(finalExamResults(at(92), null)).toEqual({ passed: true, reason: null, standing: null, lulusNow: false });
+    expect(finalExamResults(at(85), null)).toEqual({ passed: false, reason: "score", standing: null, lulusNow: false });
+    expect(finalExamResults(at(95, 1), null)).toEqual({ passed: false, reason: "hints", standing: null, lulusNow: false });
+  });
+
+  it("the counter text, capped at 5", () => {
+    expect(finalExamCounterText(0)).toBe("0/5 passes in a row");
+    expect(finalExamCounterText(3)).toBe("3/5 passes in a row");
+    expect(finalExamCounterText(5)).toBe("5/5 passes in a row");
+    expect(finalExamCounterText(8)).toBe("5/5 passes in a row");
+  });
+
+  it("the verdict line: Lulus, a pass, or why not with the reset (and the Lulus that stays)", () => {
+    const view = (patch: Partial<ReturnType<typeof finalExamResults>>) => ({ passed: false, reason: null, standing: null, lulusNow: false, ...patch });
+    expect(finalExamVerdictText(view({ passed: true, lulusNow: true, standing: standing(5, true) }))).toBe("Selamat, kamu Lulus Ujian Akhir! 5 kali lolos berturut-turut.");
+    expect(finalExamVerdictText(view({ passed: true, standing: standing(2) }))).toBe("Lolos! Skor 90 ke atas, tanpa hint, tepat waktu.");
+    expect(finalExamVerdictText(view({ passed: true, standing: standing(6, true) }))).toBe("Lolos! Skor 90 ke atas, tanpa hint, tepat waktu.");
+    expect(finalExamVerdictText(view({ reason: "score", standing: standing(0) }))).toBe("Belum lolos — butuh skor 90. Penghitung mulai lagi dari 0.");
+    expect(finalExamVerdictText(view({ reason: "hints" }))).toBe("Belum lolos — Ujian Akhir harus tanpa hint. Penghitung mulai lagi dari 0.");
+    expect(finalExamVerdictText(view({ reason: "time", standing: standing(0, true) }))).toBe(
+      "Belum lolos — file diterima setelah waktu habis. Penghitung mulai lagi dari 0. Status Lulus-mu tetap.",
+    );
+  });
+
+  it("the Fire Effect plays for a final exam pass in live mode only", () => {
+    expect(resultsMotion({ variant: "pass", kind: null, mode: "live", finalExam: true })).toEqual({ turn: true, scene: true, fire: true });
+    expect(resultsMotion({ variant: "calm", kind: null, mode: "live", finalExam: true })).toEqual({ turn: false, scene: false, fire: false });
+    expect(resultsMotion({ variant: "pass", kind: null, mode: "static", finalExam: true })).toEqual({ turn: false, scene: false, fire: false });
   });
 });

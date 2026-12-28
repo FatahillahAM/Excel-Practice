@@ -1,10 +1,18 @@
 import { Lock } from "lucide-react";
+import { FinalExamCounter } from "@/components/final-exam/final-exam-counter";
 import { LevelNodeRow } from "@/components/levels/level-node";
 import type { LevelModule } from "@/core/content/level-module";
-import { availableLevelsComplete, FINAL_EXAM_NAME, finalExamState, lastOpenableLevel, type LevelProgress } from "@/core/progress";
+import {
+  availableLevelsComplete,
+  FINAL_EXAM_NAME,
+  finalExamState,
+  lastOpenableLevel,
+  type FinalExamStanding,
+  type LevelProgress,
+} from "@/core/progress";
 import { FINAL_EXAM, levels } from "@/content/levels";
 import { cn } from "@/lib/utils";
-import { shellMessages } from "@/messages/id";
+import { finalExamMessages, shellMessages } from "@/messages/id";
 import {
   completedItemIds,
   levelPanel,
@@ -17,7 +25,7 @@ import {
 } from "../levels/level-panel";
 import { StartControl } from "../levels/start-control";
 import type { StartLock } from "../levels/start-lock";
-import { loadProgress } from "../progress";
+import { loadFinalExamStanding, loadProgress } from "../progress";
 
 const CARD = "flex w-full flex-col gap-2 rounded-lg border border-border bg-card p-4";
 
@@ -43,25 +51,31 @@ function activeCallout(level: LevelProgress, modules: readonly LevelModule[]): L
  * or the Test lock line. After the last available level's Test passes, that
  * level carries the end-of-content line and "Practice again" to /levels (the Level Detail Panel). The
  * Ujian Akhir row follows `finalExamState` (7.4): locked until Test L09 is passed, then active with
- * "Start Ujian Akhir". Pure view of `levelProgress` over `modules` (the registry by default); no motion.
+ * "Start Ujian Akhir"; once open it carries the pass counter "n/5 passes in a row" and, once
+ * Lulus (7.5), the state label "Lulus" and the Lulus tag (Start stays: it can be taken again).
+ * Pure view of `levelProgress` over `modules` (the registry by default); no motion.
  */
 export function LevelPathView({
   progress,
   modules = levels,
   startLock,
   finalExamUnderConstruction = FINAL_EXAM.underConstruction,
+  finalExamStanding = null,
 }: {
   progress: readonly LevelProgress[];
   modules?: readonly LevelModule[];
   startLock?: StartLock;
   /** The Ujian Akhir's Under Construction flag (the registry's by default). */
   finalExamUnderConstruction?: boolean;
+  /** The Ujian Akhir's pass counter and Lulus (`finalExamStanding`); `null`/absent hides the counter. */
+  finalExamStanding?: FinalExamStanding | null;
 }) {
   const v1End = availableLevelsComplete(progress);
   const lastLevel = lastOpenableLevel(progress);
   const final = finalExamState(progress, finalExamUnderConstruction);
   // The Ujian Akhir is the current step once it is open and no level is active.
   const finalCurrent = final === "active" && !progress.some((level) => level.state === "active");
+  const standing = final === "active" ? finalExamStanding : null;
   return (
     <nav aria-label="Level path" className="w-full rounded-lg border border-border bg-card p-4 sm:p-[22px]">
       <ol className="flex flex-col gap-2">
@@ -126,7 +140,17 @@ export function LevelPathView({
             final !== "active" && "text-muted-foreground",
           )}
         >
-          <LevelNodeRow node={{ key: "final", number: null, name: FINAL_EXAM_NAME, state: final, final: true }} />
+          <LevelNodeRow
+            node={{
+              key: "final",
+              number: null,
+              name: FINAL_EXAM_NAME,
+              state: final,
+              final: true,
+              stateLabel: standing?.lulus ? finalExamMessages.lulusTag : undefined,
+            }}
+          />
+          {standing && <FinalExamCounter standing={standing} tag={false} className="text-xs leading-[1.4] font-medium text-muted-foreground" />}
           {final === "active" && <StartControl itemId={FINAL_EXAM.itemId} text={`Start ${FINAL_EXAM_NAME}`} lock={startLock} />}
         </li>
       </ol>
@@ -134,7 +158,10 @@ export function LevelPathView({
   );
 }
 
-/** Server part: read progress per request; a failed read replaces the path with the first-load message. */
+/**
+ * Server part: read progress per request; a failed read replaces the path with the first-load message.
+ * Once the Ujian Akhir is open, its pass counter too (`loadFinalExamStanding`; a failed read hides only the counter).
+ */
 export async function LevelPath({ startLock }: { startLock?: StartLock } = {}) {
   const progress = await loadProgress();
   if (progress === "failed") {
@@ -150,7 +177,9 @@ export async function LevelPath({ startLock }: { startLock?: StartLock } = {}) {
       </div>
     );
   }
-  return <LevelPathView progress={progress} startLock={startLock} />;
+  // The pass counter is read only once the Ujian Akhir is open (no attempt of it exists before).
+  const finalExamStanding = finalExamState(progress, FINAL_EXAM.underConstruction) === "active" ? await loadFinalExamStanding() : null;
+  return <LevelPathView progress={progress} startLock={startLock} finalExamStanding={finalExamStanding} />;
 }
 
 /** Shaped like the path: the active node with its pips, then nine rows. */

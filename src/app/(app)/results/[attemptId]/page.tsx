@@ -2,11 +2,12 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { loginRedirectPath } from "@/adapters/supabase/auth-rules";
+import { finalExamResults, isFinalExam } from "@/components/results/outcome";
 import { ResultsView } from "@/components/results/results-view";
 import { surfaceTitle } from "@/components/shell/nav-items";
 import { attemptDurationSeconds } from "@/core/services/attempts";
 import { FINAL_EXAM, itemView, LAST_AVAILABLE_LEVEL } from "@/content/levels";
-import { loadNewRecord } from "../../progress";
+import { loadFinalExamAttemptStanding, loadNewRecord } from "../../progress";
 import { loadResult, outcomeOf, ResultsLoadFailed, ResultsSkeleton } from "../load-result";
 
 type Params = { params: Promise<{ attemptId: string }> };
@@ -33,6 +34,9 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
  * the `<h1>` (`ResultsFocus`), of the outcome and of the alert alike.
  * "New record" (4.4) comes from `loadNewRecord` (that item's times, read
  * once the Result loaded); a failed read hides the badge and nothing else.
+ * The final exam (`UA`, 7.5) also reads its pass counter
+ * (`loadFinalExamAttemptStanding`); a failed read falls back to the Result
+ * alone and hides the counter.
  */
 export default function ResultsPage({ params }: Params) {
   return (
@@ -53,7 +57,10 @@ async function Results({ params }: Params) {
   if (loaded.status === "missing") notFound();
   if (loaded.status === "failed" || loaded.status === "invalid") return <ResultsLoadFailed path={path} focus />;
 
-  const newRecord = await loadNewRecord(loaded.itemId, attemptId);
+  const [newRecord, finalExamAt] = await Promise.all([
+    loadNewRecord(loaded.itemId, attemptId),
+    isFinalExam(loaded.itemId) ? loadFinalExamAttemptStanding(attemptId) : Promise.resolve(null),
+  ]);
   const view = itemView(loaded.itemId);
   return (
     <ResultsView
@@ -66,6 +73,7 @@ async function Results({ params }: Params) {
       result={loaded.result}
       durationSeconds={attemptDurationSeconds(loaded.startedAt, loaded.receivedAt)}
       newRecord={newRecord}
+      finalExam={isFinalExam(loaded.itemId) ? finalExamResults(loaded.result, finalExamAt) : undefined}
     />
   );
 }

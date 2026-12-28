@@ -2,13 +2,22 @@ import type { LevelItemKind } from "@/core/content/level-module";
 import { PASS_SCORE, isPassingScore, type Result } from "@/core/grading/result";
 import { FINAL_EXAM_ITEM_ID } from "@/core/content/final-exam-module";
 import { CURRICULUM, FINAL_EXAM_NAME } from "@/core/progress/level-progress";
+import {
+  finalExamCounterValue,
+  FINAL_EXAM_PASSES_FOR_LULUS,
+  isFinalExamPassingResult,
+  type FinalExamAttemptStanding,
+  type FinalExamFailure,
+  type FinalExamStanding,
+} from "@/core/progress/final-exam-standing";
+import { finalExamMessages } from "@/messages/id";
 
 /**
  * What the Results screen says about a stored `Result`, as plain text (CAP-5):
  * the outcome is always in the `<h1>`, never only in a colour or a glow.
  */
 
-/** `pass`: score ≥ 80 (a practice, or a Test passed). `calm`: below 80, shown without glow or red mood. */
+/** `pass`: score ≥ 80 (a practice, or a Test passed), or a final exam pass (7.5). `calm`: otherwise, shown without glow or red mood. */
 export type ResultsVariant = "pass" | "calm";
 
 export interface ResultsOutcome {
@@ -25,14 +34,81 @@ export function knownItem(item: OutcomeItem): OutcomeItem {
   return item !== null && (item.kind === "practice" || item.kind === "test") ? item : null;
 }
 
-export function resultsOutcome({ item, itemId, result }: { item: OutcomeItem; itemId: string; result: Pick<Result, "score"> }): ResultsOutcome {
+/** Whether `itemId` is the final exam (`UA`). */
+export function isFinalExam(itemId: string): boolean {
+  return itemId === FINAL_EXAM_ITEM_ID;
+}
+
+/**
+ * The heading and variant. The final exam (`UA`) is `pass` only for a pass
+ * by its own rule (7.5: score ≥ 90, 0 hints, in time), never at `PASS_SCORE`:
+ * `finalExamPassed` when the counter read gave the verdict, else the Result
+ * alone (`isFinalExamPassingResult`; a stored Result was accepted in time).
+ */
+export function resultsOutcome({
+  item,
+  itemId,
+  result,
+  finalExamPassed,
+}: {
+  item: OutcomeItem;
+  itemId: string;
+  result: Pick<Result, "score" | "hintsUsed">;
+  finalExamPassed?: boolean;
+}): ResultsOutcome {
   const passed = isPassingScore(result.score);
   const score = `${result.score}/100`;
+  if (isFinalExam(itemId) && knownItem(item) === null) {
+    const finalPassed = finalExamPassed ?? isFinalExamPassingResult(result);
+    return { variant: finalPassed ? "pass" : "calm", heading: `${FINAL_EXAM_NAME} — ${score}` };
+  }
   const variant: ResultsVariant = passed ? "pass" : "calm";
   const known = knownItem(item);
-  if (known === null) return { variant, heading: `${itemId === FINAL_EXAM_ITEM_ID ? FINAL_EXAM_NAME : itemId} — ${score}` };
+  if (known === null) return { variant, heading: `${itemId} — ${score}` };
   if (known.kind === "practice") return { variant, heading: `Practice ${known.number} — ${score}` };
   return { variant, heading: passed ? `Test passed — ${score}` : `Test not passed — ${score}, needs ${PASS_SCORE}` };
+}
+
+/** What Results shows of the final exam's pass counter for one attempt (7.5). */
+export interface FinalExamResults {
+  passed: boolean;
+  /** Why it did not pass; `null` for a pass. */
+  reason: FinalExamFailure | null;
+  /** The counter and Lulus right after this attempt; `null` when they could not be read (the counter is hidden). */
+  standing: FinalExamStanding | null;
+  /** This attempt gave Lulus (the counter reached 5 for the first time). */
+  lulusNow: boolean;
+}
+
+/**
+ * The final exam's Results view from the counter read (`finalExamStandingAt`)
+ * or, when that is `null` (failed read), from the Result alone: score ≥ 90
+ * and 0 hints, no counter.
+ */
+export function finalExamResults(result: Pick<Result, "score" | "hintsUsed">, at: FinalExamAttemptStanding | null): FinalExamResults {
+  if (at !== null) {
+    const passed = at.verdict.outcome === "passed";
+    return { passed, reason: at.verdict.outcome === "failed" ? at.verdict.reason : null, standing: at.standing, lulusNow: at.lulusNow };
+  }
+  const passed = isFinalExamPassingResult(result);
+  return { passed, reason: passed ? null : result.hintsUsed > 0 ? "hints" : "score", standing: null, lulusNow: false };
+}
+
+/** The counter, a UI label (English, like "x/5 practices done"): "3/5 passes in a row" (capped at 5). */
+export function finalExamCounterText(streak: number): string {
+  return `${finalExamCounterValue(streak)}/${FINAL_EXAM_PASSES_FOR_LULUS} passes in a row`;
+}
+
+/**
+ * The verdict line on Results: the Lulus message for the attempt that gave
+ * it, "Lolos!" for a pass, else why not, that the counter starts again at 0,
+ * and, once Lulus, that the status stays.
+ */
+export function finalExamVerdictText(view: FinalExamResults): string {
+  if (view.lulusNow) return finalExamMessages.lulusNow;
+  if (view.passed) return finalExamMessages.passed;
+  const why = finalExamMessages.notPassed[view.reason ?? "score"];
+  return [why, finalExamMessages.reset, view.standing?.lulus ? finalExamMessages.lulusKept : null].filter(Boolean).join(" ");
 }
 
 /**
@@ -118,10 +194,21 @@ export interface ResultsMotion {
 
 /**
  * Pure motion gate: `turn` and `scene` in `live` mode for a `pass` (the same
- * condition as the badge's `data-glow="true"`); `fire` also needs a Test.
+ * condition as the badge's `data-glow="true"`); `fire` also needs a Test or
+ * the final exam (`finalExam`: its `pass` is a pass by its own rule, 7.5).
  * `kind` is `knownItem(item)?.kind ?? null`; `null` only blocks the fire.
  */
-export function resultsMotion({ variant, kind, mode }: { variant: ResultsVariant; kind: LevelItemKind | null; mode: "live" | "static" }): ResultsMotion {
+export function resultsMotion({
+  variant,
+  kind,
+  mode,
+  finalExam = false,
+}: {
+  variant: ResultsVariant;
+  kind: LevelItemKind | null;
+  mode: "live" | "static";
+  finalExam?: boolean;
+}): ResultsMotion {
   const moving = mode === "live" && variant === "pass";
-  return { turn: moving, fire: moving && kind === "test", scene: moving };
+  return { turn: moving, fire: moving && (kind === "test" || finalExam), scene: moving };
 }

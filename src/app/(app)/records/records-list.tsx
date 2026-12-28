@@ -1,7 +1,7 @@
 import { itemLabel, type LevelModule } from "@/core/content/level-module";
-import { canStart, type ItemRecord, type LevelProgress } from "@/core/progress";
+import { canStart, canStartFinalExam, FINAL_EXAM_NAME, type ItemRecord, type LevelProgress } from "@/core/progress";
 import { formatElapsed } from "@/core/services/attempts/elapsed";
-import { levels } from "@/content/levels";
+import { FINAL_EXAM, levels } from "@/content/levels";
 import { shellMessages } from "@/messages/id";
 import { loadOpenAttempt } from "../open-attempt";
 import { loadRecords } from "../progress";
@@ -51,9 +51,10 @@ export async function RecordsList() {
 /**
  * Records (CAP-11): one row per item with a record — best time, the date and
  * score of that attempt — grouped by level in curriculum order (Practice 1–5,
- * then the Test). Each row's Practice again goes through the same Start
- * (`canStart`); a refused item shows no button. Empty: one line with a link to
- * Dashboard.
+ * then the Test), then the Ujian Akhir (R6: its attempts hold a record too;
+ * "Start Ujian Akhir" while `canStartFinalExam` allows it). Each row's
+ * Practice again goes through the same Start (`canStart`); a refused item
+ * shows no button. Empty: one line with a link to Dashboard.
  */
 export function RecordsView({
   records,
@@ -61,6 +62,7 @@ export function RecordsView({
   modules,
   startLock,
   timeZone = "Asia/Jakarta",
+  finalExamUnderConstruction = FINAL_EXAM.underConstruction,
 }: {
   records: ReadonlyMap<string, ItemRecord>;
   progress: readonly LevelProgress[];
@@ -68,12 +70,15 @@ export function RecordsView({
   startLock?: StartLock;
   /** The profile's zone for the dates (fallback Asia/Jakarta). */
   timeZone?: string;
+  /** The Ujian Akhir's Under Construction flag (the registry's by default). */
+  finalExamUnderConstruction?: boolean;
 }) {
   const date = dateFormat(timeZone);
   const groups = modules
     .map((mod) => ({ mod, rows: mod.items.flatMap((item) => (records.has(item.id) ? [{ item, record: records.get(item.id)! }] : [])) }))
     .filter((group) => group.rows.length > 0);
-  if (groups.length === 0) {
+  const finalRecord = records.get(FINAL_EXAM.itemId);
+  if (groups.length === 0 && finalRecord === undefined) {
     return (
       <p data-slot="records-empty">
         <span lang="id">{shellMessages.recordsEmpty}</span>{" "}
@@ -126,6 +131,36 @@ export function RecordsView({
           </ul>
         </section>
       ))}
+      {finalRecord !== undefined && (
+        <section aria-labelledby="records-final-exam" className="flex flex-col gap-3">
+          <h2 id="records-final-exam" lang="id" className="text-lg font-extrabold">
+            {FINAL_EXAM_NAME}
+          </h2>
+          <ul className="flex flex-col gap-2">
+            <li
+              data-slot="record-row"
+              data-item={FINAL_EXAM.itemId}
+              className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between"
+            >
+              <div className="flex min-w-0 flex-wrap items-baseline gap-x-4 gap-y-1">
+                <span lang="id" className="font-bold">
+                  {FINAL_EXAM_NAME}
+                </span>
+                <span data-slot="record-time" className="font-mono text-[20px] font-extrabold tracking-[-0.04em] tabular-nums">
+                  {formatElapsed(finalRecord.seconds)}
+                </span>
+                <span data-slot="record-date" className="text-[12px] text-muted-foreground">
+                  {date.format(new Date(finalRecord.receivedAt))}
+                </span>
+                <span data-slot="record-score" className="text-[13px] text-muted-foreground">{`${finalRecord.score}/100`}</span>
+              </div>
+              {canStartFinalExam(progress, finalExamUnderConstruction).ok ? (
+                <StartControl itemId={FINAL_EXAM.itemId} label={FINAL_EXAM_NAME} variant="secondary" text={`Start ${FINAL_EXAM_NAME}`} lock={startLock} />
+              ) : null}
+            </li>
+          </ul>
+        </section>
+      )}
     </div>
   );
 }

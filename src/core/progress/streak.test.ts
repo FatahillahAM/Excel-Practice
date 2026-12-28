@@ -155,3 +155,13 @@ describe("freezesLeft", () => {
     expect(freezesLeft({ freezes: ["2026-11-16", "2026-11-17"], now: monday, zone: JAKARTA })).toBe(2);
   });
 });
+
+describe("streak: the Ujian Akhir (R6, 7.5)", () => {
+  it("a graded UA attempt covers its day like any item, whatever its score", () => {
+    const now = new Date(jkt("2026-11-19", "20:00:00"));
+    const ua = (receivedAt: string, score: number): GradedAttempt => ({ id: `ua-${receivedAt}`, itemId: "UA", score, startedAt: receivedAt, receivedAt });
+    const attempts = [ua(jkt("2026-11-18"), 40), ua(jkt("2026-11-19"), 95)];
+    const view = streak({ gradedDays: days(attempts, JAKARTA), freezes: [], now, zone: JAKARTA });
+    expect(view).toMatchObject({ count: 2, todaySafe: true });
+  });
+});

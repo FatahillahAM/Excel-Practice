@@ -1,7 +1,7 @@
 ---
 title: "Penghitung lolos dan status Lulus"
 ticket: 5
-status: draft
+status: in-progress
 ---
 
 ## Rencana 7.5 Penghitung lolos dan status Lulus
@@ -17,7 +17,7 @@ Aturan (R5, R6):
 - Dihitung dari tabel attempts (tanpa migrasi, kecuali ternyata perlu — implementer berhenti dan lapor).
 
 Tampilan:
-- Results UA: varian lolos hanya untuk "lolos" UA (≥90 dsb.), bukan PASS_SCORE 80; tampil hitungan "Lolos berturut-turut: n/5" dan pesan Lulus saat mencapai 5.
+- Results UA: varian lolos hanya untuk "lolos" UA (≥90 dsb.), bukan PASS_SCORE 80; tampil label penghitung "n/5 passes in a row" (label UI, bahasa Inggris) dan pesan Lulus saat mencapai 5.
 - Dashboard dan peta: kartu UA menampilkan hitungan n/5 dan status Lulus.
 - Streak dan rekor waktu memasukkan percobaan UA.
 

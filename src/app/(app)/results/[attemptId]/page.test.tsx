@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   getSessionUser: vi.fn(),
   readResult: vi.fn(),
   listItemDurations: vi.fn(),
+  listFinalExamAttempts: vi.fn(),
   notFound: vi.fn(() => {
     throw Object.assign(new Error("NEXT_HTTP_ERROR_FALLBACK;404"), { notFound: true });
   }),
@@ -25,14 +26,18 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("@/adapters/supabase/auth", () => ({ getSessionUser: mocks.getSessionUser }));
 vi.mock("@/adapters/supabase/server", () => ({ createClient: async () => SUPABASE }));
-vi.mock("@/adapters/supabase/attempts", () => ({ readResult: mocks.readResult, listItemDurations: mocks.listItemDurations }));
+vi.mock("@/adapters/supabase/attempts", () => ({
+  readResult: mocks.readResult,
+  listItemDurations: mocks.listItemDurations,
+  listFinalExamAttempts: mocks.listFinalExamAttempts,
+}));
 vi.mock("@/content/levels", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/content/levels")>();
   mocks.realFindItem = actual.findItem;
   return { ...actual, findItem: (itemId: string) => mocks.findItem(itemId) };
 });
 
-import { PRACTICE_64, PRACTICE_85, TEST_72, TEST_88 } from "@/core/grading/__fixtures__/results";
+import { buildResult, PRACTICE_64, PRACTICE_85, SCORE_80, TEST_72, TEST_88 } from "@/core/grading/__fixtures__/results";
 import { shellMessages } from "@/messages/id";
 import ResultsPage, { generateMetadata } from "./page";
 
@@ -85,6 +90,7 @@ afterEach(() => {
   mocks.getSessionUser.mockReset();
   mocks.readResult.mockReset();
   mocks.listItemDurations.mockReset();
+  mocks.listFinalExamAttempts.mockReset();
   mocks.notFound.mockClear();
   mocks.redirect.mockClear();
 });
@@ -256,5 +262,72 @@ describe("Results page", () => {
       expect(mocks.redirect).not.toHaveBeenCalled();
       expect(mocks.readResult).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe("Results page — Ujian Akhir (7.5)", () => {
+  const HOUR = 3_600_000;
+  /** A graded UA attempt started `hour` hours after STARTED, received after 40 minutes. */
+  const ua = (id: string, hour: number, score = 95, hintsUsed = 0) => {
+    const started = Date.parse(STARTED) + hour * HOUR;
+    return {
+      id,
+      status: "graded",
+      startedAt: new Date(started).toISOString(),
+      receivedAt: new Date(started + 40 * 60_000).toISOString(),
+      deadlineAt: new Date(started + HOUR).toISOString(),
+      score,
+      hintsUsed,
+    };
+  };
+  const SCORE_95 = buildResult({ points: [5, 25, 25, 45], wrong: [1] });
+
+  it("the 5th pass in a row: the pass variant, the Lulus message, 5/5 and the Lulus tag", async () => {
+    expect(SCORE_95.score).toBe(95);
+    mocks.readResult.mockResolvedValue(stored(SCORE_95, "UA"));
+    mocks.listFinalExamAttempts.mockResolvedValue({ ok: true, value: [ua("a", -4), ua("b", -3), ua("c", -2), ua("d", -1), ua(ID, 0)] });
+    const html = await render();
+    expect(mocks.listFinalExamAttempts).toHaveBeenCalledWith(SUPABASE, "user-1");
+    expect(html).toMatch(/<h1[^>]*>Ujian Akhir — 95\/100<\/h1>/);
+    expect(html).toContain('data-variant="pass"');
+    expect(html).toMatch(/data-slot="final-exam-verdict"[^>]*>Selamat, kamu Lulus Ujian Akhir! 5 kali lolos berturut-turut.<\/p>/);
+    expect(html).toContain(">5/5 passes in a row</span>");
+    expect(html).toContain('data-slot="lulus-tag"');
+  });
+
+  it("80 is not a pass for the final exam: calm, why, the counter back to 0, and Lulus kept once reached", async () => {
+    mocks.readResult.mockResolvedValue(stored(SCORE_80, "UA"));
+    mocks.listFinalExamAttempts.mockResolvedValue({ ok: true, value: [ua("a", -5), ua("b", -4), ua("c", -3), ua("d", -2), ua("e", -1), ua(ID, 0, 80)] });
+    const html = await render();
+    expect(html).toContain('data-variant="calm"');
+    expect(html).toContain("Belum lolos — butuh skor 90. Penghitung mulai lagi dari 0. Status Lulus-mu tetap.");
+    expect(html).toContain(">0/5 passes in a row</span>");
+    expect(html).toContain('data-slot="lulus-tag"');
+  });
+
+  it("a pass before Lulus: Lolos and n/5, no Lulus tag", async () => {
+    mocks.readResult.mockResolvedValue(stored(buildResult(), "UA"));
+    mocks.listFinalExamAttempts.mockResolvedValue({ ok: true, value: [ua("a", -2, 70), ua("b", -1), ua(ID, 0, 100)] });
+    const html = await render();
+    expect(html).toContain('data-variant="pass"');
+    expect(html).toContain("Lolos! Skor 90 ke atas, tanpa hint, tepat waktu.");
+    expect(html).toContain(">2/5 passes in a row</span>");
+    expect(html).not.toContain('data-slot="lulus-tag"');
+  });
+
+  it("a failed counter read: the verdict from the Result alone, no counter, Results still render", async () => {
+    mocks.readResult.mockResolvedValue(stored(SCORE_95, "UA"));
+    mocks.listFinalExamAttempts.mockResolvedValue({ ok: false });
+    const html = await render();
+    expect(html).toContain('data-variant="pass"');
+    expect(html).toContain("Lolos! Skor 90 ke atas, tanpa hint, tepat waktu.");
+    expect(html).not.toContain('data-slot="final-exam-counter"');
+  });
+
+  it("another item never reads the final exam attempts", async () => {
+    mocks.readResult.mockResolvedValue(stored(PRACTICE_85));
+    const html = await render();
+    expect(mocks.listFinalExamAttempts).not.toHaveBeenCalled();
+    expect(html).not.toContain('data-slot="final-exam-standing"');
   });
 });

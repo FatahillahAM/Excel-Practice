@@ -1,7 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { FINAL_EXAM_ITEM_ID } from "@/core/content/final-exam-module";
 import type { ExamSnapshot } from "@/core/content/level-module";
 import { resultSchema, type Result } from "@/core/grading";
-import { IN_PROGRESS_STATUSES, transition, type AttemptEvent, type AttemptStatus } from "@/core/services/attempts";
+import { AttemptStatusSchema, IN_PROGRESS_STATUSES, transition, type AttemptEvent, type AttemptStatus } from "@/core/services/attempts";
 
 /**
  * `attempts` and the `attempt-files` bucket (migration `20261102000001`).
@@ -862,6 +863,72 @@ export async function listRecordAttempts(supabase: SupabaseClient, userId: strin
     };
   } catch (error) {
     logError("attempt.list_records_failed", errorName(error));
+    return { ok: false };
+  }
+}
+
+/** One final exam (`UA`) attempt for the pass counter (7.5): status, times, and only the Result's score and hint count (unvalidated). */
+export interface FinalExamAttemptRow {
+  id: string;
+  status: AttemptStatus;
+  startedAt: string;
+  receivedAt: string | null;
+  deadlineAt: string | null;
+  score: unknown;
+  hintsUsed: unknown;
+}
+
+/**
+ * Every final exam attempt of the user (`item_id = 'UA'`), whatever its
+ * status, oldest first (`started_at asc, id asc`): what the pass counter and
+ * Lulus (`finalExamStanding`) derive from. Only the Result's score and hint
+ * count (`result->score`, `result->hintsUsed`), `null` without a Result.
+ * Uncapped: the counter needs the whole run. A row with a status the
+ * lifecycle does not know is dropped and logged. Session read: RLS plus
+ * `user_id = userId`.
+ */
+export async function listFinalExamAttempts(supabase: SupabaseClient, userId: string): Promise<Read<FinalExamAttemptRow[]>> {
+  try {
+    const rows = await readAllPages<{
+      id: string;
+      status: unknown;
+      started_at: string;
+      received_at: string | null;
+      deadline_at: string | null;
+      score: unknown;
+      hints_used: unknown;
+    }>(
+      () =>
+        supabase
+          .from(TABLE)
+          .select("id, status, started_at, received_at, deadline_at, score:result->score, hints_used:result->hintsUsed")
+          .eq("user_id", userId)
+          .eq("item_id", FINAL_EXAM_ITEM_ID)
+          .order("started_at", { ascending: true })
+          .order("id", { ascending: true }),
+      "attempt.list_final_exam_failed",
+    );
+    if (rows === null) return { ok: false };
+    const out: FinalExamAttemptRow[] = [];
+    for (const row of rows) {
+      const status = AttemptStatusSchema.safeParse(row.status);
+      if (!status.success) {
+        logError("attempt.final_exam_status_invalid", "status");
+        continue;
+      }
+      out.push({
+        id: row.id,
+        status: status.data,
+        startedAt: row.started_at,
+        receivedAt: row.received_at ?? null,
+        deadlineAt: row.deadline_at ?? null,
+        score: row.score ?? null,
+        hintsUsed: row.hints_used ?? null,
+      });
+    }
+    return { ok: true, value: out };
+  } catch (error) {
+    logError("attempt.list_final_exam_failed", errorName(error));
     return { ok: false };
   }
 }

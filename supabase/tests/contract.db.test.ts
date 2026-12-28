@@ -1668,6 +1668,60 @@ describe.skipIf(!DATABASE_URL)("supabase migrations contract (Postgres)", () => 
       const { rows } = await db.query("select count(*)::int as n from public.hint_reveals where attempt_id = $1", [id]);
       expect(rows[0].n).toBe(0);
     });
+
+    // 7.5: the pass counter and Lulus derive from these rows (no migration).
+    /** A graded UA attempt with a Result of `score` and `hintsUsed` (superuser), started at `startedAt`. */
+    async function gradedUa(uid: string, startedAt: string, score: number, hintsUsed = 0): Promise<string> {
+      const id = await startUa(uid);
+      await db.query("update public.attempts set status = 'received' where id = $1", [id]);
+      await db.query("update public.attempts set status = 'graded', result = $2 where id = $1", [id, JSON.stringify({ ...RESULT, score, hintsUsed })]);
+      await db.query("update public.attempts set started_at = $2 where id = $1", [id, startedAt]);
+      return id;
+    }
+
+    it("the pass counter read (listFinalExamAttempts as the session runs it): every status of the user's UA only, score and hintsUsed from the Result, oldest first", async () => {
+      const a = await newUser();
+      const b = await newUser();
+      const passed = await gradedUa(a, "2026-12-01T01:00:00Z", 95);
+      const hinted = await gradedUa(a, "2026-12-01T03:00:00Z", 92, 1);
+      const closed = await startUa(a);
+      await deadlineAgo(closed, 31);
+      expect(await closeExpired(closed)).toBe(true);
+      await db.query("update public.attempts set started_at = '2026-12-01T05:00:00Z' where id = $1", [closed]);
+      const abandoned = await startUa(a);
+      await db.query("update public.attempts set status = 'abandoned', started_at = '2026-12-01T07:00:00Z' where id = $1", [abandoned]);
+      const practice = await start(a);
+      await db.query("update public.attempts set status = 'abandoned' where id = $1", [practice]);
+      const open = await startUa(a);
+      await gradedUa(b, "2026-12-01T02:00:00Z", 100);
+      const { rows } = await asUser(a, (q) =>
+        q.query(
+          `select id, status, started_at, received_at, deadline_at, result->'score' as score, result->'hintsUsed' as hints_used
+             from public.attempts where user_id = $1 and item_id = 'UA'
+             order by started_at asc, id asc offset 0 limit 200`,
+          [a],
+        ),
+      );
+      expect(rows.map((r) => [r.id, r.status, r.score, r.hints_used])).toEqual([
+        [passed, "graded", 95, 0],
+        [hinted, "graded", 92, 1],
+        [closed, "closed", null, null],
+        [abandoned, "abandoned", null, null],
+        [open, "open", null, null],
+      ]);
+      expect(rows.every((r) => r.deadline_at instanceof Date)).toBe(true);
+      expect(rows[0].received_at).toBeInstanceOf(Date);
+      // A graded UA was received within deadline + grace (the fence refuses a later file).
+      expect(rows[0].received_at.getTime()).toBeLessThanOrEqual(rows[0].deadline_at.getTime() + 30_000);
+    });
+
+    it("R6: a graded UA attempt is a graded day for streak_days, like any item", async () => {
+      const uid = await newUser();
+      const id = await gradedUa(uid, "2026-12-01T01:00:00Z", 60);
+      await db.query("update public.attempts set received_at = '2026-12-01T01:40:00Z' where id = $1", [id]);
+      const { rows } = await asUser(uid, (q) => q.query("select d::text as day from public.streak_days() d"));
+      expect(rows.map((r) => r.day)).toEqual(["2026-12-01"]);
+    });
   });
 
   describe("anon", () => {

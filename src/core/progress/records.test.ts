@@ -103,3 +103,18 @@ describe("bestScores", () => {
     ]);
   });
 });
+
+describe("records: the Ujian Akhir (R6, 7.5)", () => {
+  it("UA attempts hold their own record, failed ones too, and get New record like any item", () => {
+    const pass = at("UA", 3000, 0, 95);
+    const failFaster = at("UA", 2400, 1, 60);
+    const slower = at("UA", 3300, 2, 100);
+    const practice = at("L01-P1", 100, 0);
+    const all = [pass, failFaster, slower, practice];
+    expect(records(all).get("UA")).toMatchObject({ attemptId: failFaster.id, seconds: 2400, score: 60 });
+    expect(records(all).get("L01-P1")).toMatchObject({ attemptId: practice.id });
+    expect(isNewRecord(all, failFaster.id)).toBe(true);
+    expect(isNewRecord(all, slower.id)).toBe(false);
+    expect(bestScores(all).get("UA")).toBe(100);
+  });
+});

@@ -196,11 +196,66 @@ describe("ResultsView variants", () => {
     expect(slot("deduction")!.textContent).toBe("Hint ×3 −10");
   });
 
-  it("a kind that is neither practice nor Test is shown by its id (the final exam UA by its name in the heading, 7.4)", () => {
+  it("the final exam UA is shown by its name, in the heading and the level label, never by its id (7.4, 7.5)", () => {
     view(PRACTICE_85, { itemId: "UA", item: { kind: "final", number: 1 } as unknown as ResultsViewProps["item"] });
     expect(heading().textContent).toBe("Ujian Akhir — 85/100");
-    expect(slot("level-label")!.textContent).toBe("UA");
+    expect(slot("level-label")!.textContent).toBe("Ujian Akhir");
     expect(slot("results")!.dataset.kind).toBe("unknown");
+  });
+
+  describe("Ujian Akhir verdict and counter (7.5)", () => {
+    const UA = { itemId: "UA", item: null, level: null } as const;
+    const standing = (streak: number, lulus = false) => ({ streak, lulus, lulusAttemptId: lulus ? "x" : null });
+
+    it("a pass with the counter: Lolos!, n/5, no Lulus tag before Lulus", () => {
+      view(buildResult(), { ...UA, finalExam: { passed: true, reason: null, standing: standing(3), lulusNow: false } });
+      expect(slot("results")!.dataset.variant).toBe("pass");
+      expect(slot("final-exam-verdict")!.textContent).toBe("Lolos! Skor 90 ke atas, tanpa hint, tepat waktu.");
+      expect(slot("final-exam-verdict")!.getAttribute("lang")).toBe("id");
+      expect(slot("final-exam-count")!.textContent).toBe("3/5 passes in a row");
+      // The counter is a UI label (English); the verdict is a message (Indonesian).
+      expect(slot("final-exam-counter")!.getAttribute("lang")).toBeNull();
+      expect(slot("lulus-tag")).toBeNull();
+    });
+
+    it("the attempt that gives Lulus: the Lulus message, 5/5 and the tag", () => {
+      view(buildResult(), { ...UA, finalExam: { passed: true, reason: null, standing: standing(5, true), lulusNow: true } });
+      expect(slot("final-exam-verdict")!.textContent).toBe("Selamat, kamu Lulus Ujian Akhir! 5 kali lolos berturut-turut.");
+      expect(slot("final-exam-count")!.textContent).toBe("5/5 passes in a row");
+      expect(slot("lulus-tag")!.textContent).toBe("Lulus");
+      expect(slot("lulus-tag")!.getAttribute("lang")).toBe("id");
+    });
+
+    it("a later pass after Lulus keeps the tag, the counter capped at 5/5", () => {
+      view(buildResult(), { ...UA, finalExam: { passed: true, reason: null, standing: standing(7, true), lulusNow: false } });
+      expect(slot("final-exam-verdict")!.textContent).toBe("Lolos! Skor 90 ke atas, tanpa hint, tepat waktu.");
+      expect(slot("final-exam-count")!.textContent).toBe("5/5 passes in a row");
+      expect(slot("lulus-tag")).not.toBeNull();
+    });
+
+    it("a failure after Lulus: why, the reset, Lulus kept, 0/5 with the tag", () => {
+      view(SCORE_80, { ...UA, finalExam: { passed: false, reason: "score", standing: standing(0, true), lulusNow: false } });
+      expect(slot("results")!.dataset.variant).toBe("calm");
+      expect(slot("final-exam-verdict")!.textContent).toBe("Belum lolos — butuh skor 90. Penghitung mulai lagi dari 0. Status Lulus-mu tetap.");
+      expect(slot("final-exam-count")!.textContent).toBe("0/5 passes in a row");
+      expect(slot("lulus-tag")).not.toBeNull();
+    });
+
+    it("without the counter read: the verdict from the Result alone (80 is not a pass, a hint fails), no counter", () => {
+      view(SCORE_80, UA);
+      expect(slot("results")!.dataset.variant).toBe("calm");
+      expect(slot("final-exam-verdict")!.textContent).toBe("Belum lolos — butuh skor 90. Penghitung mulai lagi dari 0.");
+      expect(slot("final-exam-counter")).toBeNull();
+      cleanup();
+      view(PRACTICE_85, UA);
+      expect(slot("final-exam-verdict")!.textContent).toBe("Belum lolos — Ujian Akhir harus tanpa hint. Penghitung mulai lagi dari 0.");
+    });
+
+    it("never on another item, even with finalExam passed", () => {
+      view(SCORE_80, { finalExam: { passed: false, reason: "score", standing: standing(0), lulusNow: false } });
+      expect(slot("final-exam-standing")).toBeNull();
+      expect(slot("results")!.dataset.variant).toBe("pass");
+    });
   });
 
   it("partial Tips: cards only for questions with a Tip, counted by card, See tip only where there is one", async () => {
