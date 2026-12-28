@@ -91,35 +91,46 @@ describe("globals.css Level Map scene", () => {
     expect(to).toBeGreaterThan(from);
   });
 
-  it("animates only inside prefers-reduced-motion: no-preference, as a timed intro", () => {
+  it("animates only inside prefers-reduced-motion: no-preference, the opener only while data-intro is \"play\"", () => {
     const open = scene.indexOf(guard);
     expect(open).toBeGreaterThan(-1);
     const inner = scene.slice(open);
-    const media = 0;
     const outside = scene.slice(0, open);
     // Outside the guard: the static end frame only (no animation, no timeline).
     expect(outside).not.toMatch(/animation(-name|-timeline|-range)?\s*:/);
-    const uses = [...inner.matchAll(/animation-name:\s*lm-/g)].map((m) => m.index);
-    expect(uses.length).toBe(6);
-    for (const at of uses) expect(at).toBeGreaterThan(media);
+    const rules = inner.split("\n").filter((line) => /animation(-name)?\s*:/.test(line));
+    expect(rules.length).toBeGreaterThan(10);
+    // Every opener rule is keyed on data-intro="play"; the only other one is the chips' slow float.
+    for (const rule of rules) if (!rule.includes('[data-intro="play"]')) expect(rule).toMatch(/^\s*\.lm-chip \{ animation: lm-float /);
     expect(inner).not.toMatch(/animation-timeline/);
-    expect(inner).toMatch(/animation-duration:\s*\d+ms/);
-    expect(css.replace(scene, "")).not.toMatch(/lm-(lap|lid|xl|board|trail|nodes)\b/);
+    // The opener's keyframes are used nowhere else.
+    expect(css.replace(scene, "")).not.toMatch(/lm-o-[a-z]+/);
   });
 
-  it("the static frame is the end state: lid open, board flat, trail drawn", () => {
-    expect(scene).toMatch(/\.lm-lid \{[^}]*transform: rotateX\(8deg\)/);
-    expect(scene).toMatch(/\.lm-trail \{[^}]*stroke-dashoffset: 0/);
-    expect(scene).not.toMatch(/\.lm-board \{[^}]*transform/);
+  it("the static frame is the end state: lid open, board flat, trails drawn", () => {
+    expect(scene).toMatch(/\.lm-lid \{[^}]*transform: rotateX\(6deg\)/);
+    expect(scene).toMatch(/\.lm-mini-trail \{[^}]*stroke-dashoffset: 0/);
+    expect(css).toMatch(/\.lm-done \{[^}]*stroke-dashoffset: 0/);
+    expect(css).not.toMatch(/\.lm-board \{[^}]*transform/);
+    // Opener keyframes end on the static styles: only a `from` frame, or an explicit `transform: none` end
+    // (the light sweep ends off the scene, which clips it).
+    const opener = [...scene.matchAll(/@keyframes (lm-o-[a-z]+) \{(.*)\}$/gm)];
+    expect(opener.length).toBeGreaterThan(10);
+    for (const [, name, body] of opener) {
+      if (name === "lm-o-sweep") continue;
+      if (/\b(to|100%)\s*\{/.test(body)) expect(body).toMatch(/(to|100%)\s*\{[^}]*transform: none;\s*\}/);
+    }
   });
 
-  it("keyframes move transform, opacity or the trail's dash offset only; tilt ≤25°, no Z spin", () => {
-    for (const m of scene.matchAll(/@keyframes lm-[a-z]+ \{((?:[^{}]*\{[^{}]*\})*[^{}]*)\}/g)) {
+  it("keyframes move transform, opacity or the trail's dash offset only; turns and tilt ≤25°, no Z spin", () => {
+    const keyframes = [...scene.matchAll(/@keyframes lm-[a-z-]+ \{((?:[^{}]*\{[^{}]*\})*[^{}]*)\}/g)];
+    expect(keyframes.length).toBeGreaterThan(10);
+    for (const m of keyframes) {
       for (const p of m[1].matchAll(/([a-z-]+)\s*:/g)) expect(["transform", "opacity", "stroke-dashoffset"]).toContain(p[1]);
     }
     expect(scene).not.toMatch(/rotateZ|rotate\(/);
     for (const m of scene.matchAll(/rotate[XY]\((-?\d+)deg\)/g)) {
-      if (Math.abs(Number(m[1])) > 25) expect(m[0]).toBe("rotateX(-88deg)"); // the lid hinge, not a tilt
+      if (Math.abs(Number(m[1])) > 25) expect(m[0]).toBe("rotateX(-92deg)"); // the lid hinge, not a tilt
     }
   });
 

@@ -1,15 +1,15 @@
-import { Check, Construction, Flag, Flame, Lock } from "lucide-react";
-import type { Ref } from "react";
+import { Check, Construction, Flag, Flame, Lock, Trophy } from "lucide-react";
+import type { MouseEvent, PointerEvent, Ref } from "react";
 import type { LevelState } from "@/core/progress";
 import { cn } from "@/lib/utils";
+import { HexNode, type HexState } from "./hex-node";
 
 /**
- * Level Node (EXPERIENCE.md › Level Node): one implementation of a node's
- * visible row (state icon, "Level N", the Indonesian name, the state label)
- * for the Dashboard's Level Path and the Level Map. On the Level Path the row
- * sits in a list item; on the Level Map `LevelNode` wraps it in a button
- * named by its visible spans (`aria-labelledby`), `aria-current="step"` when
- * active and the locked reason in `aria-describedby`.
+ * Level Node (EXPERIENCE.md › Level Node): the Dashboard's Level Path row
+ * (`LevelNodeRow`: state icon, "Level N", the Indonesian name, the state
+ * label) and the Level Map's 3D hex node (`LevelNode`, 9.2: a button named
+ * by its visible spans (`aria-labelledby`), `aria-current="step"` when
+ * active and the locked reason in `aria-describedby`).
  */
 
 export const STATE_LABEL: Record<LevelState, string> = {
@@ -65,7 +65,114 @@ export function LevelNodeRow({ node, idBase }: { node: LevelNodeData; idBase?: s
   );
 }
 
-/** The Level Map's node: a button that opens the Level Detail Panel (`Enter` / click). */
+/** A Level Map node's place on the path: a level, its Test, the Ujian Akhir, or the side track. */
+export type MapNodeKind = "level" | "test" | "final" | "side";
+
+/** Which side of the hex its label sits on (DESIGN.md › Hex node › Labels). */
+export type LabelSide = "l" | "r" | "b";
+
+/** A Level Map node: the row's data plus how its hex looks. */
+export interface HexNodeData extends LevelNodeData {
+  kind: MapNodeKind;
+  /** The top face (DESIGN.md › Hex node › States). */
+  hex: HexState;
+  /** The next thing to do: glow + pulse rings and the callout above. */
+  current?: boolean;
+  /** The bobbing callout above the current node (decorative; the panel says the same). */
+  callout?: string;
+  /** A Test node's status line ("Passed · 96", "Ready", "2 to go", "Locked"), in place of the state label. */
+  caption?: string;
+  /** The Ujian Akhir's passes in a row, as five dots under its counter. */
+  counter?: number;
+}
+
+const HEX_ICON = "size-[calc(var(--s)*0.34)] stroke-[2.6]";
+
+/** What the top face holds: a check, the level number, a trophy, a flag, a lock or the construction sign. */
+function HexContent({ node }: { node: HexNodeData }) {
+  if (node.kind === "final") return <Flag className={HEX_ICON} />;
+  if (node.kind === "test") return <Trophy className={HEX_ICON} />;
+  if (node.hex === "uc") return <Construction className={HEX_ICON} />;
+  if (node.hex === "passed") return <Check className={HEX_ICON} />;
+  if (node.hex === "locked") return <Lock className={HEX_ICON} />;
+  return <span className="hx-num">{node.number}</span>;
+}
+
+const CAP_ICON = "size-3 shrink-0";
+
+/** The status line under the name: icon + state, or the active node's progress. */
+function Caption({ node, id }: { node: HexNodeData; id: (part: string) => string }) {
+  if (node.caption !== undefined) {
+    return (
+      <span className="lm-cap">
+        <span id={id("state")}>{node.caption}</span>
+      </span>
+    );
+  }
+  const label = STATE_LABEL[node.state];
+  if (node.state === "active") {
+    return (
+      <>
+        {node.stateLabel !== undefined ? (
+          <span className="lm-cap">
+            <span id={id("state")} lang="id" className="lm-tag">
+              {node.stateLabel}
+            </span>
+          </span>
+        ) : (
+          <span id={id("state")} className="sr-only">
+            {label}
+          </span>
+        )}
+        {node.detail && (
+          <span id={id("detail")} className="lm-cap" data-tone="current">
+            {node.detail}
+          </span>
+        )}
+        {node.counter !== undefined && (
+          <span className="lm-counter" aria-hidden="true">
+            {[0, 1, 2, 3, 4].map((index) => (
+              <i key={index} data-on={index < node.counter! ? "" : undefined} />
+            ))}
+          </span>
+        )}
+      </>
+    );
+  }
+  const Icon = STATE_ICON[node.state];
+  return (
+    <span className="lm-cap" data-tone={node.state === "under_construction" ? "uc" : undefined}>
+      <Icon aria-hidden="true" className={CAP_ICON} />
+      <span id={id("state")}>{label}</span>
+    </span>
+  );
+}
+
+/** Press / pop / shake (DESIGN.md › Motion); set on the hex outside React, so a re-render keeps it. */
+const effects = new WeakMap<HTMLElement, object>();
+function playEffect(hex: HTMLElement, effect: "pop" | "shake") {
+  const token = {};
+  effects.set(hex, token);
+  delete hex.dataset.fx;
+  void hex.offsetWidth; // restart the animation on a repeated click
+  hex.dataset.fx = effect;
+  window.setTimeout(() => {
+    if (effects.get(hex) === token) delete hex.dataset.fx;
+  }, 600);
+}
+const hexOf = (event: MouseEvent<HTMLElement> | PointerEvent<HTMLElement>) => event.currentTarget.querySelector<HTMLElement>(".hx");
+const release = (event: PointerEvent<HTMLElement>) => {
+  const hex = hexOf(event);
+  if (hex) delete hex.dataset.press;
+};
+
+/**
+ * The Level Map's node (9.2): a button around a 3D hex and its label that
+ * opens the Level Detail Panel (`Enter` / click). Pointer down sinks the top
+ * face; a click pops a reachable node (burst + sparks) and shakes a locked or
+ * Under Construction one; the panel opens either way. Reduced motion (OS or
+ * the Settings switch) stops all of it in CSS (`globals.css`).
+ */
 export function LevelNode({
   node,
   idBase,
@@ -74,55 +181,84 @@ export function LevelNode({
   controls,
   onOpen,
   buttonRef,
+  labelSide,
   className,
 }: {
-  node: LevelNodeData;
+  node: HexNodeData;
   idBase: string;
   describedBy?: string;
   expanded: boolean;
   controls: string;
   onOpen: () => void;
   buttonRef?: Ref<HTMLButtonElement>;
+  labelSide: LabelSide;
   className?: string;
 }) {
-  const active = node.state === "active";
-  const muted = node.state === "locked" || node.state === "under_construction";
-  const labelledBy = [
-    node.number !== null ? `${idBase}-number` : null,
-    `${idBase}-name`,
-    `${idBase}-state`,
-    node.detail ? `${idBase}-detail` : null,
-  ]
+  const id = (part: string) => `${idBase}-${part}`;
+  const test = node.kind === "test";
+  const labelledBy = (
+    test
+      ? [id("name"), id("number"), id("state")]
+      : [node.number !== null ? id("number") : null, id("name"), id("state"), node.detail ? id("detail") : null]
+  )
     .filter(Boolean)
     .join(" ");
+  const reachable = node.hex !== "locked" && node.hex !== "uc";
   return (
     <button
       ref={buttonRef}
       type="button"
       data-state={node.state}
       data-node={node.key}
-      aria-current={active ? "step" : undefined}
+      data-kind={node.kind}
+      data-current={node.current ? "" : undefined}
+      aria-current={node.state === "active" && !test ? "step" : undefined}
       aria-labelledby={labelledBy}
       aria-describedby={describedBy}
       aria-expanded={expanded}
       aria-controls={controls}
-      onClick={onOpen}
-      className={cn(
-        "w-full rounded-md px-3 py-2 text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
-        active && "bg-muted shadow-[inset_0_0_0_1.5px_var(--primary)]",
-        node.state === "under_construction" &&
-          "bg-[repeating-linear-gradient(-45deg,var(--muted)_0_4px,transparent_4px_8px)]",
-        muted && "text-muted-foreground",
-        expanded && !active && "shadow-[inset_0_0_0_1.5px_var(--border)]",
-        className,
-      )}
+      onPointerDown={(event) => {
+        const hex = hexOf(event);
+        if (hex) hex.dataset.press = "";
+      }}
+      onPointerUp={release}
+      onPointerLeave={release}
+      onPointerCancel={release}
+      onClick={(event) => {
+        const hex = hexOf(event);
+        if (hex) {
+          delete hex.dataset.press;
+          playEffect(hex, reachable ? "pop" : "shake");
+        }
+        onOpen();
+      }}
+      className={cn("lm-node-btn", className)}
     >
-      <LevelNodeRow node={node} idBase={idBase} />
-      {node.detail && (
-        <span id={`${idBase}-detail`} className="mt-1 block pl-7 text-xs leading-[1.4] font-medium text-muted-foreground">
-          {node.detail}
+      <HexNode state={node.hex} final={node.final} current={node.current} sparks>
+        <HexContent node={node} />
+      </HexNode>
+      {node.callout && (
+        <span className="lm-callout" aria-hidden="true">
+          {node.callout}
         </span>
       )}
+      <span className="lm-label" data-side={labelSide}>
+        {node.kind === "level" && (
+          <span id={id("number")} className="lm-eb">
+            Level {node.number}
+          </span>
+        )}
+        {node.kind === "side" && <span className="lm-eb">Side track</span>}
+        <span id={id("name")} lang={test ? undefined : "id"} className="lm-name">
+          {test ? "Test" : node.name}
+        </span>
+        {test && (
+          <span id={id("number")} className="sr-only">
+            Level {node.number}
+          </span>
+        )}
+        <Caption node={node} id={id} />
+      </span>
     </button>
   );
 }

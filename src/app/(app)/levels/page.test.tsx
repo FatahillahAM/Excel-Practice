@@ -10,6 +10,7 @@ vi.mock("../progress", () => ({
     const progress = await mocks.loadProgress();
     return progress === "failed" ? "failed" : { records: new Map(), bestScores: new Map(), progress };
   },
+  loadFinalExamStanding: async () => ({ streak: 1, lulus: false, lulusAttemptId: null }),
 }));
 
 import { levels } from "@/content/levels";
@@ -210,15 +211,39 @@ describe("/levels — Level Map, Skip intro and the Scroll Scene", () => {
     const at = (itemId: string, score = 90) => ({ id: itemId, itemId, score, startedAt: "2026-11-02T01:00:00Z", receivedAt: "2026-11-02T01:10:00Z" });
     mocks.loadProgress.mockResolvedValue(levelProgress([at("L01-P1")], levels));
     const markup = await renderPage();
-    const scene = markup.match(/<div aria-hidden="true" inert="" data-scene="level-map"[\s\S]*?<\/svg>[\s\S]*?<\/div><\/div><\/div><\/div>/)?.[0] ?? "";
+    const scene = markup.match(/<div aria-hidden="true" inert="" data-scene="level-map"[\s\S]*?<span class="lm-sweep"><\/span><\/div>/)?.[0] ?? "";
     expect(scene).not.toBe("");
     expect(scene).not.toMatch(/<(a|button|input)\b/);
     expect(scene.match(/data-lit="true"/g)).toHaveLength(1);
     expect(scene.match(/data-lit="false"/g)).toHaveLength(8);
-    for (const part of ["laptop", "lid", "xl", "board", "trail", "nodes"]) expect(scene).toContain(`data-lm="${part}"`);
+    for (const part of ["laptop", "lid", "screen", "xl", "board"]) expect(scene).toContain(`data-lm="${part}"`);
+    // The opener wraps the scene and the map, and starts in "play" (server markup; nothing remembered).
+    expect(markup).toContain('data-slot="level-map-intro" data-intro="play"');
     // The scene comes before the map; the map, counts and panel are always in the DOM.
     expect(markup.indexOf('data-scene="level-map"')).toBeLessThan(markup.indexOf('aria-label="Level path"'));
     expect(markup).toContain("1/5 practices done");
+  });
+
+  it("the title's line and the summary chip: the level in play and how many of the 9 are passed", () => {
+    expect(html).toContain('<p lang="id" class="text-muted-foreground">Naik dari Level 1 sampai Ujian Akhir. Klik level untuk lihat latihannya.</p>');
+    const summary = html.match(/<div data-slot="map-summary"[\s\S]*?levels passed/)?.[0] ?? "";
+    expect(summary).toContain('data-hex="active"');
+    expect(summary).toContain("Level 1 · <span");
+    expect(summary).toContain("Fondasi");
+    expect(summary).toContain("0 of 9 levels passed");
+  });
+
+  it("every level passed: the chip says so, with a check", async () => {
+    mocks.loadProgress.mockResolvedValue(NO_PROGRESS.map((entry) => ({ ...entry, state: "passed" })));
+    const markup = await renderPage();
+    const summary = markup.match(/<div data-slot="map-summary"[\s\S]*?of 9 levels passed/)?.[0] ?? "";
+    expect(summary).toContain('data-hex="passed"');
+    expect(summary).toContain("All levels passed");
+    expect(summary).toContain("9 of 9 levels passed");
+  });
+
+  it("no Replay intro in the server markup (motion is unknown until the browser says)", () => {
+    expect(html).not.toContain("Replay intro");
   });
 
   it("a failed read: no scene and no Skip intro", async () => {

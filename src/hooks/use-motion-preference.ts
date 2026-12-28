@@ -54,6 +54,11 @@ function readSignals(): MotionSignals {
   };
 }
 
+/** The live value now, outside React (an effect deciding once, e.g. whether an intro may keep playing). */
+export function readMotionPreference(options: MotionOptions = {}): MotionPreference {
+  return resolveMotionPreference(readSignals(), options);
+}
+
 function subscribe(onChange: () => void): () => void {
   const query = window.matchMedia(REDUCE_QUERY);
   query.addEventListener("change", onChange);
