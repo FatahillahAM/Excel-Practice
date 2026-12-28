@@ -1,7 +1,7 @@
 ---
 title: "Penghitung lolos dan status Lulus"
 ticket: 5
-status: built
+status: done
 ---
 
 ## Rencana 7.5 Penghitung lolos dan status Lulus
