@@ -43,4 +43,5 @@ Tampilan dan interaksi saja. Bukan: aturan penilaian, konten level, skema databa
 ## Notes
 
 - Decision: epic baru Penyegaran UI dikerjakan sebelum epic 8; Level Map 3D memakai CSS ringan, bukan three.js; Dashboard memuat Continue + progres, streak lengkap, sapaan + jam lokal, statistik + Tip harian; mockup dulu sebelum build (user, 2026-12-28).
+- Decision: 9.1 selesai — mockup dan semua teksnya disetujui; sapaan Inggris ("Good morning, {name}"), kalimat di bawahnya Indonesia; lokasi cukup kota dari zona waktu (tanpa layanan geocoding); panel level aktif otomatis terbuka di desktop setelah animasi pembuka; tombol Replay intro kecil tetap ada; node Test kecil terpisah di jalur; angka streak gradasi oranye sesuai DESIGN; milestone streak 3/7/14/30/60/100; statistik "7 hari terakhir"; ketersediaan data Dashboard/History dicek di 9.4/9.6, migrasi baru dikabarkan dulu (user, 2026-12-28).
 - Perapian dokumen yang tertunda dari 7.6 (SPEC, content-generation, catatan parked) ikut di tiket terakhir.
