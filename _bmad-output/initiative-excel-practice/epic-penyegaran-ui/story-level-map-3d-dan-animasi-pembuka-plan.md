@@ -1,7 +1,7 @@
 ---
 title: "Level Map 3D dan animasi pembuka"
 ticket: 2
-status: built
+status: done
 ---
 
 ## Hasil build (2026-12-28)
