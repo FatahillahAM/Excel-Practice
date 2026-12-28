@@ -1,7 +1,7 @@
 ---
 title: "Penghitung lolos dan status Lulus"
 ticket: 5
-status: in-progress
+status: built
 ---
 
 ## Rencana 7.5 Penghitung lolos dan status Lulus
@@ -22,3 +22,8 @@ Tampilan:
 - Streak dan rekor waktu memasukkan percobaan UA.
 
 Teks baru untuk persetujuan user di `story-penghitung-lolos-teks.md`.
+
+## Hasil build (2026-12-28)
+
+- Teks disetujui user (label UI Inggris "n/5 passes in a row", pesan Indonesia, nama "Ujian Akhir" dan "Lulus").
+- tsc, lint bersih; vitest 3084 lulus; test:db 151 lulus (2 baru). Tanpa migrasi.
