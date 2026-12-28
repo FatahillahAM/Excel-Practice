@@ -3,7 +3,9 @@ import { surfaceTitle } from "@/components/shell/nav-items";
 import { PageTitle } from "@/components/shell/page-title";
 import { shellMessages } from "@/messages/id";
 import { loadOpenAttempt } from "../open-attempt";
-import { loadLevelMap } from "../progress";
+import { finalExamState } from "@/core/progress";
+import { FINAL_EXAM } from "@/content/levels";
+import { loadFinalExamStanding, loadLevelMap } from "../progress";
 import { defaultOpenLevel, LevelMapView } from "./level-map";
 import { ScrollScene } from "./scroll-scene";
 import { BLOCKED_MESSAGE, type StartLock } from "./start-lock";
@@ -20,7 +22,8 @@ export const metadata: Metadata = { title: surfaceTitle("Level Map") };
  * progress (`loadOpenAttempt`, read per request) Start is locked with
  * `BLOCKED_MESSAGE` and a link to that attempt. A failed read locks nothing:
  * the database still refuses a second attempt, and Start's `blocked` answer
- * is the backstop.
+ * is the backstop. Once the Ujian Akhir is open, its pass counter and Lulus
+ * (`loadFinalExamStanding`, 7.5; a failed read hides only them).
  */
 export default async function Page() {
   const [loaded, view] = await Promise.all([loadOpenAttempt(), loadLevelMap()]);
@@ -42,6 +45,7 @@ export default async function Page() {
     );
   }
   const { progress } = view;
+  const finalExamStanding = finalExamState(progress, FINAL_EXAM.underConstruction) === "active" ? await loadFinalExamStanding() : null;
   return (
     <div className="flex flex-col gap-6">
       <a
@@ -57,7 +61,13 @@ export default async function Page() {
       {!defaultOpenLevel(progress) && (
         <p className="rounded-lg border border-border bg-card p-4 text-muted-foreground">No level is open yet.</p>
       )}
-      <LevelMapView progress={progress} records={view.records} bestScores={view.bestScores} startLock={startLock} />
+      <LevelMapView
+        progress={progress}
+        records={view.records}
+        bestScores={view.bestScores}
+        startLock={startLock}
+        finalExamStanding={finalExamStanding}
+      />
     </div>
   );
 }

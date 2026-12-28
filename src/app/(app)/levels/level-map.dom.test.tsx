@@ -294,3 +294,70 @@ describe("Level Map: the Ujian Akhir node", () => {
     expect(within(sheet).queryByRole("button", { name: /Start/ })).toBeNull();
   });
 });
+
+// The Ujian Akhir's pass counter and Lulus (7.5).
+describe("Level Map: the Ujian Akhir counter, Lulus, best and record", () => {
+  const NINE = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((number) => fixtureLevel(number));
+  const pass = (level: number) => [...Array.from({ length: 5 }, (_, i) => at(`L0${level}-P${i + 1}`)), at(`L0${level}-T`, 90)];
+  type Standing = { streak: number; lulus: boolean; lulusAttemptId: string | null };
+  const showNine = (attempts: GradedAttempt[], finalExamStanding: Standing | null) =>
+    render(
+      <LevelMapView
+        progress={levelProgress(attempts, NINE)}
+        modules={NINE}
+        records={records(attempts)}
+        bestScores={bestScores(attempts)}
+        finalExamUnderConstruction={false}
+        finalExamStanding={finalExamStanding}
+      />,
+    );
+  const finalNode = () => nodeButtons()[9];
+  const finalPanel = () => document.querySelector<HTMLElement>('[data-slot="final-exam-panel"]')!;
+  const nameOf = (button: HTMLElement) =>
+    button
+      .getAttribute("aria-labelledby")!
+      .split(" ")
+      .map((id) => document.getElementById(id)!.textContent)
+      .join(" ");
+
+  it("open: the counter is the node's caption (part of its name) and in the panel with the rule", () => {
+    showNine([1, 2, 3, 4, 5, 6, 7, 8, 9].flatMap(pass), { streak: 2, lulus: false, lulusAttemptId: null });
+    expect(nameOf(finalNode())).toBe("Ujian Akhir Active 2/5 passes in a row");
+    expect(finalNode().querySelector('[lang="id"]')).not.toBeNull();
+    expect(finalPanel().querySelector('[data-slot="final-exam-count"]')!.textContent).toBe("2/5 passes in a row");
+    expect(finalPanel().textContent).toContain("Lolos = skor 90 ke atas, tanpa hint, dalam 60 menit. Lulus setelah 5 kali lolos berturut-turut.");
+    expect(finalPanel().querySelector('[data-slot="lulus-tag"]')).toBeNull();
+    expect(finalPanel().querySelector('[data-slot="final-exam-lulus"]')).toBeNull();
+  });
+
+  it("Lulus: the node says Lulus, the panel shows the tag and that it can be taken again, Start stays", () => {
+    showNine([1, 2, 3, 4, 5, 6, 7, 8, 9].flatMap(pass), { streak: 1, lulus: true, lulusAttemptId: "x" });
+    expect(nameOf(finalNode())).toBe("Ujian Akhir Lulus 1/5 passes in a row");
+    expect(finalNode().getAttribute("data-state")).toBe("active");
+    expect(finalPanel().querySelector('[data-slot="lulus-tag"]')!.textContent).toBe("Lulus");
+    expect(finalPanel().querySelector('[data-slot="final-exam-lulus"]')!.textContent).toBe(
+      "Kamu sudah Lulus. Ujian Akhir tetap bisa diulang; tiap percobaan tetap masuk streak dan rekor.",
+    );
+    expect(within(finalPanel()).getAllByRole("button", { name: "Start Ujian Akhir" }).length).toBeGreaterThan(0);
+  });
+
+  it("the Ujian Akhir's best score and record time come from its graded attempts (CAP-11)", () => {
+    const attempts = [...[1, 2, 3, 4, 5, 6, 7, 8, 9].flatMap(pass), at("UA", 85, 3000), at("UA", 95, 2400), at("UA", 60, 2700)];
+    showNine(attempts, { streak: 0, lulus: false, lulusAttemptId: null });
+    const best = finalPanel().querySelector('[data-slot="final-exam-best"]')!;
+    expect(best.textContent).toBe("Best 95 · Record 40:00");
+  });
+
+  it("no counter without a read, or while locked; the dashes without a UA attempt", () => {
+    showNine([1, 2, 3, 4, 5, 6, 7, 8, 9].flatMap(pass), null);
+    expect(nameOf(finalNode())).toBe("Ujian Akhir Active");
+    expect(finalPanel().querySelector('[data-slot="final-exam-standing"]')).toBeNull();
+    expect(finalPanel().querySelector('[data-slot="final-exam-best"]')!.textContent).toBe("Best — · Record —");
+  });
+
+  it("while locked the counter is not shown even if given", () => {
+    showNine([1, 2, 3, 4, 5, 6, 7, 8].flatMap(pass), { streak: 3, lulus: true, lulusAttemptId: "x" });
+    expect(finalNode().getAttribute("data-state")).toBe("locked");
+    expect(nameOf(finalNode())).toBe("Ujian Akhir Locked");
+  });
+});

@@ -1,6 +1,6 @@
 import { cache } from "react";
 import { unstable_rethrow } from "next/navigation";
-import { listItemDurations, listProgressAttempts, listRecordAttempts } from "@/adapters/supabase/attempts";
+import { listFinalExamAttempts, listItemDurations, listProgressAttempts, listRecordAttempts } from "@/adapters/supabase/attempts";
 import { getSessionUser } from "@/adapters/supabase/auth";
 import { listFreezes, listStreakDays } from "@/adapters/supabase/freezes";
 import { readTimeZone } from "@/adapters/supabase/profiles";
@@ -8,6 +8,8 @@ import { createClient } from "@/adapters/supabase/server";
 import {
   bestScores,
   curriculumSummary,
+  finalExamStanding,
+  finalExamStandingAt,
   freezesLeft,
   isNewRecord,
   levelProgress,
@@ -15,6 +17,9 @@ import {
   streak,
   toGradedAttempts,
   type CurriculumSummary,
+  type FinalExamAttempt,
+  type FinalExamAttemptStanding,
+  type FinalExamStanding,
   type GradedAttempt,
   type ItemRecord,
   type LevelProgress,
@@ -200,4 +205,46 @@ export async function loadStreak(now: Date = new Date()): Promise<StreakView | n
     console.error(JSON.stringify({ event: "streak.load_failed", name: (error as Error)?.name ?? "unknown" }));
     return "failed";
   }
+}
+
+/**
+ * Server only: the session user's final exam (`UA`) attempts, every status
+ * (`listFinalExamAttempts`, RLS, AD-9), once per request (`cache()`): what
+ * the pass counter and Lulus derive from (7.5; AD-7, nothing stored). `[]`
+ * without a session. `"failed"` when the read failed (already logged) or
+ * anything threw (`final_exam.load_failed`).
+ */
+const loadFinalExamAttempts = cache(async (): Promise<FinalExamAttempt[] | "failed"> => {
+  try {
+    const user = await getSessionUser();
+    if (!user) return [];
+    const read = await listFinalExamAttempts(await createClient(), user.id);
+    return read.ok ? read.value : "failed";
+  } catch (error) {
+    unstable_rethrow(error);
+    console.error(JSON.stringify({ event: "final_exam.load_failed", name: (error as Error)?.name ?? "unknown" }));
+    return "failed";
+  }
+});
+
+/**
+ * Server only: the final exam's pass counter and Lulus now (`finalExamStanding`
+ * at the server's `now`), for the Dashboard and the Level Map. `null` when
+ * the read failed: those surfaces then show the Ujian Akhir without its
+ * counter, and nothing else changes.
+ */
+export async function loadFinalExamStanding(now: Date = new Date()): Promise<FinalExamStanding | null> {
+  const attempts = await loadFinalExamAttempts();
+  return attempts === "failed" ? null : finalExamStanding(attempts, now.getTime());
+}
+
+/**
+ * Server only: what Results shows for final exam attempt `attemptId`: its
+ * verdict, the counter and Lulus right after it (`finalExamStandingAt`).
+ * `null` when the read failed or the attempt is not a finished one of the
+ * user's: Results then falls back to the Result alone and hides the counter.
+ */
+export async function loadFinalExamAttemptStanding(attemptId: string, now: Date = new Date()): Promise<FinalExamAttemptStanding | null> {
+  const attempts = await loadFinalExamAttempts();
+  return attempts === "failed" ? null : finalExamStandingAt(attempts, attemptId, now.getTime());
 }

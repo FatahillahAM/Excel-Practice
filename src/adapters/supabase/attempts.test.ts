@@ -21,6 +21,7 @@ import {
   PROGRESS_PAGE,
   TIPS_MAX_ROWS,
   TIPS_PAGE,
+  listFinalExamAttempts,
   listGradedResults,
   listItemDurations,
   listProgressAttempts,
@@ -1062,5 +1063,70 @@ describe("listItemDurations / listRecordAttempts (session, uncapped)", () => {
     expect(await listRecordAttempts(fakeClient(() => Promise.reject(new TypeError("net"))).client, "u")).toEqual({ ok: false });
     const events = errors.mock.calls.map((c) => JSON.parse(String(c[0])).event);
     expect(events).toEqual(["attempt.list_item_durations_failed", "attempt.list_records_failed"]);
+  });
+});
+
+describe("listFinalExamAttempts (session, every status, uncapped)", () => {
+  const row = (id: string, status: string, extra: Record<string, unknown> = {}) => ({
+    id,
+    status,
+    started_at: "2026-12-01T01:00:00+00:00",
+    received_at: null,
+    deadline_at: "2026-12-01T02:00:00+00:00",
+    score: null,
+    hints_used: null,
+    ...extra,
+  });
+
+  it("the user's UA attempts of every status, oldest first, with the Result's score and hint count only", async () => {
+    const { client, from, calls } = fakeClient({
+      data: [
+        row("a", "graded", { received_at: "2026-12-01T01:40:00+00:00", score: 95, hints_used: 0 }),
+        row("b", "closed"),
+        row("c", "abandoned", { deadline_at: undefined, score: undefined }),
+        row("d", "open"),
+      ],
+      error: null,
+    });
+    expect(await listFinalExamAttempts(client, "user-a")).toEqual({
+      ok: true,
+      value: [
+        { id: "a", status: "graded", startedAt: "2026-12-01T01:00:00+00:00", receivedAt: "2026-12-01T01:40:00+00:00", deadlineAt: "2026-12-01T02:00:00+00:00", score: 95, hintsUsed: 0 },
+        { id: "b", status: "closed", startedAt: "2026-12-01T01:00:00+00:00", receivedAt: null, deadlineAt: "2026-12-01T02:00:00+00:00", score: null, hintsUsed: null },
+        { id: "c", status: "abandoned", startedAt: "2026-12-01T01:00:00+00:00", receivedAt: null, deadlineAt: null, score: null, hintsUsed: null },
+        { id: "d", status: "open", startedAt: "2026-12-01T01:00:00+00:00", receivedAt: null, deadlineAt: "2026-12-01T02:00:00+00:00", score: null, hintsUsed: null },
+      ],
+    });
+    expect(from).toHaveBeenCalledWith("attempts");
+    expect(calls).toEqual([
+      ["select", ["id, status, started_at, received_at, deadline_at, score:result->score, hints_used:result->hintsUsed"]],
+      ["eq", ["user_id", "user-a"]],
+      ["eq", ["item_id", "UA"]],
+      ["order", ["started_at", { ascending: true }]],
+      ["order", ["id", { ascending: true }]],
+      ["range", [0, 199]],
+    ]);
+  });
+
+  it("reads every page; drops and logs a row with an unknown status", async () => {
+    const pages = [
+      { data: Array.from({ length: 200 }, (_, i) => row(`p0-${i}`, "graded", { score: 90, hints_used: 0 })), error: null },
+      { data: [row("p1-0", "weird")], error: null },
+    ];
+    const { client, calls } = fakeClient(pages);
+    const read = await listFinalExamAttempts(client, "user-a");
+    expect(read.ok && read.value.length).toBe(200);
+    expect(calls.filter(([name]) => name === "range")).toEqual([
+      ["range", [0, 199]],
+      ["range", [200, 399]],
+    ]);
+    expect(errors.mock.calls.map((c) => JSON.parse(String(c[0])).event)).toEqual(["attempt.final_exam_status_invalid"]);
+  });
+
+  it("logs and fails on an error or a throw", async () => {
+    expect(await listFinalExamAttempts(fakeClient({ data: null, error: { code: "57014", message: "x" } }).client, "u")).toEqual({ ok: false });
+    expect(await listFinalExamAttempts(fakeClient(() => Promise.reject(new TypeError("net"))).client, "u")).toEqual({ ok: false });
+    const events = errors.mock.calls.map((c) => JSON.parse(String(c[0])).event);
+    expect(events).toEqual(["attempt.list_final_exam_failed", "attempt.list_final_exam_failed"]);
   });
 });

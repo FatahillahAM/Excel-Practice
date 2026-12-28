@@ -13,7 +13,7 @@ vi.mock("../progress", () => ({ loadRecords: mocks.loadRecords }));
 vi.mock("../open-attempt", () => ({ loadOpenAttempt: mocks.loadOpenAttempt }));
 vi.mock("../levels/start-actions", () => ({ startAttempt: mocks.startAttempt }));
 
-import { FIXTURE_LEVELS } from "@/core/content/__fixtures__/levels";
+import { FIXTURE_LEVELS, fixtureLevel } from "@/core/content/__fixtures__/levels";
 import { levelProgress, records, type GradedAttempt } from "@/core/progress";
 import { shellMessages } from "@/messages/id";
 import { BLOCKED_MESSAGE } from "../levels/start-lock";
@@ -128,5 +128,47 @@ describe("RecordsList", () => {
     render((await RecordsList()) as ReactElement);
     expect(real(rows()[0])[0].getAttribute("aria-disabled")).toBe("true");
     expect(screen.getByText(OPEN_ATTEMPT_UNKNOWN)).toBeTruthy();
+  });
+});
+
+// R6 (CAP-11, 7.5): the Ujian Akhir's attempts hold a record like any item.
+describe("RecordsView: the Ujian Akhir", () => {
+  const NINE = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((number) => fixtureLevel(number));
+  const passAll = [1, 2, 3, 4, 5, 6, 7, 8, 9].flatMap((level) => [...practices(level), at(`t${level}`, `L0${level}-T`, 400, 1, 90)]);
+  const showNine = (attempts: GradedAttempt[], finalExamUnderConstruction = false) =>
+    render(
+      <RecordsView
+        records={records(attempts)}
+        progress={levelProgress(attempts, NINE)}
+        modules={NINE}
+        finalExamUnderConstruction={finalExamUnderConstruction}
+      />,
+    );
+
+  it("its own group after the levels: the best time of any score, its date and score, with Start Ujian Akhir", () => {
+    showNine([...passAll, at("ua1", "UA", 3000, 3, 95), at("ua2", "UA", 2400, 4, 70), at("ua3", "UA", 2700, 5, 100)]);
+    const row = rows().at(-1)!;
+    expect(row.dataset.item).toBe("UA");
+    expect(screen.getAllByRole("heading", { level: 2 }).at(-1)!.textContent).toBe("Ujian Akhir");
+    expect(row.querySelector('[data-slot="record-time"]')!.textContent).toBe("40:00");
+    expect(row.querySelector('[data-slot="record-score"]')!.textContent).toBe("70/100");
+    expect(real(row).map((b) => b.textContent)).toEqual(["Start Ujian Akhir"]);
+  });
+
+  it("a UA record alone is not the empty state (no Start while Test L09 is not passed)", () => {
+    showNine([at("ua1", "UA", 3000, 3, 95)]);
+    expect(document.querySelector('[data-slot="records-empty"]')).toBeNull();
+    expect(rows().map((row) => row.dataset.item)).toEqual(["UA"]);
+    expect(real(rows()[0])).toHaveLength(0);
+  });
+
+  it("no Start while the Ujian Akhir is Under Construction", () => {
+    showNine([...passAll, at("ua1", "UA", 3000, 3, 95)], true);
+    expect(real(rows().at(-1)!)).toHaveLength(0);
+  });
+
+  it("no Ujian Akhir group without a UA attempt", () => {
+    showNine(passAll);
+    expect(rows().some((row) => row.dataset.item === "UA")).toBe(false);
   });
 });

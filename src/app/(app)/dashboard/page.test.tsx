@@ -8,7 +8,7 @@ vi.mock("../open-attempt", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../open-attempt")>();
   return { ...actual, loadOpenAttempt: mocks.loadOpenAttempt };
 });
-vi.mock("../progress", () => ({ loadProgress: mocks.loadProgress, loadStreak: mocks.loadStreak }));
+vi.mock("../progress", () => ({ loadProgress: mocks.loadProgress, loadStreak: mocks.loadStreak, loadFinalExamStanding: async () => null }));
 vi.mock("./freeze-actions", () => ({ freezeToday: vi.fn() }));
 // `open-attempt` imports the session adapters; never reached with `loadOpenAttempt` mocked.
 vi.mock("@/adapters/supabase/server", () => ({ createClient: vi.fn() }));

@@ -1,10 +1,12 @@
 import { Lock } from "lucide-react";
+import { FinalExamCounter } from "@/components/final-exam/final-exam-counter";
 import { STATE_ICON, STATE_LABEL } from "@/components/levels/level-node";
 import type { LevelModule } from "@/core/content/level-module";
 import { FINAL_EXAM, LAST_AVAILABLE_LEVEL } from "@/content/levels";
-import { CURRICULUM, FINAL_EXAM_NAME, type ItemRecord, type LevelState } from "@/core/progress";
+import { CURRICULUM, FINAL_EXAM_NAME, type FinalExamStanding, type ItemRecord, type LevelState } from "@/core/progress";
 import { formatElapsed } from "@/core/services/attempts/elapsed";
 import { cn } from "@/lib/utils";
+import { finalExamMessages } from "@/messages/id";
 import {
   levelPanel,
   lockedReason,
@@ -101,10 +103,29 @@ export const FINAL_EXAM_LOCKED_REASON = lockedReason(CURRICULUM[CURRICULUM.lengt
  * The Ujian Akhir's panel once it is open (Test L09 passed, 7.4): eyebrow,
  * name, the functions it asks for, what to expect (60 minutes with the timer
  * in Excel's status bar and Finish on its own at the end, no hints, three
- * data files to move out first) and "Start Ujian Akhir" (`startLock`
- * disables it with its reason, as on a level). It can be taken again.
+ * data files to move out first), the pass rule and counter "Lolos
+ * berturut-turut: n/5" with the Lulus tag and line once Lulus (7.5; hidden
+ * when `standing` could not be read), its best score and record time
+ * (`bestScores()`, `records()`), and "Start Ujian Akhir" (`startLock`
+ * disables it with its reason, as on a level). It can be taken again, Lulus
+ * or not.
  */
-export function FinalExamPanel({ functions, startLock }: { functions: readonly string[]; startLock?: StartLock }) {
+export function FinalExamPanel({
+  functions,
+  startLock,
+  standing = null,
+  record,
+  bestScore,
+}: {
+  functions: readonly string[];
+  startLock?: StartLock;
+  /** The pass counter and Lulus (`finalExamStanding`); `null` hides them. */
+  standing?: FinalExamStanding | null;
+  /** The Ujian Akhir's record time (`records()`). */
+  record?: ItemRecord;
+  /** The Ujian Akhir's best score (`bestScores()`). */
+  bestScore?: number;
+}) {
   const headingId = "level-final-heading";
   const minutes = Math.round(FINAL_EXAM.timeLimitS / 60);
   return (
@@ -120,7 +141,24 @@ export function FinalExamPanel({ functions, startLock }: { functions: readonly s
         <li>{minutes} minutes. The time left shows in Excel&apos;s status bar; Finish runs by itself when time is up.</li>
         <li>No hints. 100 points.</li>
         <li>Three data sheets to move to their own files first; the Instructions sheet shows how.</li>
+        <li lang="id">{finalExamMessages.rule(minutes)}</li>
       </ul>
+      {standing !== null && (
+        <div data-slot="final-exam-standing" className="flex flex-col gap-1">
+          <FinalExamCounter standing={standing} className="font-bold" />
+          {standing.lulus && (
+            <p data-slot="final-exam-lulus" lang="id" className="text-sm leading-[1.4] font-medium text-primary">
+              {finalExamMessages.lulusPanel}
+            </p>
+          )}
+        </div>
+      )}
+      <p data-slot="final-exam-best" className={cn(CAPTION, "text-muted-foreground")}>
+        Best <span className={VALUE}>{bestScore === undefined ? NO_VALUE : String(bestScore)}</span> · Record{" "}
+        <span data-slot="record-time" className={VALUE}>
+          {record ? formatElapsed(record.seconds) : NO_VALUE}
+        </span>
+      </p>
       <div className="pt-1">
         <StartControl itemId={FINAL_EXAM.itemId} text={`Start ${FINAL_EXAM_NAME}`} lock={startLock} fullWidth />
       </div>

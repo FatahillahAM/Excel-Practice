@@ -102,6 +102,32 @@ export const resultsMessages = {
   question: (number: number) => `Soal ${number}`,
 } as const;
 
+/** Ujian Akhir pass counter and Lulus (7.5; illustrative): Results, the Dashboard's Level Path and the Level Map. The counter itself is a UI label, in English (`finalExamCounterText`). */
+export const finalExamMessages = {
+  /** The status tag once the counter has reached 5 (permanent). */
+  lulusTag: "Lulus",
+  /** The rule, in the Ujian Akhir panel of the Level Map; `minutes` is the time limit (60), as the panel's first line. */
+  rule: (minutes: number) => `Lolos = skor 90 ke atas, tanpa hint, dalam ${minutes} menit. Lulus setelah 5 kali lolos berturut-turut.`,
+  /** The Ujian Akhir panel once Lulus: it can still be taken. */
+  lulusPanel: "Kamu sudah Lulus. Ujian Akhir tetap bisa diulang; tiap percobaan tetap masuk streak dan rekor.",
+  /** Results: this attempt passed. */
+  passed: "Lolos! Skor 90 ke atas, tanpa hint, tepat waktu.",
+  /** Results: this attempt was the 5th pass in a row for the first time. */
+  lulusNow: "Selamat, kamu Lulus Ujian Akhir! 5 kali lolos berturut-turut.",
+  /** Results: why this attempt did not pass (a graded attempt: score, hints, or, defensively, time or an unreadable Result). */
+  notPassed: {
+    score: "Belum lolos — butuh skor 90.",
+    hints: "Belum lolos — Ujian Akhir harus tanpa hint.",
+    time: "Belum lolos — file diterima setelah waktu habis.",
+    abandoned: "Belum lolos — percobaan dibatalkan.",
+    unreadable: "Belum lolos — hasilnya nggak bisa dibaca.",
+  },
+  /** Results: after a failure, the counter goes back to 0. */
+  reset: "Penghitung mulai lagi dari 0.",
+  /** Results: after a failure once Lulus, the status stays. */
+  lulusKept: "Status Lulus-mu tetap.",
+} as const;
+
 /** Hint group on the exam screen (EXPERIENCE.md › Message set, Hint rows; illustrative). */
 export const hintMessages = {
   /** "Hint — attempt no longer open" row: Finish, upload or Abandon came first. */

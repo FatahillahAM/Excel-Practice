@@ -221,7 +221,7 @@ export function canStart(progress: readonly LevelProgress[], modules: readonly L
   return { ok: false, reason: "unknown_item" };
 }
 
-/** The final exam's node state (7.4): `under_construction` while its content is not out; else `active` once the last curriculum level is passed (Test L09), `locked` before. Its pass state (Lulus) comes with 7.5. */
+/** The final exam's node state (7.4): `under_construction` while its content is not out; else `active` once the last curriculum level is passed (Test L09), `locked` before. Lulus (7.5) is not a state here: it never closes the exam, so it comes from `finalExamStanding` (`final-exam-standing.ts`) beside this. */
 export type FinalExamState = Exclude<LevelState, "passed">;
 
 /** The final exam's state from the levels' progress (`levelProgress`, AD-7: derived, never stored). */

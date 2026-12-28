@@ -3,10 +3,12 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { loginRedirectPath } from "@/adapters/supabase/auth-rules";
+import { finalExamResults, isFinalExam } from "@/components/results/outcome";
 import { ResultsView } from "@/components/results/results-view";
 import { surfaceTitle } from "@/components/shell/nav-items";
 import { attemptDurationSeconds } from "@/core/services/attempts";
 import { FINAL_EXAM, itemView, LAST_AVAILABLE_LEVEL } from "@/content/levels";
+import { loadFinalExamAttemptStanding } from "../../progress";
 import { isListable } from "../history-rows";
 import { loadResult, outcomeOf, ResultsLoadFailed, ResultsSkeleton, type LoadState } from "../../results/load-result";
 
@@ -36,7 +38,9 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
  * History detail (`/history/<attemptId>`): the stored Result through the same
  * loader as live Results, rendered `mode="static"` (no motion, focus stays).
  * No session → login back here; not listable (status, missing or invalid
- * Result) → 404; unreadable → the first-load alert under "History".
+ * Result) → 404; unreadable → the first-load alert under "History". A final
+ * exam attempt shows its verdict and the counter as they were right after it
+ * (7.5, `loadFinalExamAttemptStanding`).
  */
 export default function HistoryDetailPage({ params }: Params) {
   return (
@@ -61,6 +65,7 @@ async function HistoryDetail({ params }: Params) {
   if (loaded.status === "failed") return <ResultsLoadFailed path={path} focus={false} title="History" />;
 
   const view = itemView(loaded.itemId);
+  const finalExamAt = isFinalExam(loaded.itemId) ? await loadFinalExamAttemptStanding(attemptId) : null;
   return (
     <ResultsView
       mode="static"
@@ -71,6 +76,7 @@ async function HistoryDetail({ params }: Params) {
       finalExamOpen={!FINAL_EXAM.underConstruction}
       result={loaded.result}
       durationSeconds={attemptDurationSeconds(loaded.startedAt, loaded.receivedAt)}
+      finalExam={isFinalExam(loaded.itemId) ? finalExamResults(loaded.result, finalExamAt) : undefined}
     />
   );
 }

@@ -1,7 +1,7 @@
 ---
 title: "Konten Ujian Akhir"
 ticket: 4
-status: built
+status: done
 ---
 
 ## Rencana 7.4 Konten Ujian Akhir

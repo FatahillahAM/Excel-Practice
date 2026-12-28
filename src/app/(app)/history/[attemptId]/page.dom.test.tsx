@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   getSessionUser: vi.fn(),
   readResult: vi.fn(),
   listGradedResults: vi.fn(),
+  listFinalExamAttempts: vi.fn(),
   notFound: vi.fn(() => {
     throw Object.assign(new Error("NEXT_HTTP_ERROR_FALLBACK;404"), { notFound: true });
   }),
@@ -32,6 +33,7 @@ vi.mock("@/adapters/supabase/attempts", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/adapters/supabase/attempts")>()),
   readResult: mocks.readResult,
   listGradedResults: mocks.listGradedResults,
+  listFinalExamAttempts: mocks.listFinalExamAttempts,
 }));
 vi.mock("@/content/levels", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/content/levels")>();
@@ -40,7 +42,7 @@ vi.mock("@/content/levels", async (importOriginal) => {
 });
 
 import { markResultsCountUp } from "@/components/results/count-up-marker";
-import { PRACTICE_85, TEST_88, V1_NO_TIPS } from "@/core/grading/__fixtures__/results";
+import { buildResult, PRACTICE_85, TEST_88, V1_NO_TIPS } from "@/core/grading/__fixtures__/results";
 import type { Result } from "@/core/grading";
 import { shellMessages } from "@/messages/id";
 import { surfaceTitle } from "@/components/shell/nav-items";
@@ -90,6 +92,7 @@ afterEach(() => {
   mocks.getSessionUser.mockReset();
   mocks.readResult.mockReset();
   mocks.listGradedResults.mockReset();
+  mocks.listFinalExamAttempts.mockReset();
   mocks.findItem.mockReset();
   mocks.notFound.mockClear();
   mocks.redirect.mockClear();
@@ -186,5 +189,34 @@ describe("History detail", () => {
     expect(mocks.readResult).toHaveBeenCalledWith(expect.anything(), ID);
     expect(container.querySelector('[data-slot="score-badge-score"]')!.textContent).toBe("85");
     expect(container.querySelector("h1")!.textContent).toBe("Practice 1 — 85/100");
+  });
+});
+
+describe("History detail — Ujian Akhir (7.5)", () => {
+  it("shows the verdict and the counter as they were right after that attempt, the same as live Results", async () => {
+    mocks.readResult.mockResolvedValue(stored(buildResult(), "UA"));
+    const at = (id: string, hour: number, score: number) => {
+      const started = Date.parse("2026-11-01T01:00:00Z") + hour * 3_600_000;
+      return {
+        id,
+        status: "graded",
+        startedAt: new Date(started).toISOString(),
+        receivedAt: new Date(started + 600_000).toISOString(),
+        deadlineAt: new Date(started + 3_600_000).toISOString(),
+        score,
+        hintsUsed: 0,
+      };
+    };
+    // This attempt was the 2nd pass in a row; a later failure reset the counter, which History does not show.
+    mocks.listFinalExamAttempts.mockResolvedValue({ ok: true, value: [at("a", 0, 95), at(ID, 1, 100), at("c", 2, 50)] });
+    const { container } = render(await historyDetail());
+    const text = (slot: string) => container.querySelector(`[data-slot="${slot}"]`)?.textContent;
+    expect(text("final-exam-verdict")).toBe("Lolos! Skor 90 ke atas, tanpa hint, tepat waktu.");
+    expect(text("final-exam-count")).toBe("2/5 passes in a row");
+    expect(text("level-label")).toBe("Ujian Akhir");
+    expect(container.querySelector('[data-slot="results"]')!.getAttribute("data-variant")).toBe("pass");
+    const live = document.createElement("div");
+    live.innerHTML = renderToStaticMarkup(await liveResults());
+    expect(live.querySelector('[data-slot="final-exam-standing"]')!.textContent).toBe(container.querySelector('[data-slot="final-exam-standing"]')!.textContent);
   });
 });

@@ -25,13 +25,18 @@ vi.mock("@/core/progress", async (importOriginal) => {
 vi.mock("next/navigation", () => ({ unstable_rethrow: () => {} }));
 vi.mock("@/adapters/supabase/auth", () => ({ getSessionUser: mocks.getSessionUser }));
 vi.mock("@/adapters/supabase/server", () => ({ createClient: async () => ({ session: true }) }));
-vi.mock("@/adapters/supabase/attempts", () => ({ listProgressAttempts: vi.fn(), listRecordAttempts: vi.fn(), listItemDurations: vi.fn() }));
+vi.mock("@/adapters/supabase/attempts", () => ({
+  listProgressAttempts: vi.fn(),
+  listRecordAttempts: vi.fn(),
+  listItemDurations: vi.fn(),
+  listFinalExamAttempts: vi.fn(),
+}));
 vi.mock("@/adapters/supabase/freezes", () => ({ listFreezes: mocks.listFreezes, listStreakDays: mocks.listStreakDays }));
 vi.mock("@/adapters/supabase/profiles", () => ({ readTimeZone: mocks.readTimeZone }));
 
-import { listItemDurations, listProgressAttempts, listRecordAttempts } from "@/adapters/supabase/attempts";
+import { listFinalExamAttempts, listItemDurations, listProgressAttempts, listRecordAttempts, type FinalExamAttemptRow } from "@/adapters/supabase/attempts";
 import { PRACTICE_85, SCORE_79 } from "@/core/grading/__fixtures__/results";
-import { loadCurriculumSummary, loadLevelMap, loadNewRecord, loadRecords, loadStreak } from "./progress";
+import { loadCurriculumSummary, loadFinalExamAttemptStanding, loadFinalExamStanding, loadLevelMap, loadNewRecord, loadRecords, loadStreak } from "./progress";
 
 const NOW = new Date("2026-11-19T13:00:00Z"); // 20:00 in Jakarta, Thursday
 const logged = () => vi.mocked(console.error).mock.calls.map((c) => JSON.parse(c[0] as string));
@@ -230,5 +235,53 @@ describe("loadCurriculumSummary (the shell's sidebar count)", () => {
     mocks.throwSummary = true;
     expect(await loadCurriculumSummary()).toBeNull();
     expect(logged()).toContainEqual({ event: "progress.load_failed", name: "RangeError" });
+  });
+});
+
+describe("loadFinalExamStanding / loadFinalExamAttemptStanding (7.5)", () => {
+  const T0 = Date.parse("2026-12-01T01:00:00Z");
+  const HOUR = 3_600_000;
+  const ua = (id: string, hour: number, patch: Partial<FinalExamAttemptRow> = {}): FinalExamAttemptRow => ({
+    id,
+    status: "graded",
+    startedAt: new Date(T0 + hour * HOUR).toISOString(),
+    receivedAt: new Date(T0 + hour * HOUR + 30 * 60_000).toISOString(),
+    deadlineAt: new Date(T0 + (hour + 1) * HOUR).toISOString(),
+    score: 95,
+    hintsUsed: 0,
+    ...patch,
+  });
+  const RUN = [ua("a", 0), ua("b", 1), ua("c", 2), ua("d", 3), ua("e", 4), ua("f", 5, { score: 70 }), ua("g", 6)];
+
+  it("the counter and Lulus now, from the user's UA attempts at the server's clock", async () => {
+    vi.mocked(listFinalExamAttempts).mockResolvedValue({ ok: true, value: RUN });
+    expect(await loadFinalExamStanding(new Date(T0 + 100 * HOUR))).toEqual({ streak: 1, lulus: true, lulusAttemptId: "e" });
+    expect(listFinalExamAttempts).toHaveBeenCalledWith({ session: true }, "user-1");
+  });
+
+  it("an open attempt counts as failed once past deadline + grace at `now`", async () => {
+    const open = ua("h", 7, { status: "open", receivedAt: null, score: null, hintsUsed: null });
+    vi.mocked(listFinalExamAttempts).mockResolvedValue({ ok: true, value: [...RUN, open] });
+    expect((await loadFinalExamStanding(new Date(T0 + 7 * HOUR + 10 * 60_000)))?.streak).toBe(1);
+    expect((await loadFinalExamStanding(new Date(T0 + 8 * HOUR + 31_000)))?.streak).toBe(0);
+  });
+
+  it("one attempt: what was true right after it", async () => {
+    vi.mocked(listFinalExamAttempts).mockResolvedValue({ ok: true, value: RUN });
+    expect(await loadFinalExamAttemptStanding("e")).toEqual({ verdict: { outcome: "passed" }, standing: { streak: 5, lulus: true, lulusAttemptId: "e" }, lulusNow: true });
+    expect(await loadFinalExamAttemptStanding("f")).toMatchObject({ verdict: { outcome: "failed", reason: "score" }, standing: { streak: 0, lulus: true }, lulusNow: false });
+    expect(await loadFinalExamAttemptStanding("zzz")).toBeNull();
+  });
+
+  it("without a session: no attempts (0, not Lulus); a failed read or a throw: null, logged", async () => {
+    mocks.getSessionUser.mockResolvedValue(null);
+    expect(await loadFinalExamStanding()).toEqual({ streak: 0, lulus: false, lulusAttemptId: null });
+    mocks.getSessionUser.mockResolvedValue({ id: "user-1", email: null });
+    vi.mocked(listFinalExamAttempts).mockResolvedValue({ ok: false });
+    expect(await loadFinalExamStanding()).toBeNull();
+    expect(await loadFinalExamAttemptStanding("a")).toBeNull();
+    vi.mocked(listFinalExamAttempts).mockRejectedValue(new TypeError("x"));
+    expect(await loadFinalExamStanding()).toBeNull();
+    expect(logged().at(-1)).toEqual({ event: "final_exam.load_failed", name: "TypeError" });
   });
 });

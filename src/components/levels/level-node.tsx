@@ -34,6 +34,8 @@ export interface LevelNodeData {
   final?: boolean;
   /** A visible caption under the row, part of the node's name (the active node's "x/5 practices done"). */
   detail?: string;
+  /** Replaces the state label (the Ujian Akhir's "Lulus" once reached, 7.5); Indonesian. */
+  stateLabel?: string;
 }
 
 /** The visible row; `idBase` gives its spans ids for `aria-labelledby`. */
@@ -56,8 +58,8 @@ export function LevelNodeRow({ node, idBase }: { node: LevelNodeData; idBase?: s
           {node.name}
         </span>
       </span>
-      <span id={id("state")} className={cn(LABEL, "shrink-0")}>
-        {STATE_LABEL[node.state]}
+      <span id={id("state")} lang={node.stateLabel !== undefined ? "id" : undefined} className={cn(LABEL, "shrink-0", node.stateLabel !== undefined && "text-primary")}>
+        {node.stateLabel ?? STATE_LABEL[node.state]}
       </span>
     </div>
   );

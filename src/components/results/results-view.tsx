@@ -3,9 +3,22 @@ import { PageTitle } from "@/components/shell/page-title";
 import type { LevelItemKind } from "@/core/content/level-module";
 import type { Result } from "@/core/grading/result";
 import { formatElapsed } from "@/core/services/attempts/elapsed";
+import { FINAL_EXAM_NAME } from "@/core/progress/level-progress";
+import { FinalExamCounter } from "@/components/final-exam/final-exam-counter";
 import { cn } from "@/lib/utils";
 import { FireEffect, FireTint } from "./fire-effect";
-import { deductionParts, knownItem, levelLabelLead, resultsMotion, resultsOutcome, endOfContentLine } from "./outcome";
+import {
+  deductionParts,
+  endOfContentLine,
+  finalExamResults,
+  finalExamVerdictText,
+  isFinalExam,
+  knownItem,
+  levelLabelLead,
+  resultsMotion,
+  resultsOutcome,
+  type FinalExamResults,
+} from "./outcome";
 import { ResultsDetails } from "./results-details";
 import { ResultsFocus } from "./results-focus";
 import { ScoreBadge } from "./score-badge";
@@ -38,6 +51,12 @@ export interface ResultsViewProps {
   lastLevel?: number;
   /** The Ujian Akhir is out (7.4): after Level 9 the line says it is open. */
   finalExamOpen?: boolean;
+  /**
+   * The final exam's verdict and pass counter for this attempt (7.5,
+   * `finalExamResults`); for `UA` without it, the verdict comes from the
+   * Result alone and the counter is hidden. Ignored for any other item.
+   */
+  finalExam?: FinalExamResults;
 }
 
 /**
@@ -51,12 +70,27 @@ export interface ResultsViewProps {
  * score ≥ 80 tints the panel (`PASS_PANEL`); `newRecord` adds the
  * "New record" badge beside the time. A passed Test of the last level with
  * content adds the end-of-content line (`endOfContentLine`) under the heading.
+ * The final exam (`UA`, 7.5) is a pass only by its own rule (≥ 90, no hints,
+ * in time; the Fire Effect too) and shows its verdict line and the counter
+ * "n/5 passes in a row" with the Lulus tag once Lulus.
  */
-export function ResultsView({ itemId, item, level, result, durationSeconds, newRecord = false, mode, lastLevel, finalExamOpen = false }: ResultsViewProps) {
-  const { variant, heading } = resultsOutcome({ item, itemId, result });
-  const deduction = deductionParts(result);
+export function ResultsView({
+  itemId,
+  item,
+  level,
+  result,
+  durationSeconds,
+  newRecord = false,
+  mode,
+  lastLevel,
+  finalExamOpen = false,
+  finalExam,
+}: ResultsViewProps) {
   const known = knownItem(item);
-  const motion = resultsMotion({ variant, kind: known?.kind ?? null, mode });
+  const finalView = known === null && isFinalExam(itemId) ? (finalExam ?? finalExamResults(result, null)) : null;
+  const { variant, heading } = resultsOutcome({ item, itemId, result, finalExamPassed: finalView?.passed });
+  const deduction = deductionParts(result);
+  const motion = resultsMotion({ variant, kind: known?.kind ?? null, mode, finalExam: finalView !== null });
   const v1End = endOfContentLine({ item, level, result, lastLevel, finalExamOpen });
 
   return (
@@ -92,6 +126,8 @@ export function ResultsView({ itemId, item, level, result, durationSeconds, newR
                 {levelLabelLead(level.number, known.kind)}
                 <span lang="id">{level.name}</span>
               </>
+            ) : finalView !== null ? (
+              FINAL_EXAM_NAME
             ) : (
               itemId
             )}
@@ -103,6 +139,14 @@ export function ResultsView({ itemId, item, level, result, durationSeconds, newR
             <p id={V1_END_ID} data-slot="v1-end" className="font-bold text-primary">
               {v1End}
             </p>
+          ) : null}
+          {finalView !== null ? (
+            <div data-slot="final-exam-standing" data-passed={finalView.passed} className="flex flex-col items-center gap-1.5 sm:items-start">
+              <p data-slot="final-exam-verdict" lang="id" className={finalView.passed ? "font-bold text-primary" : "font-medium text-muted-foreground"}>
+                {finalExamVerdictText(finalView)}
+              </p>
+              {finalView.standing !== null ? <FinalExamCounter standing={finalView.standing} className="text-[13px] font-medium" /> : null}
+            </div>
           ) : null}
           <div className="flex flex-wrap items-baseline justify-center gap-x-[18px] gap-y-2.5 sm:justify-start">
             <p data-slot="correct-count">
