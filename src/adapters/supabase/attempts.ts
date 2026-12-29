@@ -585,74 +585,6 @@ export async function readResult(supabase: SupabaseClient, attemptId: string): P
   }
 }
 
-/** How many History rows the page shows (newest first; no pagination). */
-export const HISTORY_LIMIT = 50;
-/**
- * Extra rows read past `HISTORY_LIMIT`, so a few schema-invalid Results among
- * the newest (dropped by the page) do not cut the list short; the page slices
- * back to `HISTORY_LIMIT` after validating.
- */
-export const HISTORY_HEADROOM = 20;
-
-/** One graded attempt for History: its Result still unvalidated (the page parses it). */
-export interface StoredHistoryRow {
-  id: string;
-  itemId: string;
-  status: AttemptStatus;
-  result: unknown;
-  startedAt: string;
-  receivedAt: string | null;
-}
-
-/**
- * The user's attempts that have a stored Result (`graded` or `closed`, `result`
- * not null), newest first (`started_at desc, id desc`, served by
- * `attempts_user_started_idx`), at most `HISTORY_LIMIT + HISTORY_HEADROOM`.
- * Session read: RLS keeps it to the owner, and `user_id = userId` says so
- * again (defence in depth); only columns granted to `authenticated` are read.
- */
-export async function listGradedResults(supabase: SupabaseClient, userId: string): Promise<Read<StoredHistoryRow[]>> {
-  try {
-    const { data, error } = await supabase
-      .from(TABLE)
-      .select("id, item_id, status, result, started_at, received_at")
-      .eq("user_id", userId)
-      .in("status", ["graded", "closed"])
-      .not("result", "is", null)
-      .order("started_at", { ascending: false })
-      .order("id", { ascending: false })
-      .limit(HISTORY_LIMIT + HISTORY_HEADROOM);
-    if (error) {
-      logError("attempt.list_results_failed", error.code);
-      return { ok: false };
-    }
-    const rows = (data ?? []) as {
-      id: string;
-      item_id: string;
-      status: AttemptStatus;
-      result: unknown;
-      started_at: string;
-      received_at?: string | null;
-    }[];
-    return {
-      ok: true,
-      value: rows
-        .filter((row) => row.result !== null && row.result !== undefined)
-        .map((row) => ({
-          id: row.id,
-          itemId: row.item_id,
-          status: row.status,
-          result: row.result,
-          startedAt: row.started_at,
-          receivedAt: row.received_at ?? null,
-        })),
-    };
-  } catch (error) {
-    logError("attempt.list_results_failed", errorName(error));
-    return { ok: false };
-  }
-}
-
 /** Rows per page when reading every graded attempt for the Tips collection. */
 export const TIPS_PAGE = 200;
 /** Hard stop for the Tips read (guards a runaway loop); reaching it is logged. */
@@ -670,7 +602,7 @@ export interface StoredTipRow {
  * Every attempt of the user with a stored Result (`graded` or `closed`,
  * `result` not null), newest first (`started_at desc, id desc`), read in
  * pages of `TIPS_PAGE` until a short page, at most `TIPS_MAX_ROWS` (one probe
- * row past the cap; `attempt.list_tips_truncated` only when more exist). Session read like `listGradedResults`: RLS
+ * row past the cap; `attempt.list_tips_truncated` only when more exist). Session read like `listHistoryAttempts`: RLS
  * plus `user_id = userId`; only columns granted to `authenticated`.
  */
 export async function listResultsForTips(supabase: SupabaseClient, userId: string): Promise<Read<StoredTipRow[]>> {
@@ -773,17 +705,17 @@ export async function listProgressAttempts(supabase: SupabaseClient, userId: str
   }
 }
 
-/** One graded attempt's times: what "New record" on Results compares (4.4). */
+/** One graded attempt's times and stored score (`result->score`, unvalidated): what "New record" on Results compares (4.4, 9.6). */
 export interface ItemDurationRow {
   id: string;
+  score: unknown;
   startedAt: string;
   receivedAt: string | null;
 }
 
-/** One graded attempt for Records (4.4): times and the stored score (`result->score`, unvalidated). */
+/** One graded attempt for Records (4.4): the same, with its item. */
 export interface RecordAttemptRow extends ItemDurationRow {
   itemId: string;
-  score: unknown;
 }
 
 /**
@@ -810,16 +742,16 @@ async function readAllPages<T>(
 
 /**
  * The user's `graded` attempts of one item with a stored Result, oldest
- * first: id and times only (no Result). Session read: RLS plus `user_id =
+ * first: id, times and only the Result's score. Session read: RLS plus `user_id =
  * userId`. For the Results "New record" badge.
  */
 export async function listItemDurations(supabase: SupabaseClient, userId: string, itemId: string): Promise<Read<ItemDurationRow[]>> {
   try {
-    const rows = await readAllPages<{ id: string; started_at: string; received_at: string | null }>(
+    const rows = await readAllPages<{ id: string; score: unknown; started_at: string; received_at: string | null }>(
       () =>
         supabase
           .from(TABLE)
-          .select("id, started_at, received_at")
+          .select("id, score:result->score, started_at, received_at")
           .eq("user_id", userId)
           .eq("item_id", itemId)
           .eq("status", "graded")
@@ -829,7 +761,7 @@ export async function listItemDurations(supabase: SupabaseClient, userId: string
       "attempt.list_item_durations_failed",
     );
     if (rows === null) return { ok: false };
-    return { ok: true, value: rows.map((row) => ({ id: row.id, startedAt: row.started_at, receivedAt: row.received_at ?? null })) };
+    return { ok: true, value: rows.map((row) => ({ id: row.id, score: row.score, startedAt: row.started_at, receivedAt: row.received_at ?? null })) };
   } catch (error) {
     logError("attempt.list_item_durations_failed", errorName(error));
     return { ok: false };
@@ -863,6 +795,68 @@ export async function listRecordAttempts(supabase: SupabaseClient, userId: strin
     };
   } catch (error) {
     logError("attempt.list_records_failed", errorName(error));
+    return { ok: false };
+  }
+}
+
+/** One attempt for History (9.6): times, and only the Result's score and hint count (unvalidated). */
+export interface HistoryAttemptRow {
+  id: string;
+  itemId: string;
+  status: AttemptStatus;
+  startedAt: string;
+  receivedAt: string | null;
+  deadlineAt: string | null;
+  score: unknown;
+  hintsUsed: unknown;
+}
+
+/**
+ * Every attempt of the user that has a stored Result (`graded` or `closed`),
+ * newest first (`started_at desc, id desc`, served by
+ * `attempts_user_started_idx`). Uncapped: the page counts and filters all of
+ * them, and reads only the Result's score and hint count (`result->score`,
+ * `result->hintsUsed`). Session read: RLS plus `user_id = userId`.
+ */
+export async function listHistoryAttempts(supabase: SupabaseClient, userId: string): Promise<Read<HistoryAttemptRow[]>> {
+  try {
+    const rows = await readAllPages<{
+      id: string;
+      item_id: string;
+      status: AttemptStatus;
+      started_at: string;
+      received_at: string | null;
+      deadline_at: string | null;
+      score: unknown;
+      hints_used: unknown;
+    }>(
+      () =>
+        supabase
+          .from(TABLE)
+          .select("id, item_id, status, started_at, received_at, deadline_at, score:result->score, hints_used:result->hintsUsed")
+          .eq("user_id", userId)
+          .in("status", ["graded", "closed"])
+          .not("result", "is", null)
+          .order("started_at", { ascending: false })
+          .order("id", { ascending: false }),
+      "attempt.list_history_failed",
+    );
+    if (rows === null) return { ok: false };
+    return {
+      ok: true,
+      value: rows.map((row) => ({
+        id: row.id,
+        itemId: row.item_id,
+        status: row.status,
+        startedAt: row.started_at,
+        receivedAt: row.received_at ?? null,
+        deadlineAt: row.deadline_at ?? null,
+        score: row.score ?? null,
+        hintsUsed: row.hints_used ?? null,
+      })),
+    };
+  } catch (error) {
+    logError("attempt.list_history_failed", errorName(error));
     return { ok: false };
   }
 }

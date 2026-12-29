@@ -1,73 +1,97 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { StoredHistoryRow } from "@/adapters/supabase/attempts";
-import { PRACTICE_64, PRACTICE_85 } from "@/core/grading/__fixtures__/results";
+import { describe, expect, it } from "vitest";
+import type { HistoryAttempt } from "@/core/progress";
 import { toHistoryRows } from "./history-rows";
 
-const row = (id: string, result: unknown, extra: Partial<StoredHistoryRow> = {}): StoredHistoryRow => ({
+const attempt = (id: string, extra: Partial<HistoryAttempt> = {}): HistoryAttempt => ({
   id,
   itemId: "L01-P1",
   status: "graded",
-  result,
-  startedAt: "2026-11-02T01:00:00+00:00",
-  receivedAt: "2026-11-02T01:06:48+00:00",
+  score: 85,
+  hintsUsed: 0,
+  startedAt: "2026-12-29T01:00:00Z",
+  receivedAt: "2026-12-29T01:06:48Z",
+  deadlineAt: null,
   ...extra,
 });
-
-let errors: ReturnType<typeof vi.spyOn>;
-beforeEach(() => {
-  errors = vi.spyOn(console, "error").mockImplementation(() => {});
-});
-afterEach(() => vi.restoreAllMocks());
+const NOW = new Date("2026-12-29T03:00:00Z"); // 10:00 in Jakarta
+const rowsOf = (attempts: HistoryAttempt[], timeZone = "Asia/Jakarta") => toHistoryRows(attempts, { now: NOW, timeZone });
 
 describe("toHistoryRows", () => {
-  it("maps label, Jakarta date, score, time and href, keeping order", () => {
-    const rows = toHistoryRows([row("a", PRACTICE_85), row("b", PRACTICE_64, { status: "closed" })]);
-    expect(rows.map((r) => r.id)).toEqual(["a", "b"]);
-    expect(rows[0]).toMatchObject({ href: "/history/a", label: "Level 1 · Practice 1", score: "85/100", time: "06:48" });
-    expect(rows[0].accessibleName).toBe(`Level 1 · Practice 1, ${rows[0].date}, score 85/100, time 06:48`);
-    expect(rows[1].score).toBe("64/100");
-    // 01:00 UTC is 08:00 in Jakarta.
-    expect(rows[0].date).toMatch(/2 Nov 2026/);
-    expect(rows[0].date).toMatch(/08[.:]00/);
+  it("formats every field", () => {
+    expect(rowsOf([attempt("a", { hintsUsed: 1 })])).toEqual([
+      {
+        id: "a",
+        href: "/history/a",
+        kind: "practice",
+        day: "2026-12-29",
+        dayLabel: "Today",
+        label: "Level 1 · Practice 1",
+        levelName: "Fondasi",
+        clock: "08:06",
+        score: 85,
+        time: "06:48",
+        newRecord: false,
+        passed: false,
+        hints: 1,
+        accessibleName: "Level 1 · Practice 1, Fondasi, Today 08:06, score 85/100, time 06:48, 1 hint",
+      },
+    ]);
   });
 
-  it("shows — without received_at and the item id for an unknown item", () => {
-    const [r] = toHistoryRows([row("a", PRACTICE_85, { receivedAt: null, itemId: "L99-P1" })]);
-    expect(r.time).toBe("—");
-    expect(r.label).toBe("L99-P1");
-    expect(r.href).toBe("/history/a");
+  it("sorts and groups by the local day of received_at, not of started_at", () => {
+    const rows = rowsOf([
+      // Received 00:05 on 29 Dec in Jakarta, started the evening before.
+      attempt("late", { startedAt: "2026-12-28T16:40:00Z", receivedAt: "2026-12-28T17:05:00Z" }),
+      attempt("eve", { startedAt: "2026-12-28T16:50:00Z", receivedAt: "2026-12-28T16:55:00Z" }),
+      attempt("old", { startedAt: "2026-12-26T14:00:00Z", receivedAt: "2026-12-26T14:12:00Z" }),
+    ]);
+    expect(rows.map((r) => [r.id, r.day, r.dayLabel, r.clock])).toEqual([
+      ["late", "2026-12-29", "Today", "00:05"],
+      ["eve", "2026-12-28", "Yesterday", "23:55"],
+      ["old", "2026-12-26", "Sabtu, 26 Des 2026", "21:12"],
+    ]);
   });
 
-  it("names the final exam (UA) Ujian Akhir (7.4)", () => {
-    const [r] = toHistoryRows([row("a", PRACTICE_85, { itemId: "UA" })]);
-    expect(r.label).toBe("Ujian Akhir");
+  it("follows the profile's zone; an unknown one falls back to Jakarta", () => {
+    const at = [attempt("a", { receivedAt: "2026-12-28T16:30:00Z", startedAt: "2026-12-28T16:20:00Z" })];
+    expect(rowsOf(at, "Asia/Makassar")[0]).toMatchObject({ day: "2026-12-29", clock: "00:30" });
+    expect(rowsOf(at, "Mars/Base")[0]).toMatchObject({ day: "2026-12-28", clock: "23:30" });
   });
 
-  it("caps at 50 after dropping invalid rows: 5 invalid newest still leave 50 valid", () => {
-    const stored = [
-      ...Array.from({ length: 5 }, (_, i) => row(`bad${i}`, { version: 1 })),
-      ...Array.from({ length: 65 }, (_, i) => row(`ok${i}`, PRACTICE_85)),
-    ];
-    const rows = toHistoryRows(stored);
-    expect(rows).toHaveLength(50);
-    expect(rows[0].id).toBe("ok0");
-    expect(rows[49].id).toBe("ok49");
+  it("without received_at: the start, and — for the time; an item outside the registry keeps its id and kind", () => {
+    const [row] = rowsOf([attempt("a", { itemId: "L99-T", status: "closed", receivedAt: null })]);
+    expect(row).toMatchObject({ label: "L99-T", levelName: null, kind: "test", clock: "08:00", time: "—", passed: false });
+    expect(row.accessibleName).toBe("L99-T, Today 08:00, score 85/100, time —");
   });
 
-  it("all-invalid newest rows do not hide older valid ones within the window", () => {
-    const stored = [...Array.from({ length: 20 }, (_, i) => row(`bad${i}`, { version: 1 })), row("old", PRACTICE_64)];
-    expect(toHistoryRows(stored).map((r) => r.id)).toEqual(["old"]);
+  it("marks a passed Test and a passed Ujian Akhir", () => {
+    const rows = rowsOf([
+      attempt("ua", { itemId: "UA", score: 95, receivedAt: "2026-12-29T01:20:00Z" }),
+      attempt("t80", { itemId: "L01-T", score: 80, receivedAt: "2026-12-29T01:15:00Z" }),
+      attempt("t79", { itemId: "L02-T", score: 79, receivedAt: "2026-12-29T01:10:00Z" }),
+    ]);
+    expect(rows.map((r) => [r.label, r.kind, r.passed])).toEqual([
+      ["Ujian Akhir", "final", true],
+      ["Level 1 · Test", "test", true],
+      ["Level 2 · Test", "test", false],
+    ]);
+    expect(rows[1].accessibleName).toContain(", passed");
   });
 
-  it("drops rows whose status is not graded/closed", () => {
-    expect(toHistoryRows([row("r", PRACTICE_85, { status: "received" }), row("c", PRACTICE_85, { status: "closed" })]).map((r) => r.id)).toEqual(["c"]);
+  it("marks a new record from 80, against every earlier attempt", () => {
+    const rows = rowsOf([
+      attempt("first", { score: 0, startedAt: "2026-12-20T01:00:00Z", receivedAt: "2026-12-20T01:02:50Z" }),
+      attempt("fastFail", { score: 45, startedAt: "2026-12-21T01:00:00Z", receivedAt: "2026-12-21T01:01:30Z" }),
+      attempt("record", { score: 100, startedAt: "2026-12-22T01:00:00Z", receivedAt: "2026-12-22T01:01:08Z" }),
+    ]);
+    expect(rows.map((r) => [r.id, r.newRecord])).toEqual([
+      ["record", true],
+      ["fastFail", false],
+      ["first", false],
+    ]);
   });
 
-  it("drops and logs a Result that fails the schema, without its content", () => {
-    const rows = toHistoryRows([row("bad", { version: 1, secret: "x" }), row("ok", PRACTICE_85)]);
-    expect(rows.map((r) => r.id)).toEqual(["ok"]);
-    expect(errors).toHaveBeenCalledTimes(1);
-    const line = String(errors.mock.calls[0][0]);
-    expect(JSON.parse(line)).toEqual({ event: "history.result_invalid", attemptId: "bad" });
+  it("leaves out other statuses", () => {
+    expect(rowsOf([attempt("r", { status: "received" }), attempt("ok")]).map((r) => r.id)).toEqual(["ok"]);
   });
 });

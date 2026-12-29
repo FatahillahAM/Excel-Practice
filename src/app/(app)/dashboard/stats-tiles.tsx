@@ -1,16 +1,10 @@
 import { Check, Minus, Target, Timer, TrendingDown, TrendingUp, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
-import type { AverageScore, PracticesDone, PracticeTime } from "@/core/progress";
+import { practiceTimeLabel, type AverageScore, type PracticesDone, type PracticeTime } from "@/core/progress";
 import { loadStats, type StatsView } from "../progress";
 import { SectionFailed } from "./section-failed";
 
 const CAPTION = "text-xs leading-[1.4] font-medium text-muted-foreground";
-
-/** "1h 12m", "40m", "0m": whole minutes, and at least 1 once anything was practised. */
-export function practiceTimeLabel(seconds: number): string {
-  const minutes = seconds > 0 ? Math.max(1, Math.round(seconds / 60)) : 0;
-  return minutes >= 60 ? `${Math.floor(minutes / 60)}h ${minutes % 60}m` : `${minutes}m`;
-}
 
 function Tile({ id, Icon, label, children }: { id: string; Icon: LucideIcon; label: string; children: ReactNode }) {
   return (

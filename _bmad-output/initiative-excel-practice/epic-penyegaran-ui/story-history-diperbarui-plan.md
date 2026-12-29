@@ -1,7 +1,7 @@
 ---
 title: "History diperbarui"
 ticket: 6
-status: ready-for-dev
+status: in-progress
 ---
 
 ## Rencana 9.6 (2026-12-29)
@@ -36,5 +36,13 @@ Acuan: `mockups/refresh/pages.html` (History) dan DESIGN.md "Page patterns". Tan
 
 ### Data Production (2026-12-29)
 
-- 75 percobaan bernilai (63 Practice, 10 Test, 2 Ujian Akhir) di 17 hari; rata-rata 75; 45 kali nilai 100; 322 menit setelah batas 60 menit; 6 percobaan memakai hint; 49 bernilai ≥ 80. Dua percobaan lama L01-P1 tanpa nilai tidak tampil.
+- 75 percobaan bernilai (63 Practice, 10 Test, 2 Ujian Akhir) di 16 hari; rata-rata 75; 45 kali nilai 100; 5 jam 20 menit setelah batas 60 menit; 6 percobaan memakai hint; 49 bernilai ≥ 80. Dua percobaan lama L01-P1 tanpa nilai tidak tampil.
 - New record dengan aturan baru: hanya Level 1 · Practice 3 (68 detik, nilai 100; sebelumnya 170 detik).
+
+## Hasil build (2026-12-29)
+
+- History baru sesuai mockup; `loadHistory` membaca semua percobaan (kolom sempit), `HISTORY_LIMIT` dihapus. Aturan New record (`newRecordIds`) dipakai History dan Results.
+- `knownZone` dan `practiceTimeLabel` jadi milik bersama (Records, Dashboard, History).
+- Dicek di `next start` dengan Supabase tiruan: semua halaman menu, satu topik Materi, `/history/[id]`, dan Results; History juga di 320, 390, 820, dan 1280 px, gelap dan terang, serta keadaan sedikit, kosong, dan gagal. Dengan waktu dan nilai dari Production: 75 / 75 / 45 / 5h 20m, 10 Passed, 1 New record, 49 lingkaran hijau.
+- Teks yang berbeda dari mockup: `story-history-teks.md`.
+- Tanpa migrasi.

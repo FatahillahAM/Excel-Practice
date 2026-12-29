@@ -15,14 +15,12 @@ import {
   findOpenAttemptId,
   generatedFilePath,
   hasValidResult,
-  HISTORY_HEADROOM,
-  HISTORY_LIMIT,
   PROGRESS_MAX_ROWS,
   PROGRESS_PAGE,
   TIPS_MAX_ROWS,
   TIPS_PAGE,
   listFinalExamAttempts,
-  listGradedResults,
+  listHistoryAttempts,
   listItemDurations,
   listProgressAttempts,
   listRecordAttempts,
@@ -812,51 +810,56 @@ describe("hasValidResult (session)", () => {
   });
 });
 
-describe("listGradedResults (session)", () => {
-  const row = (id: string, result: unknown, received_at: string | null = "2026-11-02T01:06:48+00:00") => ({
+describe("listHistoryAttempts (session, uncapped)", () => {
+  const row = (id: string, extra: object = {}) => ({
     id,
     item_id: "L01-P1",
     status: "graded",
-    result,
     started_at: "2026-11-02T01:00:00+00:00",
-    received_at,
+    received_at: "2026-11-02T01:06:48+00:00",
+    deadline_at: null,
+    score: 85,
+    hints_used: 1,
+    ...extra,
   });
+  const shape = (from: number, to: number) => [
+    ["select", ["id, item_id, status, started_at, received_at, deadline_at, score:result->score, hints_used:result->hintsUsed"]],
+    ["eq", ["user_id", "user-a"]],
+    ["in", ["status", ["graded", "closed"]]],
+    ["not", ["result", "is", null]],
+    ["order", ["started_at", { ascending: false }]],
+    ["order", ["id", { ascending: false }]],
+    ["range", [from, to]],
+  ];
 
-  it("reads the user's graded/closed rows with a Result, newest first, limit plus headroom", async () => {
-    const { client, from, calls } = fakeClient({ data: [row("a", { version: 1 }), row("b", { version: 1 }, null)], error: null });
-    expect(await listGradedResults(client, "user-a")).toEqual({
+  it("reads the user's graded/closed rows, newest first, with only the Result's score and hint count", async () => {
+    const { client, from, calls } = fakeClient({ data: [row("a"), row("b", { status: "closed", received_at: null, score: undefined, hints_used: undefined })], error: null });
+    const base = { itemId: "L01-P1", startedAt: "2026-11-02T01:00:00+00:00", deadlineAt: null };
+    expect(await listHistoryAttempts(client, "user-a")).toEqual({
       ok: true,
       value: [
-        { id: "a", itemId: "L01-P1", status: "graded", result: { version: 1 }, startedAt: "2026-11-02T01:00:00+00:00", receivedAt: "2026-11-02T01:06:48+00:00" },
-        { id: "b", itemId: "L01-P1", status: "graded", result: { version: 1 }, startedAt: "2026-11-02T01:00:00+00:00", receivedAt: null },
+        { ...base, id: "a", status: "graded", receivedAt: "2026-11-02T01:06:48+00:00", score: 85, hintsUsed: 1 },
+        { ...base, id: "b", status: "closed", receivedAt: null, score: null, hintsUsed: null },
       ],
     });
     expect(from).toHaveBeenCalledWith("attempts");
-    expect(HISTORY_LIMIT).toBe(50);
-    expect(HISTORY_HEADROOM).toBe(20);
-    expect(calls).toEqual([
-      ["select", ["id, item_id, status, result, started_at, received_at"]],
-      ["eq", ["user_id", "user-a"]],
-      ["in", ["status", ["graded", "closed"]]],
-      ["not", ["result", "is", null]],
-      ["order", ["started_at", { ascending: false }]],
-      ["order", ["id", { ascending: false }]],
-      ["limit", [70]],
-    ]);
+    expect(calls).toEqual(shape(0, 199));
   });
 
-  it("drops a row whose result is null all the same", async () => {
-    const { client } = fakeClient({ data: [row("a", null), row("b", { version: 1 })], error: null });
-    const read = await listGradedResults(client, "user-a");
-    expect(read.ok && read.value.map((r) => r.id)).toEqual(["b"]);
+  it("reads every page", async () => {
+    const page = (n: number) => ({ data: Array.from({ length: n }, (_, i) => row(`r${i}`)), error: null });
+    const { client, calls } = fakeClient([page(200), page(3)]);
+    const read = await listHistoryAttempts(client, "user-a");
+    expect(read.ok && read.value.length).toBe(203);
+    expect(calls).toEqual([...shape(0, 199), ...shape(200, 399)]);
   });
 
   it("is not ok on an error or a throw, and logs", async () => {
-    expect(await listGradedResults(fakeClient({ data: null, error: { code: "42501", message: "x" } }).client, "user-a")).toEqual({ ok: false });
-    expect(await listGradedResults(fakeClient(() => Promise.reject(new TypeError("net"))).client, "user-a")).toEqual({ ok: false });
+    expect(await listHistoryAttempts(fakeClient({ data: null, error: { code: "42501", message: "x" } }).client, "user-a")).toEqual({ ok: false });
+    expect(await listHistoryAttempts(fakeClient(() => Promise.reject(new TypeError("net"))).client, "user-a")).toEqual({ ok: false });
     expect(errors.mock.calls.map((c) => JSON.parse(c[0] as string))).toEqual([
-      { event: "attempt.list_results_failed", code: "42501" },
-      { event: "attempt.list_results_failed", code: "TypeError" },
+      { event: "attempt.list_history_failed", code: "42501" },
+      { event: "attempt.list_history_failed", code: "TypeError" },
     ]);
   });
 });
@@ -1018,15 +1021,15 @@ describe("listProgressAttempts (session)", () => {
 describe("listItemDurations / listRecordAttempts (session, uncapped)", () => {
   const times = (id: string) => ({ id, started_at: "2026-11-02T01:00:00+00:00", received_at: "2026-11-02T01:10:00+00:00" });
 
-  it("one item: id and times only, the user's graded rows, oldest first", async () => {
-    const { client, from, calls } = fakeClient({ data: [{ ...times("a"), received_at: null }], error: null });
+  it("one item: id, times and score only, the user's graded rows, oldest first", async () => {
+    const { client, from, calls } = fakeClient({ data: [{ ...times("a"), score: 85, received_at: null }], error: null });
     expect(await listItemDurations(client, "user-a", "L01-P1")).toEqual({
       ok: true,
-      value: [{ id: "a", startedAt: "2026-11-02T01:00:00+00:00", receivedAt: null }],
+      value: [{ id: "a", score: 85, startedAt: "2026-11-02T01:00:00+00:00", receivedAt: null }],
     });
     expect(from).toHaveBeenCalledWith("attempts");
     expect(calls).toEqual([
-      ["select", ["id, started_at, received_at"]],
+      ["select", ["id, score:result->score, started_at, received_at"]],
       ["eq", ["user_id", "user-a"]],
       ["eq", ["item_id", "L01-P1"]],
       ["eq", ["status", "graded"]],

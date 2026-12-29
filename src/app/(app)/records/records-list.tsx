@@ -20,6 +20,7 @@ import {
   type StartCheck,
 } from "@/core/progress";
 import { formatElapsed } from "@/core/services/attempts/elapsed";
+import { FALLBACK_ZONE, knownZone } from "@/lib/known-zone";
 import { requestNow } from "@/lib/request-now";
 import { cn } from "@/lib/utils";
 import { recordsMessages, shellMessages } from "@/messages/id";
@@ -27,7 +28,7 @@ import { SectionFailed } from "../dashboard/section-failed";
 import { AttemptLink, StartControl } from "../levels/start-control";
 import { BLOCKED_MESSAGE, type StartLock } from "../levels/start-lock";
 import { loadOpenAttempt } from "../open-attempt";
-import { loadRecords, RECORDS_FALLBACK_ZONE } from "../progress";
+import { loadRecords } from "../progress";
 import { RecordsHeader, RecordsStats } from "./records-hero";
 
 /** Start lock when the open-attempt read failed: fail closed (the database would refuse a second attempt anyway). */
@@ -37,16 +38,6 @@ const fastestPassing = (list: readonly ItemRecord[]) => fastestRecord(list.filte
 
 /** The lock notice every Practice again points at. */
 const LOCK_ID = "records-lock";
-
-/** `zone`, or the History zone for one this server does not know. */
-function knownZone(zone: string): string {
-  try {
-    new Intl.DateTimeFormat("id-ID", { timeZone: zone });
-    return zone;
-  } catch {
-    return RECORDS_FALLBACK_ZONE;
-  }
-}
 
 /**
  * Server part of `/records`: the records read, the open attempt (Start lock;
@@ -85,7 +76,7 @@ export function RecordsView({
   modules,
   startLock,
   now,
-  timeZone = RECORDS_FALLBACK_ZONE,
+  timeZone = FALLBACK_ZONE,
   finalExamUnderConstruction = FINAL_EXAM.underConstruction,
 }: {
   records: ReadonlyMap<string, ItemRecord>;

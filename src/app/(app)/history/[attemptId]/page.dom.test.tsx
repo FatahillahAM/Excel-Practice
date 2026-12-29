@@ -10,7 +10,7 @@ const mocks = vi.hoisted(() => ({
   realFindItem: (() => null) as (itemId: string) => unknown,
   getSessionUser: vi.fn(),
   readResult: vi.fn(),
-  listGradedResults: vi.fn(),
+  listHistoryAttempts: vi.fn(),
   listFinalExamAttempts: vi.fn(),
   notFound: vi.fn(() => {
     throw Object.assign(new Error("NEXT_HTTP_ERROR_FALLBACK;404"), { notFound: true });
@@ -32,9 +32,10 @@ vi.mock("@/adapters/supabase/server", () => ({ createClient: async () => ({}) })
 vi.mock("@/adapters/supabase/attempts", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/adapters/supabase/attempts")>()),
   readResult: mocks.readResult,
-  listGradedResults: mocks.listGradedResults,
+  listHistoryAttempts: mocks.listHistoryAttempts,
   listFinalExamAttempts: mocks.listFinalExamAttempts,
 }));
+vi.mock("@/adapters/supabase/profiles", () => ({ readTimeZone: async () => ({ ok: true, timeZone: "Asia/Jakarta" }) }));
 vi.mock("@/content/levels", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/content/levels")>();
   mocks.realFindItem = actual.findItem;
@@ -91,7 +92,7 @@ afterEach(() => {
   vi.restoreAllMocks();
   mocks.getSessionUser.mockReset();
   mocks.readResult.mockReset();
-  mocks.listGradedResults.mockReset();
+  mocks.listHistoryAttempts.mockReset();
   mocks.listFinalExamAttempts.mockReset();
   mocks.findItem.mockReset();
   mocks.notFound.mockClear();
@@ -175,13 +176,13 @@ describe("History detail", () => {
   });
 
   it("a list row's href opens the same attempt in the detail page", async () => {
-    mocks.listGradedResults.mockResolvedValue({
+    mocks.listHistoryAttempts.mockResolvedValue({
       ok: true,
-      value: [{ id: ID, itemId: "L01-P1", status: "graded", result: PRACTICE_85, startedAt: stored(PRACTICE_85).value.startedAt, receivedAt: stored(PRACTICE_85).value.receivedAt }],
+      value: [{ id: ID, itemId: "L01-P1", status: "graded", score: 85, hintsUsed: 0, deadlineAt: null, startedAt: stored(PRACTICE_85).value.startedAt, receivedAt: stored(PRACTICE_85).value.receivedAt }],
     });
     mocks.readResult.mockResolvedValue(stored(PRACTICE_85));
     const list = render((await HistoryList()) as ReactElement);
-    const href = list.getByRole("link").getAttribute("href")!;
+    const href = list.getByRole("link", { name: /^Level 1 · Practice 1/ }).getAttribute("href")!;
     list.unmount();
     const attemptId = decodeURIComponent(href.replace(/^\/history\//, ""));
     const page = HistoryDetailPage({ params: Promise.resolve({ attemptId }) }) as El;

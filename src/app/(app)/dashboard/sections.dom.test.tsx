@@ -29,7 +29,7 @@ vi.mock("@/adapters/supabase/attempts", async (importOriginal) => ({
 import { FIXTURE_LEVELS, fixtureLevel } from "@/core/content/__fixtures__/levels";
 import type { LevelModule } from "@/core/content/level-module";
 import { PRACTICE_85, RESULT_TIPS, SCORE_79, TEST_72, TEST_88 } from "@/core/grading/__fixtures__/results";
-import { levelProgress, practiceStats, streakOverview, toGradedAttempts, type StatAttempt } from "@/core/progress";
+import { levelProgress, practiceStats, practiceTimeLabel, streakOverview, toGradedAttempts, type StatAttempt } from "@/core/progress";
 import { dashboardMessages, finalExamMessages, shellMessages } from "@/messages/id";
 import { comingSoonLine } from "../levels/level-panel";
 import { BLOCKED_MESSAGE } from "../levels/start-lock";
@@ -37,7 +37,7 @@ import { ContinueCardView } from "./continue-card";
 import { continueView, dashboardLine, type ContinueView } from "./dashboard-view";
 import { FinalExamCard, FinalExamCardView } from "./final-exam-card";
 import { LevelProgressCard, LevelProgressView } from "./level-progress-card";
-import { practiceTimeLabel, StatsTilesView } from "./stats-tiles";
+import { StatsTilesView } from "./stats-tiles";
 import { TipOfTheDay } from "./tip-of-the-day";
 
 const row = (id: string, itemId: string, result: unknown) => ({

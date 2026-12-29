@@ -113,23 +113,26 @@ describe("Results page", () => {
     expect(mocks.readResult).toHaveBeenCalledWith(SUPABASE, ID);
   });
 
-  it("shows New record when this attempt beats every earlier one of the item (that item's times)", async () => {
-    mocks.readResult.mockResolvedValue(stored(PRACTICE_64));
-    const earlier = { id: "older", startedAt: "2026-11-01T01:00:00+00:00", receivedAt: "2026-11-01T01:10:00+00:00" };
-    const self = { id: ID, startedAt: STARTED, receivedAt: RECEIVED };
-    mocks.listItemDurations.mockResolvedValue({ ok: true, value: [earlier, self] });
+  it("shows New record when this attempt beats every earlier one of the item with a passing score (9.6)", async () => {
+    const earlier = { id: "older", score: 100, startedAt: "2026-11-01T01:00:00+00:00", receivedAt: "2026-11-01T01:10:00+00:00" };
+    const self = (score: number) => ({ id: ID, score, startedAt: STARTED, receivedAt: RECEIVED });
+    mocks.readResult.mockResolvedValue(stored(PRACTICE_85));
+    mocks.listItemDurations.mockResolvedValue({ ok: true, value: [earlier, self(85)] });
     expect(await render()).toMatch(/data-slot="new-record"[^>]*>New record<\/span>/);
     expect(mocks.listItemDurations).toHaveBeenCalledWith(SUPABASE, "user-1", "L01-P1");
+    mocks.readResult.mockResolvedValue(stored(PRACTICE_64));
+    mocks.listItemDurations.mockResolvedValue({ ok: true, value: [earlier, self(64)] });
+    expect(await render()).not.toContain("New record");
   });
 
   it("no New record for the first attempt, and none (Results still render) when the progress read fails", async () => {
-    mocks.readResult.mockResolvedValue(stored(PRACTICE_64));
-    mocks.listItemDurations.mockResolvedValue({ ok: true, value: [{ id: ID, startedAt: STARTED, receivedAt: RECEIVED }] });
+    mocks.readResult.mockResolvedValue(stored(PRACTICE_85));
+    mocks.listItemDurations.mockResolvedValue({ ok: true, value: [{ id: ID, score: 85, startedAt: STARTED, receivedAt: RECEIVED }] });
     expect(await render()).not.toContain("New record");
     mocks.listItemDurations.mockResolvedValue({ ok: false });
     const html = await render();
     expect(html).not.toContain("New record");
-    expect(html).toContain("Practice 1 — 64/100");
+    expect(html).toContain("Practice 1 — 85/100");
   });
 
   it("reads the item's times only after the Result loaded (not for a 404)", async () => {
