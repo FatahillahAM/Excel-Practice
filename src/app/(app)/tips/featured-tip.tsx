@@ -1,7 +1,7 @@
 import { Lightbulb } from "lucide-react";
 import { RichText } from "@/components/ui/rich-text";
-import { tipGroup, type CollectedTip } from "@/core/progress";
-import { tipGroupLabel, TipShortcuts } from "./tip-card";
+import { tipGroup, tipGroupLabel, type CollectedTip } from "@/core/progress";
+import { TipShortcuts } from "./tip-card";
 
 /** The Tip of the day above the collection, the one the Dashboard shows today; the filters leave it alone. */
 export function FeaturedTip({ entry }: { entry: CollectedTip }) {

@@ -9,9 +9,9 @@ import { EmptyBox } from "@/components/pages/empty-box";
 import { ChipRow, FilterChip } from "@/components/pages/filter-chips";
 import { PageHeader } from "@/components/pages/page-header";
 import { SearchField } from "@/components/pages/search-field";
-import { filterTips, tipGroups, tipShortcuts, type CollectedTip, type TipFilter } from "@/core/progress";
+import { filterTips, tipGroupLabel, tipGroups, tipShortcuts, type CollectedTip, type TipFilter } from "@/core/progress";
 import { tipsMessages } from "@/messages/id";
-import { TipCard, tipGroupLabel } from "./tip-card";
+import { TipCard } from "./tip-card";
 
 /** Cards shown at first, and added by each "Show more tips". */
 export const TIPS_STEP = 24;
