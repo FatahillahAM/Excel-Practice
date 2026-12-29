@@ -10,11 +10,11 @@ vi.mock("next/navigation", () => ({ unstable_rethrow: () => {}, useRouter: () =>
 vi.mock("../progress", () => ({ loadStreak: mocks.loadStreak }));
 vi.mock("./freeze-actions", () => ({ freezeToday: mocks.freezeToday }));
 
+import { timeLeftLabel } from "@/components/streak/risk-countdown";
 import type { DayState } from "@/core/progress";
 import { shellMessages, streakMessages } from "@/messages/id";
 import type { StreakView } from "../progress";
-import { timeLeftLabel } from "./freeze-controls";
-import { StreakHero, StreakHeroView } from "./streak-hero";
+import { StreakCard, StreakCardView } from "./streak-card";
 
 const WEEK: DayState[] = [
   { date: "2026-11-16", status: "done" },
@@ -26,6 +26,12 @@ const WEEK: DayState[] = [
   { date: "2026-11-22", status: "future" },
 ];
 
+/** The three weeks before: 26 October → 15 November, practised except the first two days. */
+const PAST: DayState[] = Array.from({ length: 21 }, (_, i) => ({
+  date: new Date(Date.UTC(2026, 9, 26 + i)).toISOString().slice(0, 10),
+  status: i < 2 ? "missed" : "done",
+}));
+
 const view = (over: Partial<StreakView> = {}): StreakView => ({
   today: "2026-11-19",
   count: 3,
@@ -35,6 +41,8 @@ const view = (over: Partial<StreakView> = {}): StreakView => ({
   msLeft: (4 * 60 + 30) * 60_000 + 59_000,
   week: WEEK,
   freezesLeft: 1,
+  longest: 21,
+  weeks: [...PAST, ...WEEK],
   ...over,
 });
 
@@ -53,24 +61,24 @@ afterEach(() => {
   mocks.router.refresh.mockReset();
 });
 
-describe("Streak Hero", () => {
-  it("safe: the numeral, Safe today, freezes left, no Use freeze and no risk pill", () => {
-    render(<StreakHeroView view={view({ todaySafe: true, week: WEEK.map((d, i) => (i === 3 ? { ...d, status: "done" } : d)) })} />);
+describe("Streak card", () => {
+  it("safe: the numeral, Done today, freezes left, no Use freeze and no risk pill", () => {
+    render(<StreakCardView view={view({ todaySafe: true, week: WEEK.map((d, i) => (i === 3 ? { ...d, status: "done" } : d)) })} />);
     expect(hero().getAttribute("data-state")).toBe("safe");
     expect(numeral().textContent).toContain("3");
-    expect(numeral().className).not.toContain("saturate");
-    expect(within(hero()).getByText("Safe today")).toBeTruthy();
+    expect(within(hero()).queryByText(streakMessages.atRisk)).toBeNull();
+    expect(within(hero()).getByText("Done today")).toBeTruthy();
     expect(within(hero()).getByText("1 of 2 freezes left")).toBeTruthy();
     expect(useFreeze()).toBeNull();
     expect(hero().querySelector('[data-slot="risk-pill"]')).toBeNull();
   });
 
-  it("at risk: desaturated numeral, \"Xh Ym left\" (not a live region), Use freeze", () => {
-    render(<StreakHeroView view={view()} />);
+  it("at risk: the reason, \"Xh Ym left\" (not a live region), Use freeze", () => {
+    render(<StreakCardView view={view()} />);
     expect(hero().getAttribute("data-state")).toBe("at_risk");
-    expect(numeral().className).toContain("saturate");
+    expect(within(hero()).getByText(streakMessages.atRisk).getAttribute("lang")).toBe("id");
     const risk = hero().querySelector('[data-slot="risk-pill"]')!;
-    expect(risk.textContent).toContain("4h 30m left");
+    expect(risk.textContent).toBe("Not yet today · 4h 30m left");
     expect(risk.closest("[aria-live],[role=status]")).toBeNull();
     const button = useFreeze()!;
     expect(button.getAttribute("type")).toBe("submit");
@@ -78,21 +86,32 @@ describe("Streak Hero", () => {
   });
 
   it("Week Strip: Monday → Sunday, each day named in full with its state", () => {
-    render(<StreakHeroView view={view()} />);
+    render(<StreakCardView view={view()} />);
     const days = within(screen.getByRole("list", { name: "This week" })).getAllByRole("listitem");
     expect(days.map((d) => d.textContent)).toEqual([
       "MMonday: practised",
       "TTuesday: frozen",
       "WWednesday: practised",
-      "?Today: not yet",
+      "T?Today: not yet",
       "FFriday: upcoming",
       "SSaturday: upcoming",
       "SSunday: upcoming",
     ]);
   });
 
+  it("longest streak, days practised this week (a freeze is not practice), next milestone, last 4 weeks", () => {
+    render(<StreakCardView view={view({ count: 12 })} />);
+    const fact = (slot: string) => hero().querySelector(`[data-slot="${slot}"]`)!.textContent;
+    expect(fact("longest-streak")).toBe("21 days");
+    expect(fact("days-this-week")).toBe("2/7");
+    expect(fact("milestone")).toBe("Next milestone · 14 days2 to go");
+    // 25 days up to today (3 weeks + Monday → Thursday): 19 + 2 practised, 1 frozen.
+    expect(screen.getByRole("img").getAttribute("aria-label")).toBe("Last 4 weeks: practised on 21 of 25 days, 1 frozen");
+    expect(screen.getByRole("img").children).toHaveLength(28);
+  });
+
   it("frozen today: Frozen today, no Use freeze, no risk pill", () => {
-    render(<StreakHeroView view={view({ frozenToday: true, freezesLeft: 0 })} />);
+    render(<StreakCardView view={view({ frozenToday: true, freezesLeft: 0 })} />);
     expect(hero().getAttribute("data-state")).toBe("frozen");
     expect(within(hero()).getByText("Frozen today")).toBeTruthy();
     expect(within(hero()).getByText("0 of 2 freezes left")).toBeTruthy();
@@ -101,16 +120,17 @@ describe("Streak Hero", () => {
   });
 
   it("restarted: the one-line message at zero the day after a reset, not otherwise", () => {
-    const { unmount } = render(<StreakHeroView view={view({ count: 0, restarted: true })} />);
+    const { unmount } = render(<StreakCardView view={view({ count: 0, restarted: true })} />);
     expect(hero().getAttribute("data-state")).toBe("zero");
     expect(within(hero()).getByText(streakMessages.restarted).getAttribute("lang")).toBe("id");
     unmount();
-    render(<StreakHeroView view={view({ count: 0 })} />);
+    render(<StreakCardView view={view({ count: 0 })} />);
     expect(screen.queryByText(streakMessages.restarted)).toBeNull();
+    expect(within(hero()).getByText(streakMessages.noStreak)).toBeTruthy();
   });
 
   it("zero: 0, no risk pill, Use freeze still offered but de-emphasised", () => {
-    render(<StreakHeroView view={view({ count: 0, freezesLeft: 2 })} />);
+    render(<StreakCardView view={view({ count: 0, freezesLeft: 2 })} />);
     expect(hero().getAttribute("data-state")).toBe("zero");
     expect(numeral().textContent).toContain("0");
     expect(hero().querySelector('[data-slot="risk-pill"]')).toBeNull();
@@ -118,7 +138,7 @@ describe("Streak Hero", () => {
   });
 
   it("quota used: Use freeze aria-disabled, focusable, its reason in aria-describedby, posts nothing", () => {
-    render(<StreakHeroView view={view({ freezesLeft: 0 })} />);
+    render(<StreakCardView view={view({ freezesLeft: 0 })} />);
     const button = useFreeze()!;
     expect(button.getAttribute("aria-disabled")).toBe("true");
     expect((button as HTMLButtonElement).disabled).toBe(false);
@@ -131,14 +151,14 @@ describe("Streak Hero", () => {
 
   it("server part: renders the loaded view; a failed load shows the first-load message; no session renders nothing", async () => {
     mocks.loadStreak.mockResolvedValue(view({ count: 7, todaySafe: true }));
-    const { unmount } = render((await StreakHero()) as ReactElement);
+    const { unmount } = render((await StreakCard()) as ReactElement);
     expect(numeral().textContent).toContain("7");
     unmount();
     mocks.loadStreak.mockResolvedValue("failed");
-    render((await StreakHero()) as ReactElement);
+    render((await StreakCard()) as ReactElement);
     expect(screen.getByRole("alert").textContent).toContain(shellMessages.firstLoadFailed);
     mocks.loadStreak.mockResolvedValue(null);
-    expect(await StreakHero()).toBeNull();
+    expect(await StreakCard()).toBeNull();
   });
 
   it.each([
@@ -147,7 +167,7 @@ describe("Streak Hero", () => {
     ["day_changed", streakMessages.dayChanged],
   ] as const)("refused %s: the reason in an alert tied to the button", async (reason, text) => {
     mocks.freezeToday.mockResolvedValue({ status: "refused", reason });
-    render(<StreakHeroView view={view()} />);
+    render(<StreakCardView view={view()} />);
     await userEvent.setup().click(useFreeze()!);
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toBe(text);
@@ -158,7 +178,7 @@ describe("Streak Hero", () => {
 
   it("error: the failure message in the alert", async () => {
     mocks.freezeToday.mockResolvedValue({ status: "error" });
-    render(<StreakHeroView view={view()} />);
+    render(<StreakCardView view={view()} />);
     await userEvent.setup().click(useFreeze()!);
     expect((await screen.findByRole("alert")).textContent).toBe(streakMessages.freezeFailed);
   });
@@ -166,7 +186,7 @@ describe("Streak Hero", () => {
   it("pending: \"Freezing…\", disabled", async () => {
     let resolve!: (v: unknown) => void;
     mocks.freezeToday.mockReturnValue(new Promise((r) => (resolve = r)));
-    render(<StreakHeroView view={view()} />);
+    render(<StreakCardView view={view()} />);
     await userEvent.setup().click(useFreeze()!);
     const button = await screen.findByRole("button", { name: "Freezing…" });
     expect((button as HTMLButtonElement).disabled).toBe(true);
@@ -176,13 +196,13 @@ describe("Streak Hero", () => {
 
   it("countdown: ticks each minute, refreshes the page once at local midnight", async () => {
     vi.useFakeTimers();
-    render(<StreakHeroView view={view({ msLeft: 2 * 60_000 + 30_000 })} />);
+    render(<StreakCardView view={view({ msLeft: 2 * 60_000 + 30_000 })} />);
     const risk = () => hero().querySelector('[data-slot="risk-pill"]')!.textContent;
-    expect(risk()).toBe("0h 2m left");
+    expect(risk()).toBe("Not yet today · 0h 2m left");
     await act(async () => void (await vi.advanceTimersByTimeAsync(60_000)));
-    expect(risk()).toBe("0h 1m left");
+    expect(risk()).toBe("Not yet today · 0h 1m left");
     await act(async () => void (await vi.advanceTimersByTimeAsync(60_000)));
-    expect(risk()).toBe("0h 0m left");
+    expect(risk()).toBe("Not yet today · 0h 0m left");
     expect(mocks.router.refresh).not.toHaveBeenCalled();
     await act(async () => void (await vi.advanceTimersByTimeAsync(30_000)));
     expect(mocks.router.refresh).toHaveBeenCalledTimes(1);

@@ -1,9 +1,21 @@
-export { filterTips, tipLevels, tipsCollection } from "./tips-collection";
+export { dailyTips, filterTips, tipLevels, tipsCollection } from "./tips-collection";
 export type { CollectedTip, TipFilter, TipSourceRow } from "./tips-collection";
 export { canStart, canStartFinalExam, CURRICULUM, curriculumSummary, FINAL_EXAM_NAME, finalExamState, levelProgress, PRACTICES_FOR_TEST, toGradedAttempts, lastAvailableLevel, lastOpenableLevel, availableLevelsComplete } from "./level-progress";
 export type { CurriculumSummary, FinalExamState, GradedAttempt, GradedAttemptSource, LevelProgress, LevelState, StartCheck, StartRefusal } from "./level-progress";
-export { addDays, FREEZES_PER_WEEK, freezesLeft, isoWeekStart, localDate, streak } from "./streak";
-export type { DayState, DayStatus, Streak } from "./streak";
+export {
+  addDays,
+  FREEZES_PER_WEEK,
+  freezesLeft,
+  isoWeekStart,
+  localDate,
+  nextMilestone,
+  streak,
+  streakOverview,
+  streakState,
+} from "./streak";
+export type { DayState, DayStatus, Milestone, Streak, StreakOverview, StreakState } from "./streak";
+export { practiceStats } from "./practice-stats";
+export type { AverageScore, PracticeDay, PracticesDone, PracticeStats, PracticeTime, StatAttempt } from "./practice-stats";
 export { bestScores, isNewRecord, records } from "./records";
 export type { ItemRecord } from "./records";
 export {

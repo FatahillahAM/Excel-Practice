@@ -5,11 +5,11 @@ import { cn } from "@/lib/utils";
 import { HexNode, type HexState } from "./hex-node";
 
 /**
- * Level Node (EXPERIENCE.md › Level Node): the Dashboard's Level Path row
- * (`LevelNodeRow`: state icon, "Level N", the Indonesian name, the state
- * label) and the Level Map's 3D hex node (`LevelNode`, 9.2: a button named
- * by its visible spans (`aria-labelledby`), `aria-current="step"` when
- * active and the locked reason in `aria-describedby`).
+ * Level Node (EXPERIENCE.md › Level Node): the Level Map's 3D hex node
+ * (`LevelNode`, 9.2: a button named by its visible spans
+ * (`aria-labelledby`), `aria-current="step"` when active and the locked
+ * reason in `aria-describedby`), and the state names and icons shared with
+ * the Dashboard.
  */
 
 export const STATE_LABEL: Record<LevelState, string> = {
@@ -20,8 +20,6 @@ export const STATE_LABEL: Record<LevelState, string> = {
 };
 
 export const STATE_ICON = { passed: Check, active: Flame, locked: Lock, under_construction: Construction } as const;
-
-const LABEL = "font-mono text-[10.5px] leading-[1.2] font-bold tracking-[0.1em] uppercase";
 
 export interface LevelNodeData {
   /** Unique per node: "1"…"9", "final", "side". */
@@ -36,33 +34,6 @@ export interface LevelNodeData {
   detail?: string;
   /** Replaces the state label (the Ujian Akhir's "Lulus" once reached, 7.5); Indonesian. */
   stateLabel?: string;
-}
-
-/** The visible row; `idBase` gives its spans ids for `aria-labelledby`. */
-export function LevelNodeRow({ node, idBase }: { node: LevelNodeData; idBase?: string }) {
-  const Icon = node.final ? Flag : STATE_ICON[node.state];
-  const muted = node.state === "locked" || node.state === "under_construction";
-  const id = (part: string) => (idBase ? `${idBase}-${part}` : undefined);
-  return (
-    <div className="flex min-w-0 items-center gap-3">
-      <Icon aria-hidden="true" className={cn("size-4 shrink-0", !muted && "text-primary")} />
-      <span className="min-w-0 flex-1 truncate">
-        {node.number !== null && (
-          <>
-            <span id={id("number")} className="font-bold">
-              Level {node.number}
-            </span>{" "}
-          </>
-        )}
-        <span id={id("name")} lang="id" className={cn(node.number === null && "font-bold")}>
-          {node.name}
-        </span>
-      </span>
-      <span id={id("state")} lang={node.stateLabel !== undefined ? "id" : undefined} className={cn(LABEL, "shrink-0", node.stateLabel !== undefined && "text-primary")}>
-        {node.stateLabel ?? STATE_LABEL[node.state]}
-      </span>
-    </div>
-  );
 }
 
 /** A Level Map node's place on the path: a level, its Test, the Ujian Akhir, or the side track. */

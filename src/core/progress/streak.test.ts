@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { GradedAttempt } from "./level-progress";
-import { addDays, freezesLeft, isoWeekStart, localDate, streak } from "./streak";
+import { addDays, freezesLeft, isoWeekStart, lastWeeks, localDate, localTime, longestStreak, nextMilestone, streak, streakOverview, streakState } from "./streak";
 
 const JAKARTA = "Asia/Jakarta"; // UTC+7, no DST
 const NEW_YORK = "America/New_York"; // DST
@@ -163,5 +163,86 @@ describe("streak: the Ujian Akhir (R6, 7.5)", () => {
     const attempts = [ua(jkt("2026-11-18"), 40), ua(jkt("2026-11-19"), 95)];
     const view = streak({ gradedDays: days(attempts, JAKARTA), freezes: [], now, zone: JAKARTA });
     expect(view).toMatchObject({ count: 2, todaySafe: true });
+  });
+});
+
+describe("longestStreak", () => {
+  const today = "2026-11-19";
+  const run = (gradedDays: string[], freezes: string[] = [], on = today) => longestStreak({ gradedDays, freezes, today: on });
+
+  it("is 0 without a day, 1 for a single one", () => {
+    expect(run([])).toBe(0);
+    expect(run(["2026-10-01"])).toBe(1);
+  });
+
+  it("takes the longest run across gaps, whatever the order", () => {
+    expect(run(["2026-11-18", "2026-11-03", "2026-11-01", "2026-11-02", "2026-11-17"])).toBe(3);
+  });
+
+  it("a freeze joins two runs and counts as a day, as in the current streak", () => {
+    expect(run(["2026-11-01", "2026-11-03"], ["2026-11-02"])).toBe(3);
+    expect(run(["2026-11-01", "2026-11-03"])).toBe(1);
+    // A day both graded and frozen counts once.
+    expect(run(["2026-11-01", "2026-11-02"], ["2026-11-02"])).toBe(2);
+  });
+
+  it("crosses month ends and DST changes by calendar day; ignores days after today", () => {
+    expect(run(["2026-10-31", "2026-11-01", "2026-11-02"])).toBe(3);
+    expect(run(["2026-11-19", "2026-11-20"])).toBe(1);
+  });
+
+  it("is never below the current streak", () => {
+    const gradedDays = ["2026-11-16", "2026-11-18"];
+    const freezes = ["2026-11-17"];
+    const now = new Date(jkt("2026-11-19", "20:00:00"));
+    const overview = streakOverview({ gradedDays, freezes, now, zone: JAKARTA });
+    expect(overview).toMatchObject({ count: 3, longest: 3, freezesLeft: 1 });
+    expect(overview.weeks.slice(-7)).toEqual(overview.week);
+  });
+});
+
+describe("lastWeeks", () => {
+  it("28 days, Monday first, ending with this week's Sunday", () => {
+    const days = lastWeeks({ gradedDays: ["2026-10-26", "2026-11-18", "2026-10-25"], freezes: ["2026-11-17"], today: "2026-11-19" });
+    expect(days).toHaveLength(28);
+    expect(days[0]).toEqual({ date: "2026-10-26", status: "done" });
+    expect(days[1].status).toBe("missed");
+    expect(days.slice(-7).map((day) => day.status)).toEqual(["missed", "frozen", "done", "pending", "future", "future", "future"]);
+    expect(days.at(-1)!.date).toBe("2026-11-22");
+  });
+});
+
+describe("nextMilestone", () => {
+  it.each([
+    [0, 3, 3, 0],
+    [2, 3, 1, 2 / 3],
+    [3, 7, 4, 0],
+    [12, 14, 2, 5 / 7],
+    [14, 30, 16, 0],
+    [59, 60, 1, 29 / 30],
+    [99, 100, 1, 39 / 40],
+    // Past the list: every further 100 days.
+    [100, 200, 100, 0],
+    [150, 200, 50, 0.5],
+    [200, 300, 100, 0],
+  ])("%i days → %i, %i to go", (count, target, toGo, progress) => {
+    const next = nextMilestone(count);
+    expect(next).toMatchObject({ target, toGo });
+    expect(next.progress).toBeCloseTo(progress);
+  });
+});
+
+describe("streakState and localTime", () => {
+  it("safe wins over frozen; without either, a count to lose or zero", () => {
+    expect(streakState({ count: 3, todaySafe: true, frozenToday: true })).toBe("safe");
+    expect(streakState({ count: 3, todaySafe: false, frozenToday: true })).toBe("frozen");
+    expect(streakState({ count: 3, todaySafe: false, frozenToday: false })).toBe("at_risk");
+    expect(streakState({ count: 0, todaySafe: false, frozenToday: false })).toBe("zero");
+  });
+
+  it("the clock in the zone, midnight as 0, across DST", () => {
+    expect(localTime(new Date("2026-11-18T17:00:00Z"), JAKARTA)).toEqual({ hour: 0, minute: 0 });
+    expect(localTime(new Date("2026-03-08T06:59:00Z"), NEW_YORK)).toEqual({ hour: 1, minute: 59 });
+    expect(localTime(new Date("2026-03-08T07:00:00Z"), NEW_YORK)).toEqual({ hour: 3, minute: 0 });
   });
 });

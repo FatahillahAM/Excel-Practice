@@ -1,32 +1,11 @@
-import { redirect, unstable_rethrow } from "next/navigation";
-import { listResultsForTips } from "@/adapters/supabase/attempts";
-import { getSessionUser } from "@/adapters/supabase/auth";
+import { redirect } from "next/navigation";
 import { loginRedirectPath } from "@/adapters/supabase/auth-rules";
-import { createClient } from "@/adapters/supabase/server";
-import type { CollectedTip } from "@/core/progress";
 import { shellMessages } from "@/messages/id";
-import { toCollectedTips } from "./tips-data";
+import { loadTips } from "./load-tips";
 import { TipsCollectionView } from "./tips-collection-view";
 
 const CARD = "flex flex-col gap-2 rounded-lg border border-border bg-card p-4";
 const LINK = "font-bold text-primary underline-offset-4 hover:underline";
-
-type ListState = { status: "login" } | { status: "failed" } | { status: "loaded"; tips: CollectedTip[] };
-
-async function loadTips(): Promise<ListState> {
-  try {
-    const user = await getSessionUser();
-    if (!user) return { status: "login" };
-    const read = await listResultsForTips(await createClient(), user.id);
-    if (!read.ok) return { status: "failed" };
-    return { status: "loaded", tips: toCollectedTips(read.value) };
-  } catch (error) {
-    unstable_rethrow(error);
-    // The adapter logs its own read failures; this is the page's (session, client).
-    console.error(JSON.stringify({ event: "tips.load_failed", code: (error as Error)?.name ?? "unknown" }));
-    return { status: "failed" };
-  }
-}
 
 /** Server part of `/tips`: session, read, and the failed / empty states. */
 export async function TipsList() {

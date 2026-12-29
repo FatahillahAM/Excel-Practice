@@ -17,7 +17,7 @@ const DASHBOARD_PATH = "/dashboard";
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
- * Use freeze (Streak Hero): freezes today for the session user through
+ * Use freeze (streak card): freezes today for the session user through
  * `use_freeze` on their session (RLS, AD-9). The form sends `expectedDate`,
  * the day the server-rendered page showed as today; the database decides
  * "today" (the user's zone, its clock: the client never does), answers

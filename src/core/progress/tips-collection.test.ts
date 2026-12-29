@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildResult, PRACTICE_85, RESULT_TIPS, V1_NO_TIPS } from "@/core/grading/__fixtures__/results";
 import type { Result, Tip } from "@/core/grading/result";
-import { filterTips, tipLevels, tipsCollection, type CollectedTip, type TipSourceRow } from "./tips-collection";
+import { dailyTips, filterTips, tipLevels, tipsCollection, type CollectedTip, type TipSourceRow } from "./tips-collection";
 
 const tip = (id: string, title = `Judul ${id}`, extra: Partial<Tip> = {}): Tip => ({ id, title, body: `Isi ${id}.`, shortcuts: [], ...extra });
 
@@ -32,7 +32,7 @@ describe("tipsCollection", () => {
   it("takes the level of the first (newest) row's item", () => {
     const neu = row("2", "2026-11-02T00:00:00Z", withTips([tip("x")]), "L02-P1");
     const old = row("1", "2026-11-01T00:00:00Z", withTips([tip("x")]), "L01-P1");
-    expect(tipsCollection([neu, old], level1)[0].levelNumber).toBe(2);
+    expect(tipsCollection([neu, old], level1)[0]).toMatchObject({ levelNumber: 2, itemId: "L02-P1" });
   });
 
   it("is not thrown off by an invalid started_at", () => {
@@ -63,14 +63,14 @@ describe("tipsCollection", () => {
 
 describe("filterTips / tipLevels", () => {
   const tips: CollectedTip[] = [
-    { tip: RESULT_TIPS[0], levelNumber: 1 },
-    { tip: tip("sum", "Jumlahkan dengan SUM"), levelNumber: 2 },
-    { tip: RESULT_TIPS[1], levelNumber: 1 },
-    { tip: tip("lain", "Lain"), levelNumber: null },
+    { tip: RESULT_TIPS[0], itemId: "L01-P1", levelNumber: 1 },
+    { tip: tip("sum", "Jumlahkan dengan SUM"), itemId: "L02-P1", levelNumber: 2 },
+    { tip: RESULT_TIPS[1], itemId: "L01-P1", levelNumber: 1 },
+    { tip: tip("lain", "Lain"), itemId: "L77-P1", levelNumber: null },
   ];
 
   it("search ignores the Excel-term backticks (5.5)", () => {
-    const marked: CollectedTip[] = [{ tip: tip("x", "`XLOOKUP` sekaligus"), levelNumber: 4 }, ...tips];
+    const marked: CollectedTip[] = [{ tip: tip("x", "`XLOOKUP` sekaligus"), itemId: "L04-P1", levelNumber: 4 }, ...tips];
     expect(ids(filterTips(marked, { level: "all", query: "xlookup sekaligus" }))).toEqual(["x"]);
   });
 
@@ -88,8 +88,8 @@ describe("filterTips / tipLevels", () => {
 
   it("collapses inner whitespace and ignores diacritics", () => {
     const more: CollectedTip[] = [
-      { tip: tip("salin", "Salin cepat", { body: "Tekan Ctrl C lalu Ctrl V." }), levelNumber: 1 },
-      { tip: tip("kafe", "Daftar café"), levelNumber: 1 },
+      { tip: tip("salin", "Salin cepat", { body: "Tekan Ctrl C lalu Ctrl V." }), itemId: "L01-P1", levelNumber: 1 },
+      { tip: tip("kafe", "Daftar café"), itemId: "L01-P1", levelNumber: 1 },
     ];
     expect(ids(filterTips(more, { level: "all", query: "ctrl  c" }))).toEqual(["salin"]);
     expect(ids(filterTips(more, { level: "all", query: "CAFE" }))).toEqual(["kafe"]);
@@ -105,5 +105,32 @@ describe("filterTips / tipLevels", () => {
   it("lists the levels that have cards, ascending", () => {
     expect(tipLevels(tips)).toEqual([1, 2]);
     expect(tipLevels([])).toEqual([]);
+  });
+});
+
+describe("dailyTips", () => {
+  const tips: CollectedTip[] = Array.from({ length: 20 }, (_, i) => ({ tip: tip(`t${i}`), itemId: "L01-P1", levelNumber: 1 }));
+  const dates = Array.from({ length: 30 }, (_, i) => `2026-11-${String(i + 1).padStart(2, "0")}`);
+
+  it("the same date gives the same pick, whatever the collection's order", () => {
+    expect(ids(dailyTips([...tips].reverse(), "2026-11-19"))).toEqual(ids(dailyTips(tips, "2026-11-19")));
+  });
+
+  it("other dates pick other Tips", () => {
+    expect(new Set(dates.map((date) => dailyTips(tips, date)[0].tip.id)).size).toBeGreaterThan(8);
+  });
+
+  it("a Tip collected during the day changes the pick only when it takes the first place itself", () => {
+    for (const date of dates) {
+      const before = dailyTips(tips.slice(1), date)[0].tip.id;
+      const after = dailyTips(tips, date)[0].tip.id;
+      expect([before, "t0"]).toContain(after);
+    }
+  });
+
+  it("goes through every Tip once, up to the limit; empty without Tips", () => {
+    expect(new Set(ids(dailyTips(tips, "2026-11-19"))).size).toBe(20);
+    expect(dailyTips(tips, "2026-11-19", 5)).toEqual(dailyTips(tips, "2026-11-19").slice(0, 5));
+    expect(dailyTips([], "2026-11-19")).toEqual([]);
   });
 });

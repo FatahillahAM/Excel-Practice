@@ -22,25 +22,22 @@ export function LulusTag({ className }: { className?: string }) {
 /**
  * The final exam's pass counter (7.5): "n/5 passes in a row" (a UI label,
  * English) and,
- * once Lulus, the Lulus tag (`tag={false}` where the row's state label
- * already says "Lulus"). One implementation for Results, the Dashboard's
- * Level Path and the Level Map.
+ * once Lulus, the Lulus tag. One implementation for Results, the Dashboard
+ * and the Level Map.
  */
 export function FinalExamCounter({
   standing,
   id,
   className,
-  tag = true,
 }: {
   standing: FinalExamStanding;
   id?: string;
   className?: string;
-  tag?: boolean;
 }) {
   return (
     <p id={id} data-slot="final-exam-counter" className={cn("flex flex-wrap items-center gap-2", className)}>
       <span data-slot="final-exam-count">{finalExamCounterText(standing.streak)}</span>
-      {tag && standing.lulus ? <LulusTag /> : null}
+      {standing.lulus ? <LulusTag /> : null}
     </p>
   );
 }

@@ -1,7 +1,9 @@
+import { Suspense } from "react";
 import { AppSidebar } from "@/components/shell/app-sidebar";
 import { HeaderBar } from "@/components/shell/header-bar";
 import { PreferencesProvider } from "@/components/shell/preferences-provider";
 import { readPreferences } from "@/lib/preferences-server";
+import { HeaderStreak, HeaderStreakSkeleton } from "./header-streak";
 import { loadCurriculumSummary } from "./progress";
 
 /**
@@ -18,7 +20,14 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <div data-app-shell="" className="flex min-h-dvh">
         <AppSidebar summary={summary} />
         <div className="flex min-w-0 flex-1 flex-col">
-          <HeaderBar summary={summary} />
+          <HeaderBar
+            summary={summary}
+            streak={
+              <Suspense fallback={<HeaderStreakSkeleton />}>
+                <HeaderStreak />
+              </Suspense>
+            }
+          />
           <main id="main" className="flex-1 px-4 pt-6 pb-8 lg:px-8">
             {children}
           </main>
