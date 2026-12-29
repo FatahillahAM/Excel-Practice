@@ -9,7 +9,7 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/levels" }));
 
-import { logoutMessages } from "@/messages/id";
+import { en } from "@/messages/en";
 import { AvatarMenu } from "./avatar-menu";
 import { LogoutButton, LogoutProvider } from "./logout";
 import { MobileDrawer } from "./mobile-drawer";
@@ -51,7 +51,7 @@ describe.each(PLACES)("Log out from the %s", (_name, ui, open, back) => {
     expect(document.querySelector("form")).toBeNull();
     await open(user);
     const box = within(await dialog());
-    expect(box.getByText(logoutMessages.body).getAttribute("lang")).toBe("id");
+    expect(box.getByText(en.logout.body)).toBeTruthy();
     await waitFor(() => expect(document.activeElement).toBe(box.getByRole("button", { name: "Cancel" })));
     expect(screen.queryByRole("dialog", { name: "Menu" })).toBeNull();
     expect(screen.queryByRole("menu")).toBeNull();

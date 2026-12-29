@@ -5,7 +5,7 @@ const mocks = vi.hoisted(() => ({ set: vi.fn(), getSessionUser: vi.fn() }));
 vi.mock("next/headers", () => ({ cookies: async () => ({ set: mocks.set }) }));
 vi.mock("@/adapters/supabase/auth", () => ({ getSessionUser: mocks.getSessionUser }));
 
-import { saveReduceMotion, saveTheme } from "./preferences-actions";
+import { saveLang, saveReduceMotion, saveTheme } from "./preferences-actions";
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -65,5 +65,11 @@ describe("secure flag", () => {
     expect(await saveReduceMotion("on")).toEqual({ ok: true });
     expect(mocks.set).toHaveBeenNthCalledWith(1, "theme", "light", expect.objectContaining({ secure }));
     expect(mocks.set).toHaveBeenNthCalledWith(2, "reduce_motion", "on", expect.objectContaining({ secure }));
+  });
+});
+
+describe("saveLang", () => {
+  it("refuses an unknown language", async () => {
+    expect(await saveLang("fr")).toEqual({ ok: false, code: "INVALID_INPUT" });
   });
 });

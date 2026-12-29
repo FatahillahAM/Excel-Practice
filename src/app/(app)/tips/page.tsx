@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { getMessages } from "@/messages/server";
 import { surfaceTitle } from "@/components/shell/nav-items";
 import { TipsList, TipsSkeleton } from "./tips-list";
 
-export const metadata: Metadata = { title: surfaceTitle("Tips & Tricks") };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: surfaceTitle((await getMessages()).nav.tips) };
+}
 
 /**
  * Tips & Tricks (CAP-8): every Tip stored on the user's graded Results, one

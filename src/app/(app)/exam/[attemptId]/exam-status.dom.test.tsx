@@ -19,7 +19,7 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("./retry-actions", () => ({ retryGrading: mocks.retryGrading }));
 
-import { examMessages, shellMessages } from "@/messages/id";
+import { en } from "@/messages/en";
 import { ExamStatus, POLL_MS } from "./exam-status";
 
 const ID = "0b9e0d6c-3f1a-4c2e-9d55-8a7b6c5d4e3f";
@@ -178,15 +178,15 @@ describe("ExamStatus in the DOM", () => {
 
   it("(b) shows the slow-grading message after 15 s in received, not before", async () => {
     show("received", 0);
-    expect(screen.queryByText(examMessages.gradingSlow)).toBeNull();
+    expect(screen.queryByText(en.exam.gradingSlow)).toBeNull();
 
     await pass(14_900);
-    expect(screen.queryByText(examMessages.gradingSlow)).toBeNull();
+    expect(screen.queryByText(en.exam.gradingSlow)).toBeNull();
     expect(statusLineText()).toBe("File received — grading…");
 
     await pass(200);
-    const slow = screen.getByText(examMessages.gradingSlow);
-    expect(slow.closest('[role="status"]')?.getAttribute("lang")).toBe("id");
+    const slow = screen.getByText(en.exam.gradingSlow);
+    expect(slow.closest('[role="status"]')).toBeTruthy();
     // Still polling, still received.
     expect(fetchMock.mock.calls.length).toBeGreaterThanOrEqual(7);
     expect(mocks.router.replace).not.toHaveBeenCalled();
@@ -198,8 +198,7 @@ describe("ExamStatus in the DOM", () => {
     const { container } = show("grading_failed", 600);
 
     const alert = screen.getByRole("alert");
-    expect(alert.textContent).toBe(examMessages.gradingFailed);
-    expect(alert.getAttribute("lang")).toBe("id");
+    expect(alert.textContent).toBe(en.exam.gradingFailed);
     expect(alert.className).toContain("text-destructive");
     expect(statusLineText()).toBe("File received — grading failed.");
     // The Orbit has stopped: no loader on screen.
@@ -208,7 +207,7 @@ describe("ExamStatus in the DOM", () => {
     // The poll goes on while failed.
     await pass(POLL_MS);
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole("alert").textContent).toBe(examMessages.gradingFailed);
+    expect(screen.getByRole("alert").textContent).toBe(en.exam.gradingFailed);
 
     fallback = answer("received");
     await user().click(screen.getByRole("button", { name: "Try again" }));
@@ -223,7 +222,7 @@ describe("ExamStatus in the DOM", () => {
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
     // The slow message counts from 0 again, whatever the first grading took.
-    expect(screen.queryByText(examMessages.gradingSlow)).toBeNull();
+    expect(screen.queryByText(en.exam.gradingSlow)).toBeNull();
 
     queue = [answer("graded", ID)];
     await pass(POLL_MS);
@@ -256,7 +255,7 @@ describe("ExamStatus in the DOM", () => {
     await pass(0);
 
     const alert = screen.getByRole("alert");
-    expect(alert.textContent).toBe(examMessages.retryFailed);
+    expect(alert.textContent).toBe(en.exam.retryFailed);
     expect(alert.className).toContain("text-destructive");
     const button = screen.getByRole("button", { name: "Try again" }) as HTMLButtonElement;
     expect(button.disabled).toBe(false);
@@ -267,7 +266,7 @@ describe("ExamStatus in the DOM", () => {
     mocks.retryGrading.mockReturnValue(new Promise((resolve) => (settle = resolve)));
     await user().click(button);
     expect(screen.getByRole("button", { name: "Trying again…" })).toBeTruthy();
-    expect(screen.getByRole("alert").textContent).toBe(examMessages.gradingFailed);
+    expect(screen.getByRole("alert").textContent).toBe(en.exam.gradingFailed);
     await act(async () => {
       settle({ status: "retried" });
     });
@@ -281,7 +280,7 @@ describe("ExamStatus in the DOM", () => {
     show("grading_failed", 600);
     await user().click(screen.getByRole("button", { name: "Try again" }));
     await pass(0);
-    expect(screen.getByRole("alert").textContent).toBe(examMessages.retryFailed);
+    expect(screen.getByRole("alert").textContent).toBe(en.exam.retryFailed);
 
     // Another device retried and that grading failed again: a fresh failure, not the old error.
     queue = [answer("received"), answer("grading_failed")];
@@ -289,7 +288,7 @@ describe("ExamStatus in the DOM", () => {
     expect(statusLineText()).toBe("File received — grading…");
     await pass(POLL_MS);
     expect(statusLineText()).toBe("File received — grading failed.");
-    expect(screen.getByRole("alert").textContent).toBe(examMessages.gradingFailed);
+    expect(screen.getByRole("alert").textContent).toBe(en.exam.gradingFailed);
   });
 
   it("(d) a Try again that throws a plain error: the network message, the button back", async () => {
@@ -298,7 +297,7 @@ describe("ExamStatus in the DOM", () => {
     show("grading_failed", 600);
     await user().click(screen.getByRole("button", { name: "Try again" }));
     await pass(0);
-    expect(screen.getByRole("alert").textContent).toBe(examMessages.retryFailed);
+    expect(screen.getByRole("alert").textContent).toBe(en.exam.retryFailed);
     expect((screen.getByRole("button", { name: "Try again" }) as HTMLButtonElement).disabled).toBe(false);
   });
 
@@ -322,7 +321,7 @@ describe("ExamStatus in the DOM", () => {
     await user().click(screen.getByRole("button", { name: "Try again" }));
     await pass(0);
     expect(screen.getByTestId("caught").textContent).toBe("NEXT_REDIRECT");
-    expect(screen.queryByText(examMessages.retryFailed)).toBeNull();
+    expect(screen.queryByText(en.exam.retryFailed)).toBeNull();
     quiet.mockRestore();
   });
 
@@ -333,7 +332,7 @@ describe("ExamStatus in the DOM", () => {
     await user().click(screen.getByRole("button", { name: "Try again" }));
     await pass(0);
     expect(statusLineText()).toBe("File received — grading failed.");
-    expect(screen.getByRole("alert").textContent).toBe(examMessages.gradingFailed);
+    expect(screen.getByRole("alert").textContent).toBe(en.exam.gradingFailed);
     expect((screen.getByRole("button", { name: "Try again" }) as HTMLButtonElement).disabled).toBe(false);
 
     queue = [answer("received")];
@@ -348,8 +347,7 @@ describe("ExamStatus in the DOM", () => {
 
     await pass(POLL_MS);
     const alert = screen.getByRole("alert");
-    expect(alert.textContent).toBe(shellMessages.firstLoadFailed);
-    expect(alert.getAttribute("lang")).toBe("id");
+    expect(alert.textContent).toBe(en.common.loadFailed);
     expect(screen.queryByRole("status")).toBeNull();
     expect((screen.getByRole("link", { name: "Try again" }) as HTMLAnchorElement).getAttribute("href")).toBe(`/exam/${ID}`);
 
@@ -368,7 +366,7 @@ describe("ExamStatus in the DOM: the final exam's timer (7.2)", () => {
     return render(
       <ExamStatus
         attemptId={ID}
-        itemLabel="Ujian Akhir"
+        itemLabel="Final Exam"
         initialStatus={initialStatus}
         initialElapsed={60}
         initialReceivedSeconds={null}
@@ -397,9 +395,9 @@ describe("ExamStatus in the DOM: the final exam's timer (7.2)", () => {
     await pass(1000);
     expect(region.textContent).toBe("");
     await pass(1000);
-    expect(region.textContent).toBe(examMessages.minutesLeft(10));
+    expect(region.textContent).toBe(en.exam.minutesLeft(10));
     await pass(5000);
-    expect(region.textContent).toBe(examMessages.minutesLeft(10));
+    expect(region.textContent).toBe(en.exam.minutesLeft(10));
   });
 
   it("renders no HintPanel for quota 0", () => {
@@ -414,12 +412,12 @@ describe("ExamStatus in the DOM: the final exam's timer (7.2)", () => {
     const { container } = showTimed(2);
     const input = container.querySelector('input[type="file"]') as HTMLInputElement;
     expect(input.disabled).toBe(false);
-    expect(screen.getByText(examMessages.finishHint)).toBeTruthy();
+    expect(screen.getByText(en.exam.finishHint)).toBeTruthy();
     await pass(POLL_MS);
     expect(screen.getByTestId("time-left").textContent).toBe("Time left 00:00");
     expect((container.querySelector('input[type="file"]') as HTMLInputElement).disabled).toBe(true);
-    expect(screen.getByText(examMessages.timeUp)).toBeTruthy();
-    expect(screen.queryByText(examMessages.finishHint)).toBeNull();
+    expect(screen.getByText(en.exam.timeUp)).toBeTruthy();
+    expect(screen.queryByText(en.exam.finishHint)).toBeNull();
     const polls = fetchMock.mock.calls.length;
     await pass(POLL_MS);
     expect(fetchMock.mock.calls.length).toBeGreaterThan(polls);
@@ -430,7 +428,7 @@ describe("ExamStatus in the DOM: the final exam's timer (7.2)", () => {
     fallback = timedAnswer("closed", 0);
     showTimed(1);
     await pass(POLL_MS);
-    expect(screen.getByRole("alert").textContent).toBe(examMessages.closedByTime);
+    expect(screen.getByRole("alert").textContent).toBe(en.exam.closedByTime);
     expect(screen.getByRole("link", { name: "Back to Dashboard" }).getAttribute("href")).toBe("/dashboard");
     expect(screen.queryByTestId("time-left")).toBeNull();
     const polls = fetchMock.mock.calls.length;

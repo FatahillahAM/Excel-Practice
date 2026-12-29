@@ -1,9 +1,9 @@
 import { Fragment } from "react";
+import { useMessages } from "#messages";
 import { Kbd } from "@/components/ui/kbd";
 import { RichText } from "@/components/ui/rich-text";
 import type { Tip } from "@/core/grading/result";
 import { cn } from "@/lib/utils";
-import { resultsMessages } from "@/messages/id";
 import { shortcutKeys } from "./outcome";
 
 /**
@@ -33,6 +33,7 @@ export function TipsCard({
   id?: string;
   className?: string;
 }) {
+  const t = useMessages();
   const status = questions ?? (questionNumber === undefined || correct === undefined ? [] : [{ number: questionNumber, correct }]);
   return (
     <article id={id} data-slot="tips-card" className={cn("flex h-full flex-col gap-2 rounded-lg border border-border bg-card p-4", className)}>
@@ -43,11 +44,11 @@ export function TipsCard({
           <span className="rounded-sm bg-muted px-1.5 py-0.5 font-mono text-[11px] leading-[1.2] font-bold text-muted-foreground">{`Level ${levelNumber}`}</span>
         )}
         {status.length === 0 ? null : (
-          <ul aria-label="Soal" lang="id" className="flex flex-wrap justify-end gap-x-2 text-[12px] font-bold">
+          <ul aria-label={t.results.questions} className="flex flex-wrap justify-end gap-x-2 text-[12px] font-bold">
             {status.map((entry) => (
               <li key={entry.number} data-slot="tip-question" className={entry.correct ? "text-success" : "text-destructive"}>
-                <span aria-hidden="true">{entry.correct ? "✓" : "✗"}</span> <span lang="id">{resultsMessages.question(entry.number)}</span>
-                {` · ${entry.correct ? "Correct" : "Wrong"}`}
+                <span aria-hidden="true">{entry.correct ? "✓" : "✗"}</span> <span>{t.results.question(entry.number)}</span>
+                {` · ${entry.correct ? t.results.correct : t.results.wrong}`}
               </li>
             ))}
           </ul>
@@ -60,7 +61,7 @@ export function TipsCard({
         <RichText text={tip.body} />
       </p>
       {tip.shortcuts.length > 0 ? (
-        <ul aria-label="Shortcuts" className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1.5 pt-1.5">
+        <ul aria-label={t.common.shortcuts} className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1.5 pt-1.5">
           {tip.shortcuts.map((shortcut, i) => (
             <li key={`${i}-${shortcut}`} data-shortcut={shortcut} className="flex items-center gap-1 text-[12px] text-muted-foreground">
               {shortcutKeys(shortcut).map((key, index) => (

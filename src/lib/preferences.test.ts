@@ -7,7 +7,10 @@ import {
   startSave,
   htmlPreferenceAttributes,
   isReduceMotion,
+  isLang,
   isTheme,
+  langCookie,
+  parseLang,
   parsePreferences,
   parseReduceMotion,
   parseTheme,
@@ -45,14 +48,26 @@ describe("parseReduceMotion", () => {
   });
 });
 
+describe("language", () => {
+  it("is Indonesian unless the cookie says a known language", () => {
+    expect([parseLang("id"), parseLang("en")]).toEqual(["id", "en"]);
+    for (const raw of [undefined, null, "", "EN", "fr"]) expect(parseLang(raw)).toBe("id");
+    expect([isLang("en"), isLang("fr"), isLang(null)]).toEqual([true, false, false]);
+  });
+
+  it("is written to `lang`", () => {
+    expect(langCookie("en", true)).toMatchObject({ name: "lang", value: "en", options: { secure: true } });
+  });
+});
+
 describe("parsePreferences", () => {
-  it("reads both cookies by name", () => {
-    const jar: Record<string, string> = { theme: "light", reduce_motion: "on" };
-    expect(parsePreferences((name) => jar[name])).toEqual({ theme: "light", reduceMotion: "on" });
+  it("reads the cookies by name", () => {
+    const jar: Record<string, string> = { theme: "light", reduce_motion: "on", lang: "en" };
+    expect(parsePreferences((name) => jar[name])).toEqual({ theme: "light", reduceMotion: "on", lang: "en" });
   });
 
   it("falls back to the defaults", () => {
-    expect(parsePreferences(() => undefined)).toEqual({ theme: "dark", reduceMotion: "system" });
+    expect(parsePreferences(() => undefined)).toEqual({ theme: "dark", reduceMotion: "system", lang: "id" });
   });
 });
 
@@ -87,8 +102,8 @@ describe("cookies", () => {
 
 describe("htmlPreferenceAttributes", () => {
   it("sets data-motion only when the switch is on", () => {
-    expect(htmlPreferenceAttributes({ theme: "dark", reduceMotion: "system" })).toEqual({ "data-theme": "dark" });
-    expect(htmlPreferenceAttributes({ theme: "light", reduceMotion: "on" })).toEqual({
+    expect(htmlPreferenceAttributes({ theme: "dark", reduceMotion: "system", lang: "id" })).toEqual({ "data-theme": "dark" });
+    expect(htmlPreferenceAttributes({ theme: "light", reduceMotion: "on", lang: "id" })).toEqual({
       "data-theme": "light",
       "data-motion": "reduce",
     });
@@ -99,20 +114,20 @@ describe("applyPreferenceAttributes", () => {
   it("sets the theme the server rule sets", () => {
     for (const theme of ["dark", "light"] as const) {
       const dataset: Record<string, string | undefined> = {};
-      applyPreferenceAttributes(dataset, { theme, reduceMotion: "system" });
-      expect(dataset.theme).toBe(htmlPreferenceAttributes({ theme, reduceMotion: "system" })["data-theme"]);
+      applyPreferenceAttributes(dataset, { theme, reduceMotion: "system", lang: "id" });
+      expect(dataset.theme).toBe(htmlPreferenceAttributes({ theme, reduceMotion: "system", lang: "id" })["data-theme"]);
     }
   });
 
   it("sets data-motion=reduce when the switch is on", () => {
     const dataset: Record<string, string | undefined> = { theme: "dark" };
-    applyPreferenceAttributes(dataset, { theme: "dark", reduceMotion: "on" });
+    applyPreferenceAttributes(dataset, { theme: "dark", reduceMotion: "on", lang: "id" });
     expect(dataset).toEqual({ theme: "dark", motion: "reduce" });
   });
 
   it("removes data-motion when the switch goes off", () => {
     const dataset: Record<string, string | undefined> = { theme: "light", motion: "reduce" };
-    applyPreferenceAttributes(dataset, { theme: "light", reduceMotion: "system" });
+    applyPreferenceAttributes(dataset, { theme: "light", reduceMotion: "system", lang: "id" });
     expect(dataset).toEqual({ theme: "light" });
     expect("motion" in dataset).toBe(false);
   });

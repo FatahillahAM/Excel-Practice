@@ -56,7 +56,7 @@ describe("Result fixtures", () => {
 });
 
 describe("ResultsView variants", () => {
-  it("practice ≥ 80: outcome heading, glowing badge, deduction, count, time, Semua benar! and a card per question", () => {
+  it("practice ≥ 80: outcome heading, glowing badge, deduction, count, time, All correct! and a card per question", () => {
     view(PRACTICE_85);
     expect(heading().textContent).toBe("Practice 1 — 85/100");
     expect(slot("results")!.dataset.variant).toBe("pass");
@@ -69,12 +69,11 @@ describe("ResultsView variants", () => {
     expect(face.textContent).toBe("85/100");
     expect(slot("deduction")!.textContent).toBe("Hint ×3 −15");
     expect(within(slot("deduction")!).getByText("−15").className).toContain("text-warning");
-    expect(slot("level-label")!.textContent).toBe("Level 1 — Fondasi");
-    expect(within(slot("level-label")!).getByText("Fondasi").getAttribute("lang")).toBe("id");
-    expect(slot("correct-count")!.textContent).toBe("4 of 4 correct");
+    expect(slot("level-label")!.textContent).toBe("Level 1 — Foundations");
+      expect(slot("correct-count")!.textContent).toBe("4 of 4 correct");
     expect(slot("time")!.textContent).toBe("06:48 time");
-    const allCorrect = screen.getByText("Semua benar!");
-    expect(allCorrect.getAttribute("lang")).toBe("id");
+    const allCorrect = screen.getByText("All correct!");
+    expect(allCorrect.getAttribute("lang")).toBeNull();
     expect(allCorrect.className).toContain("text-success");
     expect(allCorrect.closest("section")).toBe(slot("all-correct"));
     expect(rows()).toHaveLength(0);
@@ -96,8 +95,8 @@ describe("ResultsView variants", () => {
     expect(screen.getByRole("heading", { level: 2, name: /Wrong answers/ }).textContent).toBe("Wrong answers 2");
     expect(slot("wrong-answers")!.tagName).toBe("SECTION");
     expect(rows()).toHaveLength(2);
-    expect(rows()[0].textContent).toContain("✗ Soal 2");
-    expect(rows()[1].textContent).toContain("✗ Soal 3");
+    expect(rows()[0].textContent).toContain("✗ Question 2");
+    expect(rows()[1].textContent).toContain("✗ Question 3");
     const reason = rows()[0].querySelector("p")!;
     expect(reason.textContent).toBe(PRACTICE_64.questions[1].reasonText);
     expect(reason.getAttribute("lang")).toBe("id");
@@ -109,7 +108,7 @@ describe("ResultsView variants", () => {
     expect(within(rows()[0]).getByText("✗").getAttribute("aria-hidden")).toBe("true");
     expect(within(rows()[0]).getByRole("link", { name: /See tip/ }).getAttribute("href")).toBe("#tip-2");
     expect(within(rows()[1]).getByRole("link", { name: /See tip/ }).getAttribute("href")).toBe("#tip-3");
-    expect(screen.queryByText("Semua benar!")).toBeNull();
+    expect(screen.queryByText("All correct!")).toBeNull();
     expect(cards()).toHaveLength(4);
   });
 
@@ -130,7 +129,7 @@ describe("ResultsView variants", () => {
   it("Test passed: says so in the heading, with the Test label", () => {
     view(TEST_88, { itemId: "L01-T", item: TEST });
     expect(heading().textContent).toBe("Test passed — 88/100");
-    expect(slot("level-label")!.textContent).toBe("Test · Level 1 — Fondasi");
+    expect(slot("level-label")!.textContent).toBe("Test · Level 1 — Foundations");
     expect(badge().dataset.variant).toBe("pass");
     expect(slot("results")!.dataset.kind).toBe("test");
   });
@@ -151,7 +150,7 @@ describe("ResultsView variants", () => {
     expect(badge().dataset.glow).toBe("false");
     expect(slot("deduction")!.textContent).toBe("Hint ×3 −15");
     expect(slot("correct-count")!.textContent).toBe("4 of 4 correct");
-    expect(screen.getByText("Semua benar!")).toBeTruthy();
+    expect(screen.getByText("All correct!")).toBeTruthy();
     expect(cards()).toHaveLength(4);
     expect(document.activeElement).toBe(document.body);
   });
@@ -198,21 +197,20 @@ describe("ResultsView variants", () => {
 
   it("the final exam UA is shown by its name, in the heading and the level label, never by its id (7.4, 7.5)", () => {
     view(PRACTICE_85, { itemId: "UA", item: { kind: "final", number: 1 } as unknown as ResultsViewProps["item"] });
-    expect(heading().textContent).toBe("Ujian Akhir — 85/100");
-    expect(slot("level-label")!.textContent).toBe("Ujian Akhir");
+    expect(heading().textContent).toBe("Final Exam — 85/100");
+    expect(slot("level-label")!.textContent).toBe("Final Exam");
     expect(slot("results")!.dataset.kind).toBe("unknown");
   });
 
-  describe("Ujian Akhir verdict and counter (7.5)", () => {
+  describe("Final Exam verdict and counter (7.5)", () => {
     const UA = { itemId: "UA", item: null, level: null } as const;
     const standing = (streak: number, lulus = false) => ({ streak, lulus, lulusAttemptId: lulus ? "x" : null });
 
     it("a pass with the counter: Lolos!, n/5, no Lulus tag before Lulus", () => {
       view(buildResult(), { ...UA, finalExam: { passed: true, reason: null, standing: standing(3), lulusNow: false } });
       expect(slot("results")!.dataset.variant).toBe("pass");
-      expect(slot("final-exam-verdict")!.textContent).toBe("Lolos! Skor 90 ke atas, tanpa hint, tepat waktu.");
-      expect(slot("final-exam-verdict")!.getAttribute("lang")).toBe("id");
-      expect(slot("final-exam-count")!.textContent).toBe("3/5 passes in a row");
+      expect(slot("final-exam-verdict")!.textContent).toBe("Passed! 90 or more, no hints, on time.");
+        expect(slot("final-exam-count")!.textContent).toBe("3/5 passes in a row");
       // The counter is a UI label (English); the verdict is a message (Indonesian).
       expect(slot("final-exam-counter")!.getAttribute("lang")).toBeNull();
       expect(slot("lulus-tag")).toBeNull();
@@ -220,15 +218,14 @@ describe("ResultsView variants", () => {
 
     it("the attempt that gives Lulus: the Lulus message, 5/5 and the tag", () => {
       view(buildResult(), { ...UA, finalExam: { passed: true, reason: null, standing: standing(5, true), lulusNow: true } });
-      expect(slot("final-exam-verdict")!.textContent).toBe("Selamat, kamu Lulus Ujian Akhir! 5 kali lolos berturut-turut.");
+      expect(slot("final-exam-verdict")!.textContent).toBe("Congratulations, you've graduated! 5 Final Exam passes in a row.");
       expect(slot("final-exam-count")!.textContent).toBe("5/5 passes in a row");
-      expect(slot("lulus-tag")!.textContent).toBe("Lulus");
-      expect(slot("lulus-tag")!.getAttribute("lang")).toBe("id");
-    });
+      expect(slot("lulus-tag")!.textContent).toBe("Graduated");
+      });
 
     it("a later pass after Lulus keeps the tag, the counter capped at 5/5", () => {
       view(buildResult(), { ...UA, finalExam: { passed: true, reason: null, standing: standing(7, true), lulusNow: false } });
-      expect(slot("final-exam-verdict")!.textContent).toBe("Lolos! Skor 90 ke atas, tanpa hint, tepat waktu.");
+      expect(slot("final-exam-verdict")!.textContent).toBe("Passed! 90 or more, no hints, on time.");
       expect(slot("final-exam-count")!.textContent).toBe("5/5 passes in a row");
       expect(slot("lulus-tag")).not.toBeNull();
     });
@@ -236,7 +233,7 @@ describe("ResultsView variants", () => {
     it("a failure after Lulus: why, the reset, Lulus kept, 0/5 with the tag", () => {
       view(SCORE_80, { ...UA, finalExam: { passed: false, reason: "score", standing: standing(0, true), lulusNow: false } });
       expect(slot("results")!.dataset.variant).toBe("calm");
-      expect(slot("final-exam-verdict")!.textContent).toBe("Belum lolos — butuh skor 90. Penghitung mulai lagi dari 0. Status Lulus-mu tetap.");
+      expect(slot("final-exam-verdict")!.textContent).toBe("Not passed — it needs a score of 90. The counter starts again from 0. You stay graduated.");
       expect(slot("final-exam-count")!.textContent).toBe("0/5 passes in a row");
       expect(slot("lulus-tag")).not.toBeNull();
     });
@@ -244,11 +241,11 @@ describe("ResultsView variants", () => {
     it("without the counter read: the verdict from the Result alone (80 is not a pass, a hint fails), no counter", () => {
       view(SCORE_80, UA);
       expect(slot("results")!.dataset.variant).toBe("calm");
-      expect(slot("final-exam-verdict")!.textContent).toBe("Belum lolos — butuh skor 90. Penghitung mulai lagi dari 0.");
+      expect(slot("final-exam-verdict")!.textContent).toBe("Not passed — it needs a score of 90. The counter starts again from 0.");
       expect(slot("final-exam-counter")).toBeNull();
       cleanup();
       view(PRACTICE_85, UA);
-      expect(slot("final-exam-verdict")!.textContent).toBe("Belum lolos — Ujian Akhir harus tanpa hint. Penghitung mulai lagi dari 0.");
+      expect(slot("final-exam-verdict")!.textContent).toBe("Not passed — the Final Exam allows no hints. The counter starts again from 0.");
     });
 
     it("never on another item, even with finalExam passed", () => {
@@ -338,8 +335,8 @@ describe("Tips Card", () => {
     view(PRACTICE_64);
     const [first, second] = cards();
     expect(first.textContent).toContain("Level 1");
-    expect(first.textContent).toContain("✓ Soal 1 · Correct");
-    expect(second.textContent).toContain("✗ Soal 2 · Wrong");
+    expect(first.textContent).toContain("✓ Question 1 · Correct");
+    expect(second.textContent).toContain("✗ Question 2 · Wrong");
     expect(within(first).getByText("✓").getAttribute("aria-hidden")).toBe("true");
     expect(within(second).getByText("✗").getAttribute("aria-hidden")).toBe("true");
     const title = within(first).getByRole("heading", { level: 3 });
@@ -546,9 +543,9 @@ describe("one Tips Card per Tip id (5.5)", () => {
     expect(cards().map((card) => card.id)).toEqual(["tip-1", "tip-2", "tip-3"]);
     expect(position().textContent).toBe("Tip 1 of 3");
     const both = cards()[1];
-    expect(Array.from(both.querySelectorAll('[data-slot="tip-question"]'), (entry) => entry.textContent)).toEqual(["✗ Soal 2 · Wrong", "✗ Soal 4 · Wrong"]);
+    expect(Array.from(both.querySelectorAll('[data-slot="tip-question"]'), (entry) => entry.textContent)).toEqual(["✗ Question 2 · Wrong", "✗ Question 4 · Wrong"]);
     expect(cards()[0].querySelectorAll('[data-slot="tip-question"]')).toHaveLength(1);
-    const list = within(both).getByRole("list", { name: "Soal" });
+    const list = within(both).getByRole("list", { name: "Questions" });
     expect(list.tagName).toBe("UL");
     expect(within(list).getAllByRole("listitem")).toHaveLength(2);
   });
@@ -839,7 +836,7 @@ describe("ResultsView for a Test the registry no longer has (kind from the id)",
     const { item, level } = itemView("L03-T");
     const { unmount } = view(TEST_88, { itemId: "L03-T", item, level });
     expect(heading().textContent).toBe("Test passed — 88/100");
-    expect(slot("level-label")!.textContent).toBe("Test · Level 3 — Hitung bersyarat");
+    expect(slot("level-label")!.textContent).toBe("Test · Level 3 — Conditional math");
     unmount();
     view(TEST_72, { itemId: "L03-T", item, level });
     expect(heading().textContent).toBe("Test not passed — 72/100, needs 80");

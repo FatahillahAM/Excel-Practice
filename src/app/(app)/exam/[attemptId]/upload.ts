@@ -1,6 +1,6 @@
 import type { AttemptStatus } from "@/adapters/supabase/attempts";
 import { MAX_SUBMISSION_BYTES, REJECTION_CODES } from "@/core/submission";
-import { uploadMessages } from "@/messages/id";
+import type { Messages } from "@/messages";
 
 /**
  * The Upload Dropzone's logic without the DOM (its DOM behaviour is in
@@ -14,15 +14,18 @@ export const UPLOAD_ENDPOINT = "/api/submissions/upload";
 /** The extensions the file picker offers (EXPERIENCE.md › Upload Dropzone): a Save-As `.xlsx` gets its own message. */
 export const UPLOAD_ACCEPT = ".xlsm,.xlsx";
 
+/** Which of the upload messages the Dropzone's alert shows. */
+export type UploadError = keyof Messages["upload"]["errors"];
+
 /**
  * What an upload ended in: `received` (accepted, or a duplicate: the screen
- * moves to `status`); `rejected` (the message for the Dropzone's alert);
+ * moves to `status`); `rejected` (why, for the Dropzone's alert);
  * `session_lost` (401: the first-load alert with Try again); `failed` (no or
  * an unknown answer, a server fault, a 415: the connection message).
  */
 export type UploadOutcome =
   | { kind: "received"; status: AttemptStatus }
-  | { kind: "rejected"; message: string }
+  | { kind: "rejected"; error: UploadError }
   | { kind: "session_lost" }
   | { kind: "failed" };
 
@@ -56,13 +59,13 @@ export function uploadOutcome(httpStatus: number, body: unknown): UploadOutcome 
     return { kind: "failed" };
   }
   if (b.ok === false && typeof b.code === "string" && MESSAGE_CODES.includes(b.code)) {
-    return { kind: "rejected", message: uploadMessages[b.code as keyof typeof uploadMessages] };
+    return { kind: "rejected", error: b.code as UploadError };
   }
   return { kind: "failed" };
 }
 
 /** What the Dropzone shows. */
-export type DropzoneState = { kind: "ready" } | { kind: "uploading" } | { kind: "rejected"; message: string };
+export type DropzoneState = { kind: "ready" } | { kind: "uploading" } | { kind: "rejected"; error: UploadError };
 
 /**
  * What the Dropzone does once an upload ended: its next state, what to tell
@@ -82,8 +85,8 @@ export function afterUpload(outcome: UploadOutcome): AfterUpload {
     case "session_lost":
       return { state: { kind: "ready" }, notify: { kind: "session_lost" }, refocus: false };
     case "rejected":
-      return { state: { kind: "rejected", message: outcome.message }, notify: null, refocus: true };
+      return { state: { kind: "rejected", error: outcome.error }, notify: null, refocus: true };
     case "failed":
-      return { state: { kind: "rejected", message: uploadMessages.failed }, notify: null, refocus: true };
+      return { state: { kind: "rejected", error: "failed" }, notify: null, refocus: true };
   }
 }

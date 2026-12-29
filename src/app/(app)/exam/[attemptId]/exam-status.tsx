@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { unstable_rethrow, useRouter } from "next/navigation";
 import { useActionState, useCallback, useEffect, useRef, useState } from "react";
+import { useMessages } from "#messages";
+import type { Messages } from "@/messages";
 import type { AttemptStatus } from "@/adapters/supabase/attempts";
 import { OrbitLoader } from "@/components/exam/orbit-loader";
 import { markResultsCountUp } from "@/components/results/count-up-marker";
 import type { HintState } from "@/core/services/attempts";
-import { examMessages, shellMessages } from "@/messages/id";
 import {
   SLOW_GRADING_S,
   elapsedAt,
@@ -45,21 +46,21 @@ export function isFinalPollFailure(httpStatus: number): boolean {
 }
 
 /** The Exam Status Line's main text for a status (EXPERIENCE.md › Exam Status Line), without the time. */
-export function statusLine(status: AttemptStatus, itemLabel: string): string {
+export function statusLine(t: Messages, status: AttemptStatus, itemLabel: string): string {
   switch (status) {
     case "open":
-      return `Excel is open — ${itemLabel}`;
+      return t.exam.open(itemLabel);
     case "received":
-      return "File received — grading…";
+      return t.exam.received;
     case "grading_failed":
-      return "File received — grading failed.";
+      return t.exam.receivedFailed;
     case "graded":
       // Reached only without a valid Result (graded by SQL before results existed): with one, the screen moves to Results.
-      return "This attempt was graded without detailed results.";
+      return t.exam.gradedNoDetails;
     case "abandoned":
-      return "This attempt was abandoned.";
+      return t.exam.abandoned;
     default:
-      return "This attempt is closed.";
+      return t.exam.closed;
   }
 }
 
@@ -110,15 +111,14 @@ export function resultPath(body: unknown): string | null {
  * (polling stops and the screen stays as it was while Results loads); `graded`
  * without one says so and offers Dashboard.
  *
- * `grading_failed`: no Orbit, the destructive "Penilaian gagal" alert and the
- * "Try again" Primary Button, which posts the attempt to `retryGrading`
- * ("Trying again…" and disabled while pending). `retried` moves the screen to
+ * `grading_failed`: no Orbit, the destructive alert and the Primary Button
+ * that posts the attempt to `retryGrading` (disabled while pending). `retried` moves the screen to
  * `received` at once (the slow message counts from 0); `unchanged` waits for
  * the next poll; `error` puts the network message in the alert and the
  * button comes back. Polling goes on throughout.
  *
  * Timed attempt (Ujian Akhir, 7.2: `initialRemaining` is a number): line 1
- * shows "Time left mm:ss" counting down from the server's seconds (same
+ * shows the time left counting down from the server's seconds (same
  * anchor rule, re-anchored to `remainingSeconds` on every poll) instead of
  * the elapsed time; a separate live region speaks only at 10, 5 and 1
  * minutes left. At 0 while still `open` the Dropzone is disabled and the
@@ -146,6 +146,7 @@ export function ExamStatus({
   /** Timed attempt only (Ujian Akhir): seconds left until the deadline at server render; `null` when untimed. */
   initialRemaining?: number | null;
 }) {
+  const t = useMessages();
   const router = useRouter();
   const [status, setStatus] = useState<AttemptStatus>(initialStatus);
   const [elapsed, setElapsed] = useState(initialElapsed);
@@ -330,11 +331,9 @@ export function ExamStatus({
   if (lost) {
     return (
       <div className="flex flex-col items-center gap-2 text-center">
-        <p role="alert" lang="id">
-          {shellMessages.firstLoadFailed}
-        </p>
+        <p role="alert">{t.common.loadFailed}</p>
         <a href={`/exam/${attemptId}`} className="font-bold text-primary underline-offset-4 hover:underline">
-          Try again
+          {t.common.tryAgain}
         </a>
       </div>
     );
@@ -355,13 +354,13 @@ export function ExamStatus({
       {ORBIT.includes(status) && <OrbitLoader />}
       <div className="mt-[18px] flex flex-col items-center text-center">
         <p className="text-[15px] font-semibold text-foreground">
-          <span role="status">{statusLine(status, itemLabel)}</span>
+          <span role="status">{statusLine(t, status, itemLabel)}</span>
           {open && (
             <>
               {" · "}
               {timed ? (
                 <span data-testid="time-left">
-                  Time left <span className="font-mono font-bold tabular-nums">{formatElapsed(remaining)}</span>
+                  {t.exam.timeLeft} <span className="font-mono font-bold tabular-nums">{formatElapsed(remaining)}</span>
                 </span>
               ) : (
                 <span className="font-mono font-bold tabular-nums">{formatElapsed(elapsed)}</span>
@@ -370,45 +369,45 @@ export function ExamStatus({
           )}
         </p>
         {timed && (
-          <p role="status" aria-live="polite" lang="id" className="sr-only" data-testid="timer-announcement">
-            {announce === null ? "" : examMessages.minutesLeft(announce)}
+          <p role="status" aria-live="polite" className="sr-only" data-testid="timer-announcement">
+            {announce === null ? "" : t.exam.minutesLeft(announce)}
           </p>
         )}
-        <div role="status" lang="id" className="text-muted-foreground">
-          {open && !timeUp && <p className="mt-1">{examMessages.finishHint}</p>}
-          {timeUp && <p className="mt-1">{examMessages.timeUp}</p>}
-          {slow && <p className="mt-1">{examMessages.gradingSlow}</p>}
+        <div role="status" className="text-muted-foreground">
+          {open && !timeUp && <p className="mt-1">{t.exam.finishHint}</p>}
+          {timeUp && <p className="mt-1">{t.exam.timeUp}</p>}
+          {slow && <p className="mt-1">{t.exam.gradingSlow}</p>}
         </div>
         {open && (
           <p className="mt-2 text-[13px] text-muted-foreground">
-            Download didn&apos;t start?{" "}
+            {t.exam.downloadMissing}{" "}
             <a href={downloadUrl} className="font-bold text-primary underline-offset-4 hover:underline">
-              Download again
+              {t.exam.downloadAgain}
             </a>
           </p>
         )}
       </div>
       {failed && (
         <div className="mt-3 flex flex-col items-center gap-3 text-center">
-          <p role="alert" lang="id" className="text-sm font-medium text-destructive">
-            {retryFailed ? examMessages.retryFailed : examMessages.gradingFailed}
+          <p role="alert" className="text-sm font-medium text-destructive">
+            {retryFailed ? t.exam.retryFailed : t.exam.gradingFailed}
           </p>
           <form action={retryAction}>
             <input type="hidden" name="attemptId" value={attemptId} />
             <button type="submit" disabled={retryPending} className={PRIMARY_BUTTON}>
-              {retryPending ? "Trying again…" : "Try again"}
+              {retryPending ? t.exam.retrying : t.common.tryAgain}
             </button>
           </form>
         </div>
       )}
       {timed && status === "closed" && (
-        <p role="alert" lang="id" className="mt-3 text-sm font-medium text-destructive">
-          {examMessages.closedByTime}
+        <p role="alert" className="mt-3 text-sm font-medium text-destructive">
+          {t.exam.closedByTime}
         </p>
       )}
       {ended && (
         <Link href="/dashboard" className="mt-2 font-bold text-primary underline-offset-4 hover:underline">
-          Back to Dashboard
+          {t.common.backToDashboard}
         </Link>
       )}
       {open &&

@@ -1,5 +1,7 @@
 import { unstable_rethrow } from "next/navigation";
 import { cache } from "react";
+import { useMessages } from "#messages";
+import type { Messages } from "@/messages";
 import { readResult } from "@/adapters/supabase/attempts";
 import { getSessionUser } from "@/adapters/supabase/auth";
 import { createClient } from "@/adapters/supabase/server";
@@ -10,7 +12,6 @@ import { PageTitle } from "@/components/shell/page-title";
 import { resultSchema, type Result } from "@/core/grading";
 import type { AttemptStatus } from "@/core/services/attempts";
 import { itemView } from "@/content/levels";
-import { shellMessages } from "@/messages/id";
 
 /**
  * The one path from a stored `Result` to the screen, shared by live Results
@@ -36,8 +37,8 @@ export type LoadState = { status: "login" } | { status: "missing" } | { status: 
 
 const CARD = "flex flex-col gap-2 rounded-lg border border-border bg-card p-4";
 
-export function outcomeOf(loaded: Loaded) {
-  return resultsOutcome({
+export function outcomeOf(t: Messages, loaded: Loaded) {
+  return resultsOutcome(t, {
     item: itemView(loaded.itemId).item,
     itemId: loaded.itemId,
     result: loaded.result,
@@ -79,21 +80,20 @@ export const loadResult = cache(async (attemptId: string): Promise<LoadState> =>
 
 /**
  * First-load alert with "Try again" (reloads `path`) under the `<h1>` `title`
- * ("Results" live, "History" on the History detail); `focus` moves focus to
+ * (default: the live page's name); `focus` moves focus to
  * the `<h1>` (live only).
  */
-export function ResultsLoadFailed({ path, focus, title = "Results" }: { path: string; focus: boolean; title?: string }) {
+export function ResultsLoadFailed({ path, focus, title }: { path: string; focus: boolean; title?: string }) {
+  const t = useMessages();
   return (
     <>
       <PageTitle id={RESULTS_HEADING_ID} tabIndex={-1}>
-        {title}
+        {title ?? t.results.title}
       </PageTitle>
       <div className={`${CARD} w-full lg:max-w-[400px]`}>
-        <p role="alert" lang="id">
-          {shellMessages.firstLoadFailed}
-        </p>
+        <p role="alert">{t.common.loadFailed}</p>
         <a href={path} className="font-bold text-primary underline-offset-4 hover:underline">
-          Try again
+          {t.common.tryAgain}
         </a>
       </div>
       {focus ? <ResultsFocus targetId={RESULTS_HEADING_ID} /> : null}

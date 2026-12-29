@@ -21,6 +21,7 @@ vi.mock("@/adapters/supabase/attempts", () => ({
 }));
 vi.mock("@/adapters/supabase/service", () => ({ createServiceClient: () => SERVICE }));
 
+import { en } from "@/messages/en";
 import { attemptCardView, attemptTitle, loadOpenAttempt } from "./open-attempt";
 
 const ID = "0b9e0d6c-3f1a-4c2e-9d55-8a7b6c5d4e3f";
@@ -48,7 +49,7 @@ afterEach(() => {
 
 describe("attemptCardView", () => {
   it("open: 'Practice 1 · Level 1', 'mm:ss since Start', Resume to the exam screen without ?download=1", () => {
-    expect(attemptCardView(ATTEMPT, 754)).toEqual({
+    expect(attemptCardView(en, ATTEMPT, 754)).toEqual({
       title: "Practice 1 · Level 1",
       time: "12:34",
       caption: "since Start",
@@ -60,7 +61,7 @@ describe("attemptCardView", () => {
     ["received", "File received — grading…"],
     ["grading_failed", "File received — grading failed."],
   ] as const)("%s: the exam screen's status line instead of the time", (status, caption) => {
-    const view = attemptCardView({ ...ATTEMPT, status }, 754);
+    const view = attemptCardView(en, { ...ATTEMPT, status }, 754);
     // Same text as the exam screen's line 1 (`statusLine` in exam-status.tsx).
     expect(view.caption).toBe(caption);
     expect(view.time).toBeNull();
@@ -69,9 +70,9 @@ describe("attemptCardView", () => {
   });
 
   it("an unknown item keeps its id as the title; an hour or more shows h:mm:ss", () => {
-    expect(attemptTitle("L99-P1")).toBe("L99-P1");
-    expect(attemptTitle("UA")).toBe("Ujian Akhir");
-    expect(attemptCardView(ATTEMPT, 3725).time).toBe("1:02:05");
+    expect(attemptTitle(en, "L99-P1")).toBe("L99-P1");
+    expect(attemptTitle(en, "UA")).toBe("Final Exam");
+    expect(attemptCardView(en, ATTEMPT, 3725).time).toBe("1:02:05");
   });
 });
 

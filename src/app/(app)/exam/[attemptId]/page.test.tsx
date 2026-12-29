@@ -31,7 +31,7 @@ vi.mock("@/adapters/supabase/attempts", () => ({ readAttempt: mocks.readAttempt,
 vi.mock("@/adapters/supabase/service", () => ({ createServiceClient: mocks.createServiceClient }));
 vi.mock("@/adapters/supabase/hints", () => ({ readHintState: mocks.readHintState }));
 
-import { examMessages, shellMessages } from "@/messages/id";
+import { en } from "@/messages/en";
 import ExamPage from "./page";
 
 const ID = "0b9e0d6c-3f1a-4c2e-9d55-8a7b6c5d4e3f";
@@ -86,7 +86,7 @@ describe("Exam page", () => {
     mocks.readAttempt.mockResolvedValue({ ok: true, value: { ...ATTEMPT, itemId: "L01-P3" } });
     const p3 = await render();
     expect(p3).toContain('data-slot="materi-trigger"');
-    expect(p3).toContain('aria-label="Materi · 3 kartu, Practice 3"');
+    expect(p3).toContain('aria-label="Lessons · 3 cards, Practice 3"');
 
     mocks.readAttempt.mockResolvedValue({ ok: true, value: { ...ATTEMPT, itemId: "L01-T" } });
     expect(await render()).not.toContain('data-slot="materi-trigger"');
@@ -112,7 +112,7 @@ describe("Exam page", () => {
     expect(html).toContain("12:34");
     const live = liveRegionText(html);
     expect(live).toContain("Excel is open — Practice 1");
-    expect(live).toContain(examMessages.finishHint);
+    expect(live).toContain(en.exam.finishHint.replaceAll("'", "&#x27;"));
     expect(live).not.toContain("12:34");
     expect(html).toMatch(/<svg[^>]*viewBox="0 0 100 100"[^>]*aria-hidden="true"/);
     // `useMotionPreference()` is "reduce" on the server: no pause button until hydration.
@@ -136,15 +136,15 @@ describe("Exam page", () => {
     mocks.readAttempt.mockResolvedValue({ ok: true, value: received("2026-11-02T01:10:00+00:00") });
     let html = await render();
     expect(liveRegionText(html)).toContain("File received — grading…");
-    expect(liveRegionText(html)).toContain(examMessages.gradingSlow);
-    expect(html).not.toContain(examMessages.finishHint);
+    expect(liveRegionText(html)).toContain(en.exam.gradingSlow);
+    expect(html).not.toContain(en.exam.finishHint.replaceAll("'", "&#x27;"));
     expect(html).not.toContain("10:20");
     expect(html).toMatch(/<svg[^>]*viewBox="0 0 100 100"/);
 
     mocks.readAttempt.mockResolvedValue({ ok: true, value: received("2026-11-02T01:10:15+00:00") });
     html = await render();
     expect(html).toContain("File received — grading…");
-    expect(html).not.toContain(examMessages.gradingSlow);
+    expect(html).not.toContain(en.exam.gradingSlow);
   });
 
   it("counts the slow-grading message from grading_requested_at (a Try again), not from the first file", async () => {
@@ -161,7 +161,7 @@ describe("Exam page", () => {
     });
     const html = await render();
     expect(liveRegionText(html)).toContain("File received — grading…");
-    expect(html).not.toContain(examMessages.gradingSlow);
+    expect(html).not.toContain(en.exam.gradingSlow);
   });
 
   it("grading failed: no slow message, no Orbit, the failure alert and a Try again button for this attempt", async () => {
@@ -173,9 +173,9 @@ describe("Exam page", () => {
     });
     const html = await render();
     expect(liveRegionText(html)).toContain("File received — grading failed.");
-    expect(html).not.toContain(examMessages.gradingSlow);
+    expect(html).not.toContain(en.exam.gradingSlow);
     expect(html).not.toMatch(/<svg[^>]*viewBox="0 0 100 100"/);
-    expect(html).toMatch(new RegExp(`<p role="alert" lang="id" class="[^"]*text-destructive[^"]*">${examMessages.gradingFailed}</p>`));
+    expect(html).toMatch(new RegExp(`<p role="alert" class="[^"]*text-destructive[^"]*">${en.exam.gradingFailed.replaceAll("'", "&#x27;")}</p>`));
     expect(html).toMatch(/<button type="submit"[^>]*>Try again<\/button>/);
     expect(html).toContain(`name="attemptId" value="${ID}"`);
     expect(html).not.toContain("Back to Dashboard");
@@ -245,7 +245,7 @@ describe("Exam page", () => {
     expect(html).toMatch(/<a [^>]*href="\/dashboard"[^>]*>Back to Dashboard<\/a>/);
     expect(mocks.redirect).not.toHaveBeenCalled();
     mocks.hasValidResult.mockResolvedValue({ ok: false });
-    expect(await render()).toContain(shellMessages.firstLoadFailed);
+    expect(await render()).toContain(en.common.loadFailed.replaceAll("'", "&#x27;"));
   });
 
   it("is notFound for an attempt that is missing or not the user's", async () => {
@@ -258,7 +258,7 @@ describe("Exam page", () => {
     mocks.readAttempt.mockResolvedValue({ ok: false });
     const html = await render();
     expect(html).toContain('role="alert"');
-    expect(html).toContain(shellMessages.firstLoadFailed);
+    expect(html).toContain(en.common.loadFailed.replaceAll("'", "&#x27;"));
     expect(html).toContain(`href="/exam/${ID}"`);
     expect(mocks.notFound).not.toHaveBeenCalled();
   });
@@ -287,7 +287,7 @@ describe("Exam page", () => {
       const html = await render();
       expect(mocks.readHintState).toHaveBeenCalledWith(SERVICE, ID);
       expect(html).toContain(">Hint for</span>");
-      expect(html).toContain('aria-label="Hint for Soal 1, minus 5 points, 1 left"');
+      expect(html).toContain('aria-label="Hint for Question 1, minus 5 points, 1 left"');
       expect(html).toContain("1 left");
       expect(html).toContain("Hint 1 · ");
       expect(html).toContain("Hint 2 · ");

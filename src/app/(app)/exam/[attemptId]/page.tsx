@@ -3,6 +3,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect, unstable_rethrow } from "next/navigation";
 import { Suspense } from "react";
+import { useMessages } from "#messages";
+import { getMessages } from "@/messages/server";
 import { hasValidResult, readAttempt, type Attempt } from "@/adapters/supabase/attempts";
 import { getSessionUser } from "@/adapters/supabase/auth";
 import { loginRedirectPath } from "@/adapters/supabase/auth-rules";
@@ -11,13 +13,14 @@ import { createClient } from "@/adapters/supabase/server";
 import { createServiceClient } from "@/adapters/supabase/service";
 import { MateriSheet } from "@/components/materi/materi-sheet";
 import { surfaceTitle } from "@/components/shell/nav-items";
-import { itemLabel } from "@/core/content/level-module";
 import { elapsedSeconds, remainingSeconds, type HintState } from "@/core/services/attempts";
-import { finalExamLabel, findItem, itemView } from "@/content/levels";
-import { shellMessages } from "@/messages/id";
+import { findItem, itemView } from "@/content/levels";
+import { itemName } from "../../item-name";
 import { ExamStatus } from "./exam-status";
 
-export const metadata: Metadata = { title: surfaceTitle("Exam"), robots: { index: false } };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: surfaceTitle((await getMessages()).exam.title), robots: { index: false } };
+}
 
 /** Statuses whose exam screen shows hints: the hint group while `open`, the revealed hints read-only after. */
 const HINT_STATUSES: readonly Attempt["status"][] = ["open", "received", "grading_failed"];
@@ -52,20 +55,20 @@ async function Exam({ params }: { params: Promise<{ attemptId: string }> }) {
   const { attemptId } = await params;
   const path = `/exam/${encodeURIComponent(attemptId)}`;
 
-  const loaded = await loadAttempt(attemptId, path);
+  const [loaded, t] = await Promise.all([loadAttempt(attemptId, path), getMessages()]);
   if (loaded === "failed") return <LoadFailed path={path} />;
   if (loaded === null) notFound();
   const { attempt, elapsed, receivedSeconds, hints, remaining } = loaded;
 
-  const { item, level, materi } = itemView(attempt.itemId);
-  const label = item ? itemLabel(item) : (finalExamLabel(attempt.itemId) ?? attempt.itemId);
-  const title = level ? `Level ${level.number} · ${label}` : label;
+  const { item, materi } = itemView(attempt.itemId);
+  const title = itemName(t, attempt.itemId) ?? attempt.itemId;
+  const label = item ? t.item.of(item) : title;
 
   return (
     <>
       {/* No visible heading: the Orbit is the focus (key-exam.html). */}
-      <h1 className="sr-only">{`${title}, in progress`}</h1>
-      <section aria-label="Exam status" className="flex w-full flex-col items-center">
+      <h1 className="sr-only">{t.exam.inProgress(title)}</h1>
+      <section aria-label={t.exam.statusLabel} className="flex w-full flex-col items-center">
         <ExamStatus
           attemptId={attempt.id}
           itemLabel={label}
@@ -84,9 +87,9 @@ async function Exam({ params }: { params: Promise<{ attemptId: string }> }) {
       )}
       <p className="mt-[22px] flex items-center gap-1.5 text-[13px] text-muted-foreground">
         <BookOpen aria-hidden="true" className="size-3.5" />
-        Finish not working?{" "}
+        {t.exam.finishMissing}{" "}
         <Link href="/setup-guide" className="font-bold text-primary underline-offset-4 hover:underline">
-          Setup Guide
+          {t.nav.setup}
         </Link>
       </p>
     </>
@@ -174,13 +177,12 @@ async function loadHints(attemptId: string): Promise<HintState | null> {
 }
 
 function LoadFailed({ path }: { path: string }) {
+  const t = useMessages();
   return (
     <div className={`${CARD} w-full`}>
-      <p role="alert" lang="id">
-        {shellMessages.firstLoadFailed}
-      </p>
+      <p role="alert">{t.common.loadFailed}</p>
       <a href={path} className="font-bold text-primary underline-offset-4 hover:underline">
-        Try again
+        {t.common.tryAgain}
       </a>
     </div>
   );

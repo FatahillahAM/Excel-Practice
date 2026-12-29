@@ -1,12 +1,15 @@
 import type { Metadata } from "next";
+import { useMessages } from "#messages";
+import { getMessages } from "@/messages/server";
 import { surfaceTitle } from "@/components/shell/nav-items";
 import { lessonHref, levels } from "@/content/levels";
-import { materiMessages } from "@/messages/id";
 import { MateriBrowser } from "./materi-browser";
 import type { MateriLevel } from "./materi-filter";
 import { loadMateriStatus } from "./materi-status";
 
-export const metadata: Metadata = { title: surfaceTitle(materiMessages.pageTitle) };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: surfaceTitle((await getMessages()).nav.materi) };
+}
 
 const MATERI: readonly MateriLevel[] = levels
   .filter((level) => (level.lessons ?? []).length > 0)
@@ -24,9 +27,12 @@ const MATERI: readonly MateriLevel[] = levels
  * the client, which streams it into the strip and the level states.
  */
 export default function MateriPage() {
+  const t = useMessages();
+  // The names as shown, so the search finds them.
+  const shown = MATERI.map((level) => ({ ...level, name: t.item.levelName(level.name) }));
   return (
-    <div className="page-enter pg" lang="id">
-      <MateriBrowser levels={MATERI} status={loadMateriStatus()} />
+    <div className="page-enter pg">
+      <MateriBrowser levels={shown} status={loadMateriStatus()} />
     </div>
   );
 }

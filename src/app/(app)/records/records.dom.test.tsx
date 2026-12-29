@@ -15,10 +15,9 @@ vi.mock("../levels/start-actions", () => ({ startAttempt: mocks.startAttempt }))
 
 import { FIXTURE_LEVELS, fixtureLevel } from "@/core/content/__fixtures__/levels";
 import { levelProgress, newestRecord, records, type GradedAttempt } from "@/core/progress";
-import { recordsMessages, shellMessages } from "@/messages/id";
+import { en } from "@/messages/en";
 import type { StartState } from "../levels/start-actions";
-import { BLOCKED_MESSAGE } from "../levels/start-lock";
-import { OPEN_ATTEMPT_UNKNOWN, RecordsList, RecordsSkeleton, RecordsView } from "./records-list";
+import { RecordsList, RecordsSkeleton, RecordsView } from "./records-list";
 
 const at = (id: string, itemId: string, seconds: number, day = 0, score = 85): GradedAttempt => {
   const start = Date.parse("2026-11-02T01:00:00Z") + day * 86_400_000;
@@ -67,10 +66,10 @@ describe("RecordsView", () => {
     expect(screen.getByRole("region", { name: "Level 1 Fixture 1" }).textContent).toContain("6 records");
   });
 
-  it("one card per level with a record, the highest level first, the Ujian Akhir last", () => {
+  it("one card per level with a record, the highest level first, the Final Exam last", () => {
     const passed = [...practices(1), at("t1", "L01-T", 400, 1, 90), at("l2", "L02-P1", 100, 2)];
     show(passed);
-    expect(headings()).toEqual(["Fixture 2", "Fixture 1", "Ujian Akhir"]);
+    expect(headings()).toEqual(["Fixture 2", "Fixture 1", "Final Exam"]);
     expect(names(rows()[0])).toEqual(["Practice again, Level 2 Practice 1"]);
   });
 
@@ -87,18 +86,18 @@ describe("RecordsView", () => {
   });
 
   it("locks every Practice again while an attempt is in progress; one notice says why, with the link", () => {
-    show(practices(1), { reason: BLOCKED_MESSAGE, attemptId: "open-1" });
+    show(practices(1), { reason: en.start.blocked, attemptId: "open-1" });
     const buttons = rows().flatMap(real);
     expect(buttons).toHaveLength(5);
     const notice = document.getElementById(buttons[0].getAttribute("aria-describedby")!.split(" ")[0])!;
-    expect(notice.textContent).toContain(BLOCKED_MESSAGE);
+    expect(notice.textContent).toContain(en.start.blocked);
     expect(within(notice).getByRole("link").getAttribute("href")).toContain("open-1");
     for (const button of buttons) {
       expect(button.getAttribute("aria-disabled")).toBe("true");
       expect(button.getAttribute("aria-describedby")).toContain(notice.id);
-      expect(button.title).toBe(BLOCKED_MESSAGE);
+      expect(button.title).toBe(en.start.blocked);
     }
-    expect(screen.getAllByText(BLOCKED_MESSAGE, { exact: false })).toHaveLength(1);
+    expect(screen.getAllByText(en.start.blocked, { exact: false })).toHaveLength(1);
   });
 
   it("a refused Start says why in its own row, and starts once for a double click", async () => {
@@ -114,14 +113,14 @@ describe("RecordsView", () => {
     await act(async () => answer({ status: "blocked", attemptId: "open-1" }));
     expect(mocks.startAttempt).toHaveBeenCalledTimes(1);
     const message = within(rows()[1]).getByRole("alert");
-    expect(message.textContent).toContain(BLOCKED_MESSAGE);
+    expect(message.textContent).toContain(en.start.blocked);
     expect(within(message).getByRole("link").getAttribute("href")).toBe("/exam/open-1");
     expect(within(rows()[0]).getByRole("alert").textContent).toBe("");
   });
 
   it("no lock notice where no row could start anyway", () => {
-    show([at("x", "L02-P1", 120)], { reason: BLOCKED_MESSAGE, attemptId: "open-1" });
-    expect(screen.queryByText(BLOCKED_MESSAGE, { exact: false })).toBeNull();
+    show([at("x", "L02-P1", 120)], { reason: en.start.blocked, attemptId: "open-1" });
+    expect(screen.queryByText(en.start.blocked, { exact: false })).toBeNull();
   });
 
   it("no button where canStart refuses (a level that is locked)", () => {
@@ -147,14 +146,14 @@ describe("RecordsView", () => {
 
   it("hero: the newest record with what it beat, the number of items, the fastest passing record", () => {
     show([...practices(1), at("low", "L01-P2", 38, 1, 0), at("good", "L01-P3", 200, 2, 80), at("new", "L01-P1", 229, 18, 90)]);
-    expect(slot("newest-record")!.textContent).toBe("Newest record · Level 1 · Practice 103:49Hari ini · lebih cepat 1:12 dari sebelumnya");
+    expect(slot("newest-record")!.textContent).toBe("Newest record · Level 1 · Practice 103:49Today · 1:12 faster than before");
     expect(slot("record-count")!.textContent).toBe("5Items with a record");
     expect(slot("fastest-record")!.textContent).toBe("03:20Fastest (80+) · Level 1 · Practice 3");
   });
 
   it("hero: a first record has no difference; no Fastest without a score of 80", () => {
     show([at("a", "L01-P1", 300, 17, 79)]);
-    expect(slot("newest-record")!.textContent).toContain("Kemarin · rekor pertama");
+    expect(slot("newest-record")!.textContent).toContain("Yesterday · first record");
     expect(slot("record-count")!.textContent).toBe("1Item with a record");
     expect(slot("fastest-record")).toBeNull();
   });
@@ -164,7 +163,7 @@ describe("RecordsView", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Records" })).toBeTruthy();
     expect(slot("record-count")).toBeNull();
     const empty = document.querySelector('[data-slot="records-empty"]')!;
-    expect(empty.textContent).toContain(shellMessages.recordsEmpty);
+    expect(empty.textContent).toContain(en.records.empty);
     expect(within(empty as HTMLElement).getByRole("link", { name: "Go to Dashboard" }).getAttribute("href")).toBe("/dashboard");
   });
 
@@ -179,7 +178,7 @@ describe("RecordsList", () => {
     mocks.loadRecords.mockResolvedValue("failed");
     mocks.loadOpenAttempt.mockResolvedValue(null);
     render((await RecordsList()) as ReactElement);
-    expect(screen.getByRole("alert").textContent).toBe(shellMessages.firstLoadFailed);
+    expect(screen.getByRole("alert").textContent).toBe(en.common.loadFailed);
     expect(screen.getByRole("link", { name: "Try again" }).getAttribute("href")).toBe("/records");
   });
 
@@ -199,25 +198,25 @@ describe("RecordsList", () => {
     mocks.loadOpenAttempt.mockResolvedValue("failed");
     render((await RecordsList()) as ReactElement);
     expect(real(rows()[0])[0].getAttribute("aria-disabled")).toBe("true");
-    expect(screen.getByText(OPEN_ATTEMPT_UNKNOWN)).toBeTruthy();
+    expect(screen.getByText(en.start.unknownAttempt)).toBeTruthy();
   });
 });
 
-// R6 (CAP-11, 7.5): the Ujian Akhir's attempts hold a record like any item.
-describe("RecordsView: the Ujian Akhir", () => {
+// R6 (CAP-11, 7.5): the Final Exam's attempts hold a record like any item.
+describe("RecordsView: the Final Exam", () => {
   const NINE = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((number) => fixtureLevel(number));
   const passAll = [1, 2, 3, 4, 5, 6, 7, 8, 9].flatMap((level) => [...practices(level), at(`t${level}`, `L0${level}-T`, 400, 1, 90)]);
   const showNine = (attempts: GradedAttempt[], finalExamUnderConstruction = false) =>
     render(<RecordsView {...view(attempts, NINE)} finalExamUnderConstruction={finalExamUnderConstruction} />);
 
-  it("its own group after the levels: the best time of any score, its date and score, with Start Ujian Akhir", () => {
+  it("its own group after the levels: the best time of any score, its date and score, with Start Final Exam", () => {
     showNine([...passAll, at("ua1", "UA", 3000, 3, 95), at("ua2", "UA", 2400, 4, 70), at("ua3", "UA", 2700, 5, 100)]);
     const row = rows().at(-1)!;
     expect(row.dataset.item).toBe("UA");
-    expect(headings().at(-1)).toBe("Ujian Akhir");
+    expect(headings().at(-1)).toBe("Final Exam");
     expect(row.querySelector('[data-slot="record-time"]')!.textContent).toBe("40:00");
     expect(row.querySelector('[data-slot="record-score"]')!.textContent).toBe("70/100");
-    expect(names(row)).toEqual(["Start Ujian Akhir"]);
+    expect(names(row)).toEqual(["Start Final Exam"]);
   });
 
   it("a UA record alone is not the empty state (no Start while Test L09 is not passed)", () => {
@@ -227,7 +226,7 @@ describe("RecordsView: the Ujian Akhir", () => {
     expect(real(rows()[0])).toHaveLength(0);
   });
 
-  it("no Start while the Ujian Akhir is Under Construction", () => {
+  it("no Start while the Final Exam is Under Construction", () => {
     showNine([...passAll, at("ua1", "UA", 3000, 3, 95)], true);
     expect(real(rows().at(-1)!)).toHaveLength(0);
   });
@@ -239,8 +238,8 @@ describe("RecordsView: the Ujian Akhir", () => {
   ] as const)("without a UA attempt the card says why it is empty: %s", (state, attempts, underConstruction) => {
     showNine([...attempts], underConstruction);
     expect(rows().some((row) => row.dataset.item === "UA")).toBe(false);
-    const card = screen.getByRole("region", { name: "Final exam Ujian Akhir" });
-    expect(within(card).getByText(recordsMessages.finalExam[state])).toBeTruthy();
+    const card = screen.getByRole("region", { name: "Closing exam Final Exam" });
+    expect(within(card).getByText(en.records.finalExam[state])).toBeTruthy();
     expect(within(card).queryByRole("button")).toBeNull();
     expect(card.className.includes("border-dashed")).toBe(state !== "active");
   });

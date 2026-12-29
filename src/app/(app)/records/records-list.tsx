@@ -1,17 +1,18 @@
 import { Flag, Star } from "lucide-react";
 import type { ReactNode } from "react";
+import { useMessages } from "#messages";
+import { getMessages } from "@/messages/server";
 import { HexNode } from "@/components/levels/hex-node";
 import { LEVEL_HEX, LevelMiniHex, MINI_HEX_ICON } from "@/components/levels/mini-hex";
 import { EmptyBox } from "@/components/pages/empty-box";
 import { FINAL_EXAM, levels } from "@/content/levels";
-import { itemLabel, type LevelModule } from "@/core/content/level-module";
+import type { LevelModule } from "@/core/content/level-module";
 import { isPassingScore } from "@/core/grading";
 import {
   addDays,
   canStart,
   canStartFinalExam,
   fastestRecord,
-  FINAL_EXAM_NAME,
   finalExamState,
   localDate,
   type ItemRecord,
@@ -23,16 +24,12 @@ import { formatElapsed } from "@/core/services/attempts/elapsed";
 import { FALLBACK_ZONE, knownZone } from "@/lib/known-zone";
 import { requestNow } from "@/lib/request-now";
 import { cn } from "@/lib/utils";
-import { recordsMessages, shellMessages } from "@/messages/id";
 import { SectionFailed } from "../dashboard/section-failed";
 import { AttemptLink, StartControl } from "../levels/start-control";
-import { BLOCKED_MESSAGE, type StartLock } from "../levels/start-lock";
+import type { StartLock } from "../levels/start-lock";
 import { loadOpenAttempt } from "../open-attempt";
 import { loadRecords } from "../progress";
 import { RecordsHeader, RecordsStats } from "./records-hero";
-
-/** Start lock when the open-attempt read failed: fail closed (the database would refuse a second attempt anyway). */
-export const OPEN_ATTEMPT_UNKNOWN = "Couldn't check for an attempt in progress. Reload the page to try again.";
 
 const fastestPassing = (list: readonly ItemRecord[]) => fastestRecord(list.filter((record) => isPassingScore(record.score)));
 
@@ -41,11 +38,12 @@ const LOCK_ID = "records-lock";
 
 /**
  * Server part of `/records`: the records read, the open attempt (Start lock;
- * a failed read locks with `OPEN_ATTEMPT_UNKNOWN`, fail closed), and the
+ * a failed read locks too, fail closed: the database would refuse a second
+ * attempt anyway), and the
  * failed state.
  */
 export async function RecordsList() {
-  const [loaded, open] = await Promise.all([loadRecords(), loadOpenAttempt()]);
+  const [loaded, open, t] = await Promise.all([loadRecords(), loadOpenAttempt(), getMessages()]);
   if (loaded === "failed") {
     return (
       <>
@@ -55,7 +53,7 @@ export async function RecordsList() {
     );
   }
   const startLock: StartLock | undefined =
-    open === "failed" ? { reason: OPEN_ATTEMPT_UNKNOWN } : open !== null ? { reason: BLOCKED_MESSAGE, attemptId: open.attempt.id } : undefined;
+    open === "failed" ? { reason: t.start.unknownAttempt } : open !== null ? { reason: t.start.blocked, attemptId: open.attempt.id } : undefined;
   return <RecordsView {...loaded} modules={levels} startLock={startLock} now={requestNow()} />;
 }
 
@@ -91,13 +89,14 @@ export function RecordsView({
   /** The Ujian Akhir's Under Construction flag (the registry's by default). */
   finalExamUnderConstruction?: boolean;
 }) {
+  const t = useMessages();
   if (records.size === 0) {
     return (
       <>
         <RecordsHeader />
-        <EmptyBox message={shellMessages.recordsEmpty} data-slot="records-empty">
+        <EmptyBox message={t.records.empty} data-slot="records-empty">
           <a href="/dashboard" className="pg-link pg-tap">
-            Go to Dashboard
+            {t.common.goToDashboard}
           </a>
         </EmptyBox>
       </>
@@ -105,20 +104,20 @@ export function RecordsView({
   }
 
   const zone = knownZone(timeZone);
-  const format = new Intl.DateTimeFormat("id-ID", { timeZone: zone, dateStyle: "medium" });
+  const format = new Intl.DateTimeFormat(t.locale, { timeZone: zone, dateStyle: "medium" });
   const dateOf = (iso: string) => format.format(new Date(iso));
   const today = localDate(now, zone);
   const dayOf = (iso: string) => {
     const day = localDate(new Date(iso), zone);
-    if (day === today) return recordsMessages.today;
-    return day === addDays(today, -1) ? recordsMessages.yesterday : dateOf(iso);
+    if (day === today) return t.common.today;
+    return day === addDays(today, -1) ? t.common.yesterday : dateOf(iso);
   };
-  const nameOf = (itemId: string): ReactNode => {
+  const nameOf = (itemId: string): string => {
     for (const mod of modules) {
       const item = mod.items.find((candidate) => candidate.id === itemId);
-      if (item) return `Level ${mod.number} · ${itemLabel(item)}`;
+      if (item) return `Level ${mod.number} · ${t.item.of(item)}`;
     }
-    return <span lang="id">{FINAL_EXAM_NAME}</span>;
+    return t.finalExam.name;
   };
 
   const groups = modules
@@ -168,7 +167,7 @@ export function RecordsView({
               id={`records-level-${mod.number}`}
               hex={level && <LevelMiniHex level={level} />}
               label={`Level ${mod.number}`}
-              name={mod.name}
+              name={t.item.levelName(mod.name)}
               count={rows.length}
             >
               <ul className="p-1.5">
@@ -176,13 +175,13 @@ export function RecordsView({
                   <Row
                     key={item.id}
                     record={record}
-                    name={itemLabel(item)}
+                    name={t.item.of(item)}
                     date={dateOf(record.receivedAt)}
                     best={record === best}
                     test={item.kind === "test"}
                     check={check}
-                    again={check.ok && !check.practiceAgain ? "Try the Test again" : "Practice again"}
-                    label={`Level ${mod.number} ${itemLabel(item)}`}
+                    again={check.ok && !check.practiceAgain ? t.start.testAgain : t.start.practiceAgain}
+                    label={`Level ${mod.number} ${t.item.of(item)}`}
                     startLock={startLock}
                   />
                 ))}
@@ -197,8 +196,8 @@ export function RecordsView({
               <Flag className={MINI_HEX_ICON} />
             </HexNode>
           }
-          label="Final exam"
-          name={FINAL_EXAM_NAME}
+          label={t.records.finalExamLabel}
+          name={t.finalExam.name}
           count={finalRecord ? 1 : 0}
           dashed={!finalRecord && finalState !== "active"}
         >
@@ -206,17 +205,15 @@ export function RecordsView({
             <ul className="p-1.5">
               <Row
                 record={finalRecord}
-                name={<span lang="id">{FINAL_EXAM_NAME}</span>}
+                name={t.finalExam.name}
                 date={dateOf(finalRecord.receivedAt)}
                 check={finalCheck}
-                again={`Start ${FINAL_EXAM_NAME}`}
+                again={t.start.finalExam}
                 startLock={startLock}
               />
             </ul>
           ) : (
-            <p lang="id" className="p-4 text-xs leading-[1.4] font-medium text-muted-foreground">
-              {recordsMessages.finalExam[finalState]}
-            </p>
+            <p className="p-4 text-xs leading-[1.4] font-medium text-muted-foreground">{t.records.finalExam[finalState]}</p>
           )}
         </Card>
       </div>
@@ -241,6 +238,7 @@ function Card({
   dashed?: boolean;
   children: ReactNode;
 }) {
+  const t = useMessages();
   return (
     <section aria-labelledby={`${id}-label ${id}`} className={cn("db-card", dashed && "border-dashed")}>
       <header className="flex items-center gap-3 border-b border-border px-4 py-3.5">
@@ -249,11 +247,11 @@ function Card({
           <p id={`${id}-label`} className="st-label">
             {label}
           </p>
-          <h2 id={id} lang="id" className="text-[15px] font-bold">
+          <h2 id={id} className="text-[15px] font-bold">
             {name}
           </h2>
         </div>
-        {count > 0 && <span className="text-xs leading-[1.4] font-medium whitespace-nowrap text-muted-foreground">{count === 1 ? "1 record" : `${count} records`}</span>}
+        {count > 0 && <span className="text-xs leading-[1.4] font-medium whitespace-nowrap text-muted-foreground">{t.records.count(count)}</span>}
       </header>
       {children}
     </section>
@@ -272,7 +270,7 @@ function Row({
   startLock,
 }: {
   record: ItemRecord;
-  name: ReactNode;
+  name: string;
   date: string;
   /** The best time of its level. */
   best?: boolean;
@@ -283,6 +281,7 @@ function Row({
   label?: string;
   startLock?: StartLock;
 }) {
+  const t = useMessages();
   return (
     <li data-slot="record-row" data-item={record.itemId} data-best={best ? "" : undefined} data-test={test ? "" : undefined} className="rc-row">
       <span className="min-w-0">
@@ -292,7 +291,7 @@ function Row({
             <>
               {" "}
               <Star aria-hidden="true" className="inline size-3 align-[-1px] text-primary" />
-              <span className="sr-only">Fastest in this level (80+)</span>
+              <span className="sr-only">{t.records.fastestInLevel}</span>
             </>
           )}
         </b>

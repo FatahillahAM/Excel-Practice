@@ -305,3 +305,33 @@ Nama menu Windows, browser, dan Excel tetap Inggris di kedua bahasa.
 | 5. Buka blokir kalau Excel masih memblokir | 5. Unblock if Excel still blocks it |
 | Kalau masih muncul bar merah "Microsoft has blocked macros…": tutup Excel, klik kanan file → [Properties > General], centang [Unblock], klik [OK], lalu buka lagi. | If the red bar "Microsoft has blocked macros…" still appears: close Excel, right-click the file → [Properties > General], tick [Unblock], click [OK], then open it again. |
 | Masih diblokir? Upload muncul di halaman pengerjaan setelah klik Mulai. | Still blocked? Upload appears on the exam screen after Start. |
+
+## 13. Tambahan saat build (belum disetujui)
+
+Teks yang belum ada di daftar di atas. Sebagian besar hanya dibaca pembaca layar.
+
+### Terlihat
+
+| Tempat | Indonesia | English |
+|---|---|---|
+| Label kecil di atas Ujian Akhir (Beranda, Rekor) | Ujian penutup | Closing exam |
+| Percobaan berjalan di Beranda | 12:34 sejak mulai | 12:34 since Start |
+| Judul panel Materi | Materi Latihan 4 | Lessons for Practice 4 |
+| Tombol di Beranda saat tidak ada level terbuka | Buka Peta Level | Open Level Map |
+| Judul tab browser halaman pengerjaan | Pengerjaan | Exam |
+| Jendela login sebelum tertutup | Sedang masuk… | Signing in… |
+
+### Hanya untuk pembaca layar
+
+| Tempat | Indonesia | English |
+|---|---|---|
+| Animasi orbit | Putar animasi · Hentikan animasi | Play animation · Pause animation |
+| Menu samping · jalur level | Bilah samping · Jalur level | Sidebar · Level path |
+| Halaman pengerjaan | Latihan 4, sedang berjalan · Status pengerjaan | Practice 4, in progress · Exam status |
+| Petunjuk | Petunjuk yang sudah dibuka · Petunjuk untuk Soal 2, minus 5 poin, sisa 1 | Revealed hints · Hint for Question 2, minus 5 points, 1 left |
+| Tombol hari beruntun | 5 hari beruntun. Hari ini sudah. Buka rinciannya · Tutup rincian hari beruntun | 5-day streak. Done today. Open streak details · Close streak details |
+| Status hari | latihan · jeda · terlewat · belum · akan datang | practised · frozen · missed · not yet · upcoming |
+| 4 minggu terakhir | 4 minggu terakhir: latihan di 20 dari 28 hari, 1 jeda | Last 4 weeks: practised on 20 of 28 days, 1 frozen |
+| Grafik waktu | Waktu latihan per hari | Practice time per day |
+| Tips di halaman hasil | daftar geser · kartu | carousel · slide |
+| Riwayat | Filter percobaan · Skor 14 percobaan terakhir: antara 0 dan 100 · skor 85/100 · waktu 06:48 | Filter attempts · Scores of the last 14 attempts, between 0 and 100 · score 85/100 · time 06:48 |

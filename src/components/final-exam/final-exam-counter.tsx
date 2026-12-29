@@ -1,20 +1,20 @@
+import { useMessages } from "#messages";
 import { cn } from "@/lib/utils";
 import { finalExamCounterText } from "@/components/results/outcome";
 import type { FinalExamStanding } from "@/core/progress/final-exam-standing";
-import { finalExamMessages } from "@/messages/id";
 
 /** The Lulus tag (7.5): shown once the final exam's counter has reached 5, for good. */
 export function LulusTag({ className }: { className?: string }) {
+  const t = useMessages();
   return (
     <span
       data-slot="lulus-tag"
-      lang="id"
       className={cn(
         "inline-flex items-center rounded-full bg-glow-soft px-2 py-0.5 align-middle font-mono text-[11px] leading-[1.2] font-bold tracking-[0.1em] text-primary uppercase",
         className,
       )}
     >
-      {finalExamMessages.lulusTag}
+      {t.finalExam.lulusTag}
     </span>
   );
 }
@@ -34,9 +34,10 @@ export function FinalExamCounter({
   id?: string;
   className?: string;
 }) {
+  const t = useMessages();
   return (
     <p id={id} data-slot="final-exam-counter" className={cn("flex flex-wrap items-center gap-2", className)}>
-      <span data-slot="final-exam-count">{finalExamCounterText(standing.streak)}</span>
+      <span data-slot="final-exam-count">{finalExamCounterText(t, standing.streak)}</span>
       {standing.lulus ? <LulusTag /> : null}
     </p>
   );

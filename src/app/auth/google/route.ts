@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { callbackPageHtml, normalizeTimeZone, safeNext } from "@/adapters/supabase/auth-rules";
 import { startGoogleSignIn } from "@/adapters/supabase/auth";
+import { getLang, getMessages } from "@/messages/server";
 
 /**
  * `GET /auth/google?next=…&tz=…`: opened in the Login popup. Starts the
@@ -21,7 +22,7 @@ export async function GET(request: NextRequest): Promise<Response> {
     console.error(JSON.stringify({ event: "auth.start_threw", name: errorName(error) }));
   }
   if (!url) {
-    return new Response(callbackPageHtml("error", next), {
+    return new Response(callbackPageHtml("error", next, { lang: await getLang(), text: (await getMessages()).login.signingIn }), {
       status: 502,
       headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" },
     });

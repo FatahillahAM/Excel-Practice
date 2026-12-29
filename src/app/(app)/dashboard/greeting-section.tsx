@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { useMessages } from "#messages";
 import { PageTitle } from "@/components/shell/page-title";
 import { finalExamState } from "@/core/progress";
 import { FINAL_EXAM } from "@/content/levels";
@@ -43,10 +44,11 @@ async function LinePart() {
 
 /**
  * Greeting row (DESIGN.md › Dashboard): the greeting by the local hour, the
- * title (always there at once: Abandon moves focus to it), one Indonesian
+ * title (always there at once: Abandon moves focus to it), one
  * line, and the clock with the streak's time zone. No location is asked for.
  */
 export function GreetingSection() {
+  const t = useMessages();
   return (
     <section aria-labelledby={DASHBOARD_TITLE_ID} className="db-hello">
       <div className="min-w-0">
@@ -54,9 +56,9 @@ export function GreetingSection() {
           <GreetingPart />
         </Suspense>
         <PageTitle id={DASHBOARD_TITLE_ID} tabIndex={-1} className="max-lg:text-[26px]">
-          Dashboard
+          {t.nav.dashboard}
         </PageTitle>
-        <p lang="id" className="mt-1.5 min-h-5 max-w-[560px] text-muted-foreground">
+        <p className="mt-1.5 min-h-5 max-w-[560px] text-muted-foreground">
           <Suspense fallback={null}>
             <LinePart />
           </Suspense>

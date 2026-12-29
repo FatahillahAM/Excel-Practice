@@ -1,6 +1,6 @@
-import { itemLabel } from "@/core/content/level-module";
-import { dailyTips, type CollectedTip } from "@/core/progress";
-import { finalExamLabel, findItem } from "@/content/levels";
+import { dailyTips } from "@/core/progress";
+import { getMessages } from "@/messages/server";
+import { itemName } from "../item-name";
 import { loadToday } from "../progress";
 import { loadTips } from "../tips/load-tips";
 import { SectionFailed } from "./section-failed";
@@ -9,20 +9,15 @@ import { TipOfTheDay, type DailyTip } from "./tip-of-the-day";
 /** Tips sent to the browser: the one of the day and those "Another tip" shows. */
 const TIPS_PER_DAY = 12;
 
-/** Where a Tip comes from: "From Level 3 · Practice 2", "From Ujian Akhir". */
-function tipSource(entry: CollectedTip): string | null {
-  const found = findItem(entry.itemId);
-  if (found) return `From Level ${found.level.number} · ${itemLabel(found.item)}`;
-  const final = finalExamLabel(entry.itemId);
-  return final === null ? null : `From ${final}`;
-}
-
 /** Server part: the Tips of today's local date from the user's collection (the one /tips lists). */
 export async function TipSection() {
-  const [loaded, today] = await Promise.all([loadTips(), loadToday()]);
+  const [loaded, today, t] = await Promise.all([loadTips(), loadToday(), getMessages()]);
   if (loaded.status === "login") return null;
   if (loaded.status === "failed") return <SectionFailed />;
-  const tips: DailyTip[] = dailyTips(loaded.tips, today, TIPS_PER_DAY).map((entry) => ({ tip: entry.tip, source: tipSource(entry) }));
+  const tips: DailyTip[] = dailyTips(loaded.tips, today, TIPS_PER_DAY).map((entry) => {
+    const from = itemName(t, entry.itemId);
+    return { tip: entry.tip, source: from === null ? null : t.dashboard.tipFrom(from) };
+  });
   // A new day (or a new first Tip) starts from the Tip of the day again.
   return <TipOfTheDay key={`${today}-${tips[0]?.tip.id ?? "none"}`} tips={tips} />;
 }

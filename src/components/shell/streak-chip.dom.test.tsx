@@ -11,14 +11,14 @@ vi.mock("@/app/(app)/progress", () => ({ loadStreak: mocks.loadStreak }));
 
 import { HeaderStreak } from "@/app/(app)/header-streak";
 import { streakOverview } from "@/core/progress";
-import { streakMessages } from "@/messages/id";
+import { en } from "@/messages/en";
 import { StreakChip } from "./streak-chip";
 
 const at = (now: string, gradedDays: string[], freezes: string[] = []) => streakOverview({ gradedDays, freezes, now: new Date(now), zone: "Asia/Jakarta" });
 const days = (count: number, last: number) => Array.from({ length: count }, (_, i) => `2026-11-${String(last - i).padStart(2, "0")}`);
 const RISK = at("2026-11-19T13:00:00Z", days(12, 18));
 const DONE = at("2026-11-19T13:00:00Z", days(13, 19));
-const chip = () => screen.getByRole("button", { name: /^Streak:/ });
+const chip = () => screen.getByRole("button", { name: /Open streak details$/ });
 
 afterEach(() => {
   vi.useRealTimers();
@@ -28,12 +28,12 @@ afterEach(() => {
 describe("Streak Chip", () => {
   it("is named by its count and today's state, with the dot only while today is not covered", () => {
     const { unmount } = render(<StreakChip view={RISK} />);
-    expect(chip().getAttribute("aria-label")).toBe("Streak: 12 days, not yet today. Open streak details");
+    expect(chip().getAttribute("aria-label")).toBe("12-day streak. Not yet today. Open streak details");
     expect(chip().getAttribute("aria-expanded")).toBe("false");
     expect(chip().querySelector(".st-chip-dot")).toBeTruthy();
     unmount();
     render(<StreakChip view={DONE} />);
-    expect(chip().getAttribute("aria-label")).toBe("Streak: 13 days, done today. Open streak details");
+    expect(chip().getAttribute("aria-label")).toBe("13-day streak. Done today. Open streak details");
     expect(chip().querySelector(".st-chip-dot")).toBeNull();
   });
 
@@ -45,8 +45,8 @@ describe("Streak Chip", () => {
     const popover = screen.getByRole("dialog", { name: "12 day streak" });
     expect(document.activeElement).toBe(within(popover).getByRole("button", { name: "Close streak details" }));
     expect(popover.textContent).toMatch(/Not yet today · (4h 0m|3h 59m) left/);
-    expect(popover.textContent).toContain("Next milestone · 14 days2 to go");
-    expect(popover.textContent).toContain("Dua hari lagi tembus 14 hari. Jangan putus, ya!");
+    expect(popover.textContent).toContain("Next milestone · 14 days2 days to go");
+    expect(popover.textContent).toContain("Two more days to reach 14 days. Keep it going!");
     expect(popover.textContent).toContain("2 of 2 freezes left");
     expect(within(popover).getByRole("link", { name: "Open Dashboard" }).getAttribute("href")).toBe("/dashboard");
     await user.keyboard("{Escape}");
@@ -67,7 +67,7 @@ describe("Streak Chip", () => {
   it("no streak: how to start one instead of the milestone cheer", async () => {
     render(<StreakChip view={at("2026-11-19T13:00:00Z", [])} />);
     await userEvent.setup().click(chip());
-    expect(screen.getByRole("dialog").textContent).toContain(streakMessages.noStreak);
+    expect(screen.getByRole("dialog").textContent).toContain(en.streak.noStreak);
     expect(screen.getByRole("dialog").textContent).not.toContain("Jangan putus");
   });
 

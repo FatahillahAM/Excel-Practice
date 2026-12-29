@@ -2,6 +2,7 @@
 
 import { Pause, Play } from "lucide-react";
 import { useState } from "react";
+import { useMessages } from "#messages";
 import { useMotionPreference } from "@/hooks/use-motion-preference";
 
 /**
@@ -28,8 +29,9 @@ const RINGS = [
  */
 export function OrbitLoader() {
   const motion = useMotionPreference();
+  const t = useMessages();
   const [paused, setPaused] = useState(false);
-  const label = paused ? "Play animation" : "Pause animation";
+  const label = paused ? t.exam.playAnimation : t.exam.pauseAnimation;
 
   return (
     <div className="relative aspect-square w-full max-w-[320px]">

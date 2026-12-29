@@ -7,6 +7,7 @@ import {
   type AuthStatus,
 } from "@/adapters/supabase/auth-rules";
 import { completeGoogleSignIn, signOut } from "@/adapters/supabase/auth";
+import { getLang, getMessages } from "@/messages/server";
 
 /**
  * `GET /auth/callback`: Google → Supabase → here, inside the Login popup.
@@ -40,7 +41,8 @@ export async function GET(request: NextRequest): Promise<Response> {
     }
   }
 
-  return new Response(callbackPageHtml(status, next), {
+  const page = { lang: await getLang(), text: (await getMessages()).login.signingIn };
+  return new Response(callbackPageHtml(status, next, page), {
     headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" },
   });
 }

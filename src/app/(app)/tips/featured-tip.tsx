@@ -1,10 +1,13 @@
 import { Lightbulb } from "lucide-react";
+import { useMessages } from "#messages";
 import { RichText } from "@/components/ui/rich-text";
-import { tipGroup, tipGroupLabel, type CollectedTip } from "@/core/progress";
+import { tipGroup, type CollectedTip } from "@/core/progress";
 import { TipShortcuts } from "./tip-card";
+import { tipGroupLabel } from "./tip-group";
 
 /** The Tip of the day above the collection, the one the Dashboard shows today; the filters leave it alone. */
 export function FeaturedTip({ entry }: { entry: CollectedTip }) {
+  const t = useMessages();
   const { tip } = entry;
   const group = tipGroup(entry);
   return (
@@ -14,13 +17,8 @@ export function FeaturedTip({ entry }: { entry: CollectedTip }) {
       </span>
       <div className="min-w-0">
         <h2 id="featured-tip-title" className="st-label text-warning">
-          Tip of the day
-          {group !== null && (
-            <>
-              {" · "}
-              <span lang={group === "final" ? "id" : undefined}>{tipGroupLabel(group)}</span>
-            </>
-          )}
+          {t.dashboard.tipOfTheDay}
+          {group !== null && ` · ${tipGroupLabel(t, group)}`}
         </h2>
         <h3 lang="id" className="my-1 text-lg leading-[1.3] font-extrabold">
           <RichText text={tip.title} />

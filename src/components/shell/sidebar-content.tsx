@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useMessages } from "#messages";
 import { LogOut } from "lucide-react";
 import type { CurriculumSummary } from "@/core/progress";
 import { cn } from "@/lib/utils";
@@ -40,6 +41,7 @@ function NavLink({
   badge?: { text: string; label: string };
   onNavigate?: () => void;
 }) {
+  const t = useMessages();
   const Icon = item.icon;
   return (
     <li>
@@ -50,7 +52,7 @@ function NavLink({
         className={cn(ITEM_BASE, active ? ITEM_ACTIVE : ITEM_INACTIVE, touch && "min-h-11")}
       >
         <Icon aria-hidden="true" className="size-[18px] shrink-0" strokeWidth={1.9} />
-        {item.label}
+        {t.nav[item.name]}
         {badge && (
           <span
             data-slot="nav-badge"
@@ -91,6 +93,7 @@ export function SidebarContent({
   /** Mobile Drawer: closes itself, then asks. Without it, Log out opens its confirm dialog. */
   onLogout?: () => void;
 }) {
+  const t = useMessages();
   const openLogout = useLogout();
   const active = activeNavItem(usePathname());
   const menuId = `${idPrefix}-menu`;
@@ -98,7 +101,7 @@ export function SidebarContent({
   return (
     <>
       <Logo className="px-2 pb-[18px]" />
-      <GroupLabel id={menuId}>Menu</GroupLabel>
+      <GroupLabel id={menuId}>{t.nav.menu}</GroupLabel>
       <nav aria-labelledby={menuId}>
         <ul className="flex flex-col gap-0.5">
           {MENU_ITEMS.map((item) => (
@@ -113,7 +116,7 @@ export function SidebarContent({
           ))}
         </ul>
       </nav>
-      <GroupLabel id={generalId}>General</GroupLabel>
+      <GroupLabel id={generalId}>{t.nav.general}</GroupLabel>
       <nav aria-labelledby={generalId}>
         <ul className="flex flex-col gap-0.5">
           {GENERAL_ITEMS.map((item) => (
@@ -128,17 +131,17 @@ export function SidebarContent({
               className={cn(ITEM_BASE, ITEM_INACTIVE, "cursor-pointer", touch && "min-h-11")}
             >
               <LogOut aria-hidden="true" className="size-[18px] shrink-0" strokeWidth={1.9} />
-              Log out
+              {t.logout.action}
             </button>
           </li>
         </ul>
       </nav>
       {summary && (
         <div data-slot="curriculum-progress" className="sticky bottom-0 mx-3 mt-auto bg-card pt-6">
-          <p className="text-[13px] font-[550] text-muted-foreground">{`${summary.passed} of ${summary.total} levels passed`}</p>
+          <p className="text-[13px] font-[550] text-muted-foreground">{t.nav.levelsPassedOf(summary.passed, summary.total)}</p>
           <div
             role="progressbar"
-            aria-label="Levels passed"
+            aria-label={t.nav.levelsPassed}
             aria-valuemin={0}
             aria-valuemax={summary.total}
             aria-valuenow={summary.passed}

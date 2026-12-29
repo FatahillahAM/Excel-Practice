@@ -3,6 +3,7 @@
 import { Map as MapIcon, X } from "lucide-react";
 import { Dialog } from "radix-ui";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
+import { useMessages } from "#messages";
 import { HexNode } from "@/components/levels/hex-node";
 import { LevelNode, type HexNodeData } from "@/components/levels/level-node";
 import { Sheet, SheetOverlay, SheetPortal } from "@/components/ui/sheet";
@@ -79,7 +80,6 @@ const nodeIdBase = (key: string) => `level-node-${key}`;
 /** Over the panel head's top right corner (the head keeps room for it). */
 const CLOSE_BUTTON =
   "lp-x absolute top-4 right-4 z-[1] grid size-10 place-items-center rounded-[10px] border border-border bg-card text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 max-sm:size-11";
-const CLOSE_LABEL = "Close panel";
 
 /** Scrolls a panel's Test row into view (a Test node opened it); CSS highlights it. */
 function revealTestRow(container: HTMLElement | null, smooth: boolean) {
@@ -116,6 +116,7 @@ export function LevelMapClient({
   panels: Readonly<Record<string, ReactNode>>;
   defaultOpen: string | null;
 }) {
+  const t = useMessages();
   const placement = usePlacement();
   const full = useMotionPreference() === "full";
   // The column: the node whose panel is open (its trigger: focus goes back to it on close) and its animation.
@@ -285,7 +286,7 @@ export function LevelMapClient({
   return (
     // Clipped sideways from lg (up to the page padding): the column's panel slides in from 48 px right of its place.
     <div className="grid w-full gap-6 lg:grid-cols-[minmax(0,1fr)_430px] lg:items-start lg:overflow-x-clip lg:[overflow-clip-margin:2rem]">
-      <nav id="level-path" tabIndex={-1} aria-label="Level path" className="lm-board">
+      <nav id="level-path" tabIndex={-1} aria-label={t.levels.path} className="lm-board">
         <div aria-hidden="true" className="lm-cols">
           {COLUMNS.map((column) => (
             <span key={column}>{column}</span>
@@ -344,8 +345,8 @@ export function LevelMapClient({
           <HexNode state="locked" className="lp-empty-hex">
             <MapIcon className="size-[22px] stroke-[2.4]" />
           </HexNode>
-          <b className="text-foreground">No level selected</b>
-          <span lang="id">Pilih satu level di peta untuk lihat latihan, skor terbaik, dan rekor waktunya.</span>
+          <b className="text-foreground">{t.levels.noneSelected}</b>
+          <span>{t.levels.noneSelectedHint}</span>
         </div>
         {Object.keys(panels).map((key) => {
           const shown = openPanel === key;
@@ -359,7 +360,7 @@ export function LevelMapClient({
               data-focus-row={shown && byKey.get(open!)?.kind === "test" ? "test" : undefined}
               className="lp-frame"
             >
-              <button type="button" onClick={close} aria-label={CLOSE_LABEL} className={CLOSE_BUTTON}>
+              <button type="button" onClick={close} aria-label={t.levels.closePanel} className={CLOSE_BUTTON}>
                 <X aria-hidden="true" className="size-[18px]" />
               </button>
               {/* One copy of a panel at a time: the sheet's while it shows it. */}
@@ -393,7 +394,7 @@ export function LevelMapClient({
               {placement === "bottom" && <span aria-hidden="true" className="lp-grab" />}
               <Dialog.Title className="sr-only">{byKey.get(sheetNode.panel)?.name ?? sheetNode.name}</Dialog.Title>
               <div className="lp-frame">
-                <Dialog.Close aria-label={CLOSE_LABEL} className={CLOSE_BUTTON}>
+                <Dialog.Close aria-label={t.levels.closePanel} className={CLOSE_BUTTON}>
                   <X aria-hidden="true" className="size-[18px]" />
                 </Dialog.Close>
                 {panels[sheetNode.panel]}

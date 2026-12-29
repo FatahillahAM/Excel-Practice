@@ -1,13 +1,14 @@
 "use client";
 
 import { Moon, Sun } from "lucide-react";
+import { useMessages } from "#messages";
 import type { Theme } from "@/lib/preferences";
 import { cn } from "@/lib/utils";
 import { usePreferences } from "./preferences-provider";
 
-const OPTIONS: { value: Theme; label: string; Icon: typeof Sun }[] = [
-  { value: "light", label: "Light", Icon: Sun },
-  { value: "dark", label: "Dark", Icon: Moon },
+const OPTIONS: { value: Theme; Icon: typeof Sun }[] = [
+  { value: "light", Icon: Sun },
+  { value: "dark", Icon: Moon },
 ];
 
 /**
@@ -16,18 +17,19 @@ const OPTIONS: { value: Theme; label: string; Icon: typeof Sun }[] = [
  * 32px segments, 44px on phones.
  */
 export function ThemeToggle({ className }: { className?: string }) {
+  const t = useMessages();
   const { theme, setTheme } = usePreferences();
   return (
-    <div role="group" aria-label="Theme" className={cn("flex gap-0.5 rounded-md border border-border bg-card p-[3px]", className)}>
-      {OPTIONS.map(({ value, label, Icon }) => {
+    <div role="group" aria-label={t.theme.label} className={cn("flex gap-0.5 rounded-md border border-border bg-card p-[3px]", className)}>
+      {OPTIONS.map(({ value, Icon }) => {
         const selected = theme === value;
         return (
           <button
             key={value}
             type="button"
             aria-pressed={selected}
-            aria-label={label}
-            title={label}
+            aria-label={t.theme[value]}
+            title={t.theme[value]}
             onClick={() => setTheme(value)}
             className={cn(
               "grid size-11 cursor-pointer place-items-center rounded-[9px] transition-colors sm:size-8",

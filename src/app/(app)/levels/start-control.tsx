@@ -2,11 +2,11 @@
 
 import { Play, RotateCcw } from "lucide-react";
 import { useActionState, useEffect, useRef, useState } from "react";
+import { useMessages } from "#messages";
 import { cn } from "@/lib/utils";
-import { phoneStartMessage, startMessages, startRefusedMessages } from "@/messages/id";
-import { PRACTICE_COUNT, testLockLine } from "./level-panel";
+import { PRACTICE_COUNT } from "./level-panel";
 import { startAttempt, type StartState } from "./start-actions";
-import { BLOCKED_MESSAGE, type StartLock } from "./start-lock";
+import type { StartLock } from "./start-lock";
 
 const INITIAL: StartState = { status: "idle" };
 
@@ -20,7 +20,7 @@ const ON_PHONE_HIDDEN = "[@media(pointer:coarse)_and_(max-width:1023px)]:hidden"
 const ON_PHONE_SHOWN = "hidden [@media(pointer:coarse)_and_(max-width:1023px)]:flex";
 
 /**
- * "Start Practice N" (CAP-2): posts the item and the browser's time zone (for
+ * The Start button (CAP-2): posts the item and the browser's time zone (for
  * a profile that does not exist yet) to the Start action, which moves on to
  * the exam screen. Disabled while pending; every failure lands in the one
  * inline slot under the button. With `lock`, the Primary Button is
@@ -28,8 +28,7 @@ const ON_PHONE_SHOWN = "hidden [@media(pointer:coarse)_and_(max-width:1023px)]:f
  * stays focusable so its reason (a caption under it, in `aria-describedby`) is
  * read, and never submits; with `lock.attemptId` the caption adds "Go to the
  * attempt", as the `blocked` slot does. `fullWidth` fills its container at every width
- * (Level Detail Panel foot). `text` replaces "Start {label}" ("Start Test",
- * "Try the Test again", "Practice again"); `variant="secondary"` is the
+ * (Level Detail Panel foot). `variant="secondary"` is the
  * quieter row button; `variant="icon"` is the Records row's icon button,
  * named "{text}, {label}", which a phone does not get at all; its parts are
  * laid out by the row (`.rc-row`); `reasonId` points at a lock caption rendered elsewhere
@@ -50,14 +49,17 @@ export function StartControl({
   idBase = `start-${itemId}`,
 }: {
   itemId: string;
+  /** The item, for the icon button's name: "{text}, {label}". */
   label?: string;
   lock?: StartLock;
   fullWidth?: boolean;
-  text?: string;
+  /** The button's text: "Mulai Latihan 2", "Ulangi latihan". */
+  text: string;
   variant?: "primary" | "secondary" | "icon";
   reasonId?: string;
   idBase?: string;
 }) {
+  const t = useMessages();
   const [state, formAction, pending] = useActionState(startAttempt, INITIAL);
   const [phoneTapped, setPhoneTapped] = useState(false);
   const timeZoneRef = useRef<HTMLInputElement>(null);
@@ -75,13 +77,12 @@ export function StartControl({
   const phoneId = `${idBase}-phone`;
   const iconOnly = variant === "icon";
   const Icon = variant === "primary" ? Play : RotateCcw;
-  const caption = text ?? `Start ${label}`;
   const width = cn("w-full", !fullWidth && "sm:w-auto sm:self-start");
   const look = cn(
     "inline-flex cursor-pointer items-center justify-center gap-2 rounded-md font-bold",
     variant === "primary" ? "h-11 px-[18px]" : iconOnly ? "rc-again pg-tap rounded-[10px]" : "h-9 px-3 text-sm",
   );
-  const iconName = pending ? "Starting…" : label === undefined ? caption : `${caption}, ${label}`;
+  const iconName = pending ? t.start.starting : label === undefined ? text : `${text}, ${label}`;
 
   return (
     <div className={iconOnly ? "contents" : "flex flex-col gap-2"}>
@@ -99,7 +100,7 @@ export function StartControl({
           onClick={lock ? (event) => event.preventDefault() : undefined}
           aria-describedby={lock ? `${lockId} ${messageId}` : messageId}
           aria-label={iconOnly ? iconName : undefined}
-          title={iconOnly ? (lock?.reason ?? caption) : undefined}
+          title={iconOnly ? (lock?.reason ?? text) : undefined}
           className={cn(
             look,
             !iconOnly && width,
@@ -113,7 +114,7 @@ export function StartControl({
           )}
         >
           <Icon aria-hidden="true" className={cn("size-4", variant === "primary" && "fill-current stroke-none")} />
-          {iconOnly ? null : pending ? "Starting…" : caption}
+          {iconOnly ? null : pending ? t.start.starting : text}
         </button>
       </form>
       {!iconOnly && (
@@ -131,10 +132,10 @@ export function StartControl({
             )}
           >
             <Icon aria-hidden="true" className={cn("size-4", variant === "primary" && "fill-current stroke-none")} />
-            {caption}
+            {text}
           </button>
-          <div id={phoneId} role="status" aria-live="polite" lang="id" className="text-xs leading-[1.4] font-medium empty:hidden">
-            {phoneTapped ? phoneStartMessage : null}
+          <div id={phoneId} role="status" aria-live="polite" className="text-xs leading-[1.4] font-medium empty:hidden">
+            {phoneTapped ? t.start.phone : null}
           </div>
         </div>
       )}
@@ -151,20 +152,18 @@ export function StartControl({
       )}
       <div id={messageId} role="alert" className={cn("text-xs leading-[1.4] font-medium", iconOnly ? "col-span-full" : "min-h-5")}>
         {state.status === "error" && (
-          <span lang="id" className="text-destructive">
-            {startMessages[state.error]}
-          </span>
+          <span className="text-destructive">{t.start.errors[state.error]}</span>
         )}
         {state.status === "refused" && (
-          <span lang="id" className="text-destructive">
+          <span className="text-destructive">
             {state.reason === "test_locked"
-              ? testLockLine(state.toGo ?? PRACTICE_COUNT)
-              : startRefusedMessages[state.reason]}
+              ? t.levels.testLocked(PRACTICE_COUNT, state.toGo ?? PRACTICE_COUNT)
+              : t.start.refused[state.reason]}
           </span>
         )}
         {!lock && state.status === "blocked" && (
           <span>
-            {BLOCKED_MESSAGE}
+            {t.start.blocked}
             {state.attemptId && (
               <>
                 {" "}
@@ -178,11 +177,12 @@ export function StartControl({
   );
 }
 
-/** "Go to the attempt": the exam screen of the attempt in progress. */
+/** "Ke percobaan itu": the exam screen of the attempt in progress. */
 export function AttemptLink({ attemptId }: { attemptId: string }) {
+  const t = useMessages();
   return (
     <a href={`/exam/${attemptId}`} className="font-bold text-primary underline-offset-4 hover:underline">
-      Go to the attempt
+      {t.start.goToAttempt}
     </a>
   );
 }

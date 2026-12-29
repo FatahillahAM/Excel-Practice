@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
+import { useMessages } from "#messages";
 import type { CurriculumSummary } from "@/core/progress";
 import { AvatarMenu } from "./avatar-menu";
 import { MobileDrawer } from "./mobile-drawer";
@@ -15,7 +16,9 @@ import { ThemeToggle } from "./theme-toggle";
  * `streak` is the server-rendered chip, streamed in by the layout.
  */
 export function HeaderBar({ summary = null, streak = null }: { summary?: CurriculumSummary | null; streak?: ReactNode }) {
-  const title = activeNavItem(usePathname())?.label ?? "";
+  const t = useMessages();
+  const item = activeNavItem(usePathname());
+  const title = item ? t.nav[item.name] : "";
   return (
     <header className="sticky top-0 z-30 flex h-(--header-height) items-center gap-3 border-b border-border bg-background px-4 lg:px-8">
       <MobileDrawer summary={summary} />

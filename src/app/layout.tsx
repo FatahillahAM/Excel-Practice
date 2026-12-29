@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { htmlPreferenceAttributes } from "@/lib/preferences";
 import { readPreferences } from "@/lib/preferences-server";
+import { LangProvider } from "@/messages/client";
 import "./globals.css";
 
 const defaultUrl = process.env.VERCEL_URL
@@ -14,8 +15,8 @@ export const metadata: Metadata = {
 };
 
 /*
- * `data-theme` / `data-motion` come from the per-device cookies so the first
- * paint already has the right theme (Consistency Conventions › Preferences).
+ * `lang`, `data-theme` and `data-motion` come from the per-device cookies so
+ * the first paint already has the right language and theme (Consistency Conventions › Preferences).
  * Reading cookies here makes every route request-bound and there is no child
  * to wrap in <Suspense>. `instant = false` allows that: it opts the app out
  * of the static-shell check, so every route renders per request (ƒ). The HTML
@@ -31,8 +32,10 @@ export default async function RootLayout({
 }>) {
   const preferences = await readPreferences();
   return (
-    <html lang="en" {...htmlPreferenceAttributes(preferences)}>
-      <body>{children}</body>
+    <html lang={preferences.lang} {...htmlPreferenceAttributes(preferences)}>
+      <body>
+        <LangProvider lang={preferences.lang}>{children}</LangProvider>
+      </body>
     </html>
   );
 }

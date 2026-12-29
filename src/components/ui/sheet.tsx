@@ -4,6 +4,7 @@ import * as React from "react";
 import { XIcon } from "lucide-react";
 import { Dialog as SheetPrimitive } from "radix-ui";
 
+import { useMessages } from "#messages";
 import { cn } from "@/lib/utils";
 
 /*
@@ -45,14 +46,15 @@ function SheetContent({
   children,
   side = "left",
   showCloseButton = true,
-  closeLabel = "Close menu",
+  closeLabel,
   ...props
 }: React.ComponentProps<typeof SheetPrimitive.Content> & {
   side?: "left" | "right";
   showCloseButton?: boolean;
-  /** The close button's accessible name. */
+  /** The close button's accessible name; "Close menu" by default. */
   closeLabel?: string;
 }) {
+  const t = useMessages();
   return (
     <SheetPortal>
       <SheetOverlay />
@@ -70,7 +72,7 @@ function SheetContent({
         {children}
         {showCloseButton && (
           <SheetPrimitive.Close
-            aria-label={closeLabel}
+            aria-label={closeLabel ?? t.nav.closeMenu}
             className="absolute top-3 right-3 grid size-11 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           >
             <XIcon aria-hidden="true" className="size-5" />

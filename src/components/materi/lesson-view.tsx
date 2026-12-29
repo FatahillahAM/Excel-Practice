@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowLeft, ArrowRight } from "lucide-react";
+import { useMessages } from "#messages";
 import type { Lesson, LessonExample } from "@/core/content/level-module";
-import { materiMessages } from "@/messages/id";
 import { Keys, MateriText } from "./materi-cards";
 
 const SECTION_TITLE = "text-[20px] leading-[1.25] font-extrabold";
@@ -15,13 +15,16 @@ function columnLetter(index: number): string {
 
 /** An example's sheet: column letters, row numbers, row 1 the headers. Scrolls sideways inside its card on a phone. */
 function ExampleTable({ table, labelledBy }: { table: LessonExample["table"]; labelledBy: string }) {
+  const t = useMessages();
   return (
     <div data-slot="lesson-table" className="-mx-1 overflow-x-auto px-1" tabIndex={0} role="region" aria-labelledby={labelledBy}>
       <table aria-labelledby={labelledBy} className="min-w-full border-collapse font-mono text-[13px] whitespace-nowrap">
         <thead>
           <tr>
             <th scope="col" className="w-8 border border-border bg-muted px-2 py-1 text-muted-foreground">
-              <span lang="id" className="sr-only">Baris</span>
+              <span lang={t.locale} className="sr-only">
+                {t.materi.rowNumber}
+              </span>
             </th>
             {table.headers.map((_, c) => (
               <th key={c} scope="col" lang="en" className="border border-border bg-muted px-2 py-1 text-center font-semibold text-muted-foreground">
@@ -64,10 +67,11 @@ type Neighbour = { href: string; title: string } | null;
 /**
  * A full lesson (5.8): summary, sections, the syntax with its arguments,
  * worked examples (a small sheet, the formula, its result and why), common
- * mistakes, shortcuts, and "Sebelumnya"/"Berikutnya". Indonesian (`lang="id"`);
- * formulas, cells and keys `lang="en"`. Static: no data, no tracking.
+ * mistakes, shortcuts, and previous/next. Indonesian (`lang="id"`);
+ * formulas, cells and keys `lang="en"`, the app's own headings in the app's language. Static: no data, no tracking.
  */
 export function LessonView({ lesson, prev, next }: { lesson: Lesson; prev: Neighbour; next: Neighbour }) {
+  const t = useMessages();
   return (
     <article data-slot="lesson" lang="id" className="flex flex-col gap-8">
       <p className="text-[17px] leading-[1.55] [overflow-wrap:anywhere]">
@@ -88,8 +92,8 @@ export function LessonView({ lesson, prev, next }: { lesson: Lesson; prev: Neigh
       ))}
 
       <section aria-labelledby="lesson-syntax" className="flex flex-col gap-3">
-        <h2 id="lesson-syntax" className={SECTION_TITLE}>
-          Susunan rumus
+        <h2 id="lesson-syntax" lang={t.locale} className={SECTION_TITLE}>
+          {t.materi.syntax}
         </h2>
         <div className={CARD}>
           <code lang="en" data-slot="lesson-syntax-formula" className="rounded-md bg-muted/60 p-3 font-mono text-[15px] font-semibold [overflow-wrap:anywhere]">
@@ -113,8 +117,8 @@ export function LessonView({ lesson, prev, next }: { lesson: Lesson; prev: Neigh
       </section>
 
       <section aria-labelledby="lesson-examples" className="flex flex-col gap-3">
-        <h2 id="lesson-examples" className={SECTION_TITLE}>
-          Contoh
+        <h2 id="lesson-examples" lang={t.locale} className={SECTION_TITLE}>
+          {t.materi.example}
         </h2>
         <ol className="flex flex-col gap-4">
           {lesson.examples.map((example, e) => (
@@ -126,13 +130,17 @@ export function LessonView({ lesson, prev, next }: { lesson: Lesson; prev: Neigh
                 </h3>
                 <ExampleTable table={example.table} labelledBy={`lesson-example-${e}`} />
                 <div className="flex flex-col gap-1 rounded-md bg-muted/60 p-2.5">
-                  <span className={LABEL}>Rumus</span>
+                  <span lang={t.locale} className={LABEL}>
+                    {t.materi.formula}
+                  </span>
                   <code lang="en" data-slot="lesson-formula" className="font-mono text-[14px] font-semibold [overflow-wrap:anywhere]">
                     {example.formula}
                   </code>
                 </div>
                 <p className="text-[14px] [overflow-wrap:anywhere]">
-                  <span className={`${LABEL} mr-2`}>Hasil</span>
+                  <span lang={t.locale} className={`${LABEL} mr-2`}>
+                    {t.materi.result}
+                  </span>
                   <span className="font-bold">
                     <MateriText text={example.result} />
                   </span>
@@ -147,8 +155,8 @@ export function LessonView({ lesson, prev, next }: { lesson: Lesson; prev: Neigh
       </section>
 
       <section aria-labelledby="lesson-mistakes" className="flex flex-col gap-3">
-        <h2 id="lesson-mistakes" className={SECTION_TITLE}>
-          Kesalahan yang sering terjadi
+        <h2 id="lesson-mistakes" lang={t.locale} className={SECTION_TITLE}>
+          {t.materi.mistakes}
         </h2>
         <ul className="ml-5 list-disc space-y-1.5 text-[15px] leading-[1.55] [overflow-wrap:anywhere]">
           {lesson.mistakes.map((mistake, m) => (
@@ -161,8 +169,8 @@ export function LessonView({ lesson, prev, next }: { lesson: Lesson; prev: Neigh
 
       {lesson.shortcuts.length > 0 && (
         <section aria-labelledby="lesson-shortcuts" className="flex flex-col gap-3">
-          <h2 id="lesson-shortcuts" className={SECTION_TITLE}>
-            Pintasan keyboard
+          <h2 id="lesson-shortcuts" lang={t.locale} className={SECTION_TITLE}>
+            {t.materi.keyboard}
           </h2>
           <ul className="flex flex-col gap-2 text-[14px]">
             {lesson.shortcuts.map((shortcut) => (
@@ -179,14 +187,14 @@ export function LessonView({ lesson, prev, next }: { lesson: Lesson; prev: Neigh
         </section>
       )}
 
-      <nav aria-label="Topik lain" className="flex flex-col gap-3 border-t border-border pt-6 sm:flex-row sm:justify-between">
+      <nav lang={t.locale} aria-label={t.materi.otherTopics} className="flex flex-col gap-3 border-t border-border pt-6 sm:flex-row sm:justify-between">
         {prev && (
           <Link href={prev.href} rel="prev" className="flex min-h-11 flex-col rounded-md border border-border px-3 py-2 hover:bg-muted sm:max-w-[48%]">
             <span className="flex items-center gap-1 text-[12px] font-bold text-muted-foreground">
               <ArrowLeft aria-hidden="true" className="size-3.5" />
-              {materiMessages.previous}
+              {t.materi.previous}
             </span>
-            <span className="font-bold text-primary">
+            <span lang="id" className="font-bold text-primary">
               <MateriText text={prev.title} />
             </span>
           </Link>
@@ -194,10 +202,10 @@ export function LessonView({ lesson, prev, next }: { lesson: Lesson; prev: Neigh
         {next ? (
           <Link href={next.href} rel="next" className="flex min-h-11 sm:ml-auto flex-col items-end rounded-md border border-border px-3 py-2 text-right hover:bg-muted sm:max-w-[48%]">
             <span className="flex items-center gap-1 text-[12px] font-bold text-muted-foreground">
-              {materiMessages.next}
+              {t.materi.next}
               <ArrowRight aria-hidden="true" className="size-3.5" />
             </span>
-            <span className="font-bold text-primary">
+            <span lang="id" className="font-bold text-primary">
               <MateriText text={next.title} />
             </span>
           </Link>

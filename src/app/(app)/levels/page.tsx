@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
+import { useMessages } from "#messages";
+import { getMessages } from "@/messages/server";
 import { surfaceTitle } from "@/components/shell/nav-items";
 import { PageTitle } from "@/components/shell/page-title";
-import { shellMessages } from "@/messages/id";
 import { loadOpenAttempt } from "../open-attempt";
 import { Check } from "lucide-react";
 import { HexNode } from "@/components/levels/hex-node";
@@ -11,12 +12,15 @@ import { loadFinalExamStanding, loadLevelMap } from "../progress";
 import { defaultOpenLevel, LevelMapView } from "./level-map";
 import { LevelMapIntro } from "./level-map-intro";
 import { ScrollScene } from "./scroll-scene";
-import { BLOCKED_MESSAGE, type StartLock } from "./start-lock";
+import type { StartLock } from "./start-lock";
 
-export const metadata: Metadata = { title: surfaceTitle("Level Map") };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: surfaceTitle((await getMessages()).nav.levels) };
+}
 
 /** The header's summary chip (9.2 mockup): the level in play and "n of 9 levels passed". */
 function MapSummary({ progress, lulus }: { progress: readonly LevelProgress[]; lulus: boolean }) {
+  const t = useMessages();
   const summary = curriculumSummary(progress);
   const level = progress.find((entry) => entry.number === summary.activeLevel);
   const passed = level?.state === "passed";
@@ -28,18 +32,14 @@ function MapSummary({ progress, lulus }: { progress: readonly LevelProgress[]; l
       </HexNode>
       <div className="min-w-0">
         <b className="block text-[13px]">
-          {all && lulus ? (
-            <span lang="id">Ujian Akhir · Lulus</span>
-          ) : all ? (
-            "All levels passed"
-          ) : (
-            <>
-              Level {summary.activeLevel} · <span lang="id">{level?.name}</span>
-            </>
-          )}
+          {all && lulus
+            ? `${t.finalExam.name} · ${t.finalExam.lulusTag}`
+            : all
+              ? t.levels.allPassed
+              : `Level ${summary.activeLevel} · ${t.item.levelName(level?.name ?? "")}`}
         </b>
         <span className="block text-xs leading-[1.4] font-medium text-muted-foreground">
-          {summary.passed} of {summary.total} levels passed
+          {t.nav.levelsPassedOf(summary.passed, summary.total)}
         </span>
         <span aria-hidden="true" className="mt-1.5 block h-1.5 w-[120px] overflow-hidden rounded-full bg-muted">
           <span className="block h-full rounded-full bg-primary" style={{ width: `${(summary.passed / summary.total) * 100}%` }} />
@@ -59,25 +59,23 @@ function MapSummary({ progress, lulus }: { progress: readonly LevelProgress[]; l
  * of the graded attempts the Dashboard shares, AD-7). A failed read shows the
  * first-load message with Try again and no scene. While an attempt is in
  * progress (`loadOpenAttempt`, read per request) Start is locked with
- * `BLOCKED_MESSAGE` and a link to that attempt. A failed read locks nothing:
+ * `start.blocked` and a link to that attempt. A failed read locks nothing:
  * the database still refuses a second attempt, and Start's `blocked` answer
  * is the backstop. Once the Ujian Akhir is open, its pass counter and Lulus
  * (`loadFinalExamStanding`, 7.5; a failed read hides only them).
  */
 export default async function Page() {
-  const [loaded, view] = await Promise.all([loadOpenAttempt(), loadLevelMap()]);
+  const [loaded, view, t] = await Promise.all([loadOpenAttempt(), loadLevelMap(), getMessages()]);
   const startLock: StartLock | undefined =
-    loaded !== null && loaded !== "failed" ? { reason: BLOCKED_MESSAGE, attemptId: loaded.attempt.id } : undefined;
+    loaded !== null && loaded !== "failed" ? { reason: t.start.blocked, attemptId: loaded.attempt.id } : undefined;
   if (view === "failed") {
     return (
       <div className="flex flex-col gap-6">
-        <PageTitle>Level Map</PageTitle>
+        <PageTitle>{t.nav.levels}</PageTitle>
         <div className="flex w-full flex-col gap-2 rounded-lg border border-border bg-card p-4 lg:max-w-[400px]">
-          <p role="alert" lang="id">
-            {shellMessages.firstLoadFailed}
-          </p>
+          <p role="alert">{t.common.loadFailed}</p>
           <a href="/levels" className="font-bold text-primary underline-offset-4 hover:underline">
-            Try again
+            {t.common.tryAgain}
           </a>
         </div>
       </div>
@@ -92,21 +90,19 @@ export default async function Page() {
         data-slot="skip-intro"
         className="self-start rounded-md text-sm font-bold text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
       >
-        Skip intro
+        {t.levels.skipIntro}
       </a>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-1">
-          <PageTitle>Level Map</PageTitle>
-          <p lang="id" className="text-muted-foreground">
-            Naik dari Level 1 sampai Ujian Akhir. Klik level untuk lihat latihannya.
-          </p>
+          <PageTitle>{t.nav.levels}</PageTitle>
+          <p className="text-muted-foreground">{t.levels.intro}</p>
         </div>
         <MapSummary progress={progress} lulus={finalExamStanding?.lulus === true} />
       </div>
       <LevelMapIntro scene={<ScrollScene progress={progress} />}>
         {/* Only when no level is open (active or passed) to explain the state. */}
         {!defaultOpenLevel(progress) && (
-          <p className="rounded-lg border border-border bg-card p-4 text-muted-foreground">No level is open yet.</p>
+          <p className="rounded-lg border border-border bg-card p-4 text-muted-foreground">{t.levels.noneOpen}</p>
         )}
         <LevelMapView
           progress={progress}

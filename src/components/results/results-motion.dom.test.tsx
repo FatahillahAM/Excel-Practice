@@ -125,25 +125,25 @@ describe("Results motion", () => {
     expect(fires()).toHaveLength(0);
   });
 
-  it("Ujian Akhir (7.5): a pass by its rule (≥ 90, no hints) turns, lifts and has the fire; 80 or a hint stays calm and still", () => {
+  it("Final Exam (7.5): a pass by its rule (≥ 90, no hints) turns, lifts and has the fire; 80 or a hint stays calm and still", () => {
     const ua = { itemId: "UA", item: null, level: null } as const;
     view(buildResult(), ua);
     expect(badge().dataset.animate).toBe("turn");
     expect(fires()).toHaveLength(1);
-    expect(heading().textContent).toBe("Ujian Akhir — 100/100");
+    expect(heading().textContent).toBe("Final Exam — 100/100");
   });
 
   it.each([
     ["SCORE_80", SCORE_80],
     ["PRACTICE_85 (3 hints)", PRACTICE_85],
     ["100 with a hint", buildResult({ hintsUsed: 1 })],
-  ] as const)("Ujian Akhir %s is calm and still", (_name, result) => {
+  ] as const)("Final Exam %s is calm and still", (_name, result) => {
     view(result, { itemId: "UA", item: null, level: null });
     expect(badge().dataset.variant).toBe("calm");
     expectStill(result.score, "false");
   });
 
-  it("Ujian Akhir: the counter read's verdict decides the variant", () => {
+  it("Final Exam: the counter read's verdict decides the variant", () => {
     const failedByRead = { passed: false, reason: "time", standing: { streak: 0, lulus: false, lulusAttemptId: null }, lulusNow: false } as const;
     view(buildResult(), { itemId: "UA", item: null, level: null, finalExam: failedByRead });
     expect(badge().dataset.variant).toBe("calm");

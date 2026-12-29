@@ -1,13 +1,13 @@
 import { Kbd } from "@/components/ui/kbd";
-import type { SetupStep } from "./setup-steps";
+import type { Messages } from "@/messages";
 
 /**
  * Setup Steps (DESIGN.md › Setup Steps): a numbered list of cards, the number
- * in a `primary` circle (read out, as the list has no markers), an English title and an Indonesian body with paths
+ * in a `primary` circle (read out, as the list has no markers), a title and a body with paths
  * and menus in `Kbd`. Server-rendered; a steps list only, no completion
  * tracking (EXPERIENCE.md).
  */
-export function SetupStepsList({ steps }: { steps: readonly SetupStep[] }) {
+export function SetupStepsList({ steps }: { steps: ReturnType<Messages["setup"]["steps"]> }) {
   return (
     // `role="list"`: Safari drops list semantics from a list without markers.
     <ol role="list" className="flex flex-col gap-[14px]">
@@ -21,7 +21,7 @@ export function SetupStepsList({ steps }: { steps: readonly SetupStep[] }) {
           </span>
           <div className="flex min-w-0 flex-col gap-1">
             <h2 className="text-[17px] leading-[1.3] font-bold">{step.title}</h2>
-            <p lang="id" className="leading-[1.6] text-muted-foreground">
+            <p className="leading-[1.6] text-muted-foreground">
               {step.body.map((part, i) => (typeof part === "string" ? part : <Kbd key={i}>{part.kbd}</Kbd>))}
             </p>
           </div>

@@ -1,25 +1,29 @@
-import { ArrowUpRight, Flame, Snowflake, Sun, UserRound, Zap, type LucideIcon } from "lucide-react";
+import { ArrowUpRight, Flame, Languages, Snowflake, Sun, UserRound, Zap, type LucideIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Fragment, Suspense, type ReactNode } from "react";
+import { useMessages } from "#messages";
+import { getMessages } from "@/messages/server";
 import { loginRedirectPath } from "@/adapters/supabase/auth-rules";
 import { LogoutButton } from "@/components/shell/logout";
 import { surfaceTitle } from "@/components/shell/nav-items";
 import { PageTitle } from "@/components/shell/page-title";
-import { MotionSettings, ThemeCards } from "@/components/shell/settings-preferences";
+import { LangCards, MotionSettings, ThemeCards } from "@/components/shell/settings-preferences";
 import { FREEZES_PER_WEEK } from "@/core/progress";
-import { settingsMessages, shellMessages } from "@/messages/id";
 import { loadCurriculumSummary, loadProfileZone, loadStreak } from "../progress";
 
-export const metadata: Metadata = { title: surfaceTitle("Settings") };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: surfaceTitle((await getMessages()).nav.settings) };
+}
 
 /**
  * Settings (9.7; DESIGN.md › Page patterns › Settings; EXPERIENCE.md › State
- * Patterns › Settings): the profile header, then Appearance, Motion, Streak
- * (read-only) and Account, two columns where they fit.
+ * Patterns › Settings): the profile header, then Appearance, Language, Motion,
+ * Streak (read-only) and Account, two columns where they fit.
  */
 export default function SettingsPage() {
+  const t = useMessages();
   return (
     <div className="page-enter pg">
       <header className="pg-head">
@@ -28,12 +32,12 @@ export default function SettingsPage() {
             EZ
           </span>
           <div className="min-w-0 flex-1">
-            <p className="font-mono text-[11px] leading-[1.2] font-bold tracking-[0.1em] text-muted-foreground uppercase">Settings</p>
+            <p className="font-mono text-[11px] leading-[1.2] font-bold tracking-[0.1em] text-muted-foreground uppercase">{t.nav.settings}</p>
             <PageTitle className="text-[28px]">El Zavier</PageTitle>
             <div data-slot="profile-chips" className="mt-2 flex min-h-[25px] flex-wrap gap-1.5">
               <span className="st-pill">
                 <UserRound aria-hidden="true" />
-                Google account
+                {t.common.google}
               </span>
               <Suspense>
                 <ProgressChips />
@@ -45,34 +49,35 @@ export default function SettingsPage() {
 
       <div className="se-wrap">
         <div className="se-grid">
-          <SettingsCard id="appearance" title="Appearance" intro={settingsMessages.appearance} icon={Sun}>
+          <SettingsCard id="appearance" title={t.settings.appearance} intro={t.settings.appearanceIntro} icon={Sun}>
             <ThemeCards />
           </SettingsCard>
-          <SettingsCard id="motion" title="Motion" intro={settingsMessages.motion} icon={Zap}>
+          <SettingsCard id="language" title={t.settings.language} intro={t.settings.languageIntro} icon={Languages}>
+            <LangCards />
+          </SettingsCard>
+          <SettingsCard id="motion" title={t.settings.motion} intro={t.settings.motionIntro} icon={Zap}>
             <MotionSettings />
           </SettingsCard>
-          <SettingsCard id="streak" title="Streak" intro={settingsMessages.streak} icon={Flame} iconClassName="text-streak">
+          <SettingsCard id="streak" title={t.streak.title} intro={t.settings.streakIntro} icon={Flame} iconClassName="text-streak">
             <Suspense fallback={<StreakSkeleton />}>
               <StreakRows />
             </Suspense>
           </SettingsCard>
-          <SettingsCard id="account" title="Account" intro={settingsMessages.account} icon={UserRound}>
+          <SettingsCard id="account" title={t.settings.account} intro={t.settings.accountIntro} icon={UserRound} wide>
             <div className="se-row">
               <div className="min-w-0">
-                <p className="font-bold">Signed in as El Zavier</p>
-                <p className="se-cap">Google account</p>
+                <p className="font-bold">{t.settings.signedInAs}</p>
+                <p className="se-cap">{t.common.google}</p>
               </div>
               <Link href="/setup-guide" className="inline-flex shrink-0 items-center gap-1 py-2 font-bold text-primary underline-offset-4 hover:underline">
-                Setup Guide
+                {t.nav.setup}
                 <ArrowUpRight aria-hidden="true" className="size-3.5" />
               </Link>
             </div>
             <div className="se-danger">
               <div>
-                <p className="font-bold">Log out</p>
-                <p lang="id" className="se-cap">
-                  {settingsMessages.logout}
-                </p>
+                <p className="font-bold">{t.logout.action}</p>
+                <p className="se-cap">{t.settings.logoutNote}</p>
               </div>
               <LogoutButton />
             </div>
@@ -83,18 +88,16 @@ export default function SettingsPage() {
   );
 }
 
-function SettingsCard({ id, title, intro, icon: Icon, iconClassName, children }: { id: string; title: string; intro: string; icon: LucideIcon; iconClassName?: string; children: ReactNode }) {
+function SettingsCard({ id, title, intro, icon: Icon, iconClassName, wide = false, children }: { id: string; title: string; intro: string; icon: LucideIcon; iconClassName?: string; wide?: boolean; children: ReactNode }) {
   return (
-    <section aria-labelledby={`settings-${id}`} className="se-card">
+    <section aria-labelledby={`settings-${id}`} data-wide={wide ? "" : undefined} className="se-card">
       <h2 id={`settings-${id}`}>
         <span aria-hidden="true" className="se-icon">
           <Icon className={iconClassName} />
         </span>
         {title}
       </h2>
-      <p lang="id" className="mb-3.5 text-[13px] text-muted-foreground">
-        {intro}
-      </p>
+      <p className="mb-3.5 text-[13px] text-muted-foreground">{intro}</p>
       {children}
     </section>
   );
@@ -102,7 +105,7 @@ function SettingsCard({ id, title, intro, icon: Icon, iconClassName, children }:
 
 /** The header's Level and streak chips; one that could not be read is left out. */
 async function ProgressChips() {
-  const [summary, streak] = await Promise.all([loadCurriculumSummary(), loadStreak()]);
+  const [summary, streak, t] = await Promise.all([loadCurriculumSummary(), loadStreak(), getMessages()]);
   return (
     <>
       {summary && (
@@ -113,7 +116,7 @@ async function ProgressChips() {
       {streak !== null && streak !== "failed" && (
         <span className="st-pill" data-tone={streak.count > 0 ? "risk" : undefined}>
           <Flame aria-hidden="true" />
-          {streak.count}-day streak
+          {t.streak.count(streak.count)}
         </span>
       )}
     </>
@@ -126,7 +129,7 @@ async function ProgressChips() {
  * local days to count freezes in, so that row is left out.
  */
 async function StreakRows() {
-  const [zone, streak] = await Promise.all([loadProfileZone(), loadStreak()]);
+  const [zone, streak, t] = await Promise.all([loadProfileZone(), loadStreak(), getMessages()]);
   // No session (expired meanwhile): Login, then back here.
   if (zone === null) redirect(loginRedirectPath("/settings", ""));
   const noZone = zone.ok && zone.timeZone === null;
@@ -136,10 +139,8 @@ async function StreakRows() {
       {zone.ok && (
         <div className="se-row">
           <div className="min-w-0">
-            <p className="font-bold">Streak time zone</p>
-            <p lang="id" className="se-cap">
-              {settingsMessages.zoneSet}
-            </p>
+            <p className="font-bold">{t.settings.zone}</p>
+            <p className="se-cap">{t.settings.zoneSet}</p>
           </div>
           {zone.timeZone ? (
             <p className="text-right font-mono font-bold">
@@ -156,31 +157,27 @@ async function StreakRows() {
               ))}
             </p>
           ) : (
-            <p className="text-muted-foreground">Not set</p>
+            <p className="text-muted-foreground">{t.settings.zoneMissing}</p>
           )}
         </div>
       )}
       {view && (
         <div className="se-row">
           <div className="min-w-0">
-            <p className="font-bold">Freezes</p>
-            <p lang="id" className="se-cap">
-              {settingsMessages.freezesNew}
-            </p>
+            <p className="font-bold">{t.settings.freezes}</p>
+            <p className="se-cap">{t.settings.freezesNew}</p>
           </div>
           <span className="st-pill shrink-0" data-tone="freeze">
             <Snowflake aria-hidden="true" />
-            {view.freezesLeft} of {FREEZES_PER_WEEK} left
+            {t.settings.freezesLeft(view.freezesLeft, FREEZES_PER_WEEK)}
           </span>
         </div>
       )}
       {(!zone.ok || (!view && !noZone)) && (
         <div className="se-row">
-          <p role="alert" lang="id">
-            {shellMessages.firstLoadFailed}
-          </p>
+          <p role="alert">{t.common.loadFailed}</p>
           <a href="/settings" className="shrink-0 font-bold text-primary underline-offset-4 hover:underline">
-            Try again
+            {t.common.tryAgain}
           </a>
         </div>
       )}

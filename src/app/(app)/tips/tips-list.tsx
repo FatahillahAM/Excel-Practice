@@ -1,8 +1,8 @@
 import { redirect } from "next/navigation";
+import { getMessages } from "@/messages/server";
 import { loginRedirectPath } from "@/adapters/supabase/auth-rules";
 import { EmptyBox } from "@/components/pages/empty-box";
 import { dailyTips } from "@/core/progress";
-import { shellMessages } from "@/messages/id";
 import { SectionFailed } from "../dashboard/section-failed";
 import { loadToday } from "../progress";
 import { FeaturedTip } from "./featured-tip";
@@ -11,7 +11,7 @@ import { TipsCollectionView, TipsHeader } from "./tips-collection-view";
 
 /** Server part of `/tips`: session, read, the Tip of the day, and the failed / empty states. */
 export async function TipsList() {
-  const [loaded, today] = await Promise.all([loadTips(), loadToday()]);
+  const [loaded, today, t] = await Promise.all([loadTips(), loadToday(), getMessages()]);
   if (loaded.status === "login") redirect(loginRedirectPath("/tips", ""));
   if (loaded.status === "failed") {
     return (
@@ -25,9 +25,9 @@ export async function TipsList() {
     return (
       <>
         <TipsHeader />
-        <EmptyBox message={shellMessages.tipsEmpty} data-slot="tips-empty">
+        <EmptyBox message={t.tips.empty} data-slot="tips-empty">
           <a href="/dashboard" className="pg-link pg-tap">
-            Go to Dashboard
+            {t.common.goToDashboard}
           </a>
         </EmptyBox>
       </>

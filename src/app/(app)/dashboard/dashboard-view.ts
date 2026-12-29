@@ -13,7 +13,7 @@ import { completedItemIds, levelPanel, testResult, type LevelPanel } from "../le
 
 /** What the Continue card offers: the active level, the open Ujian Akhir, or nothing new to open. */
 export type ContinueView =
-  | { kind: "level"; mod: LevelModule; panel: LevelPanel; /** What this level's Test opens: "Level 7", or "Ujian Akhir". */ opens: string }
+  | { kind: "level"; mod: LevelModule; panel: LevelPanel; /** The level its Test opens; `null` for the Ujian Akhir. */ opens: number | null }
   | { kind: "final"; standing: FinalExamStanding | null }
   /** Every available level passed and what follows is not out yet (`comingSoonLine(lastLevel)`). */
   | { kind: "end"; lastLevel: number }
@@ -41,7 +41,7 @@ export function continueView({
       kind: "level",
       mod,
       panel: levelPanel(mod, completedItemIds(mod, progress), testResult(mod, progress)),
-      opens: last ? "Ujian Akhir" : `Level ${active.number + 1}`,
+      opens: last ? null : active.number + 1,
     };
   }
   if (finalExamState(progress, finalExamUnderConstruction) === "active") return { kind: "final", standing };
@@ -61,7 +61,7 @@ export type DashboardLine =
   | { kind: "keep"; days: number }
   | { kind: "startAgain" }
   | { kind: "frozen" }
-  | { kind: "done"; next: string | null }
+  | { kind: "done"; next: { kind: "practice" | "test"; number: number } | null }
   | { kind: "finalExam" };
 
 /**
@@ -93,6 +93,6 @@ export function dashboardLine({
     case "safe":
       if (next?.kind === "final" && !lulus) return { kind: "finalExam" };
       if (next?.kind !== "level") return { kind: "done", next: null };
-      return { kind: "done", next: next.panel.next?.label ?? (next.panel.primary ? "Test" : null) };
+      return { kind: "done", next: next.panel.primary };
   }
 }

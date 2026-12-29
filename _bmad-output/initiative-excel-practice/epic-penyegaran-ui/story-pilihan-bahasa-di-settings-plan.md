@@ -1,7 +1,7 @@
 ---
 title: "Pilihan bahasa di Settings"
 ticket: 9
-status: ready-for-dev
+status: in-progress
 ---
 
 ## Rencana 9.9 (2026-12-29)
@@ -9,6 +9,8 @@ status: ready-for-dev
 Tanpa migrasi, tanpa dependensi baru. Daftar teks dua bahasa: `story-pilihan-bahasa-teks.md`.
 
 ### Keputusan user (2026-12-29)
+
+- Semua teks di `story-pilihan-bahasa-teks.md` disetujui user sebelum build (2026-12-29).
 
 - Bahasa awal di perangkat yang belum memilih: Indonesia.
 - Pilihan Indonesia menerjemahkan semua kata, termasuk menu, judul, tombol, dan istilah (Dashboard = Beranda, Practice = Latihan, Test = Tes, Streak = Hari beruntun, Freeze = Jeda, Hint = Petunjuk).

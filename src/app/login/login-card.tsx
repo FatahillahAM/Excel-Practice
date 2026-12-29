@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { useMessages } from "#messages";
 import {
   AUTH_MESSAGE_TYPE,
   DEFAULT_NEXT,
@@ -11,7 +12,7 @@ import {
   safeNext,
   type AuthMessage,
 } from "@/adapters/supabase/auth-rules";
-import { loginMessages, type LoginError } from "@/messages/id";
+import type { LoginError } from "@/messages";
 
 const POPUP_NAME = "whe-google-sign-in";
 const POPUP_WIDTH = 500;
@@ -148,6 +149,7 @@ export function SignInBlock({
   error?: LoginError | null;
   onSignIn?: (event: React.MouseEvent | React.KeyboardEvent) => void;
 }) {
+  const t = useMessages();
   const className =
     "flex h-11 w-full items-center justify-center gap-2.5 rounded-md border-b-4 border-primary-edge bg-primary px-4 text-sm font-bold text-primary-foreground transition-[box-shadow,transform,border-width] duration-150 hover:shadow-[0_0_0_4px_var(--glow-soft)] active:translate-y-0.5 active:border-b-2 disabled:cursor-not-allowed disabled:border-b-0 disabled:bg-muted disabled:text-muted-foreground disabled:shadow-none sm:w-64";
   return (
@@ -158,7 +160,7 @@ export function SignInBlock({
             aria-hidden="true"
             className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent"
           />
-          <span>Connecting…</span>
+          <span>{t.login.connecting}</span>
         </button>
       ) : (
         <a
@@ -172,11 +174,11 @@ export function SignInBlock({
           className={className}
         >
           <GoogleMark />
-          <span>Sign in with Google</span>
+          <span>{t.login.google}</span>
         </a>
       )}
-      <p role="alert" lang="id" className="min-h-5 max-w-sm text-center text-sm text-destructive">
-        {error ? loginMessages[error] : ""}
+      <p role="alert" className="min-h-5 max-w-sm text-center text-sm text-destructive">
+        {error ? t.login.errors[error] : ""}
       </p>
     </div>
   );

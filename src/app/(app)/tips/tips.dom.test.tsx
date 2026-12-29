@@ -27,7 +27,7 @@ vi.mock("../progress", () => ({ loadToday: async () => "2026-11-19" }));
 
 import { PARTIAL_TIPS, PRACTICE_85, V1_NO_TIPS } from "@/core/grading/__fixtures__/results";
 import { dailyTips } from "@/core/progress";
-import { shellMessages, tipsMessages } from "@/messages/id";
+import { en } from "@/messages/en";
 import { loadTips } from "./load-tips";
 import { TipsList, TipsSkeleton } from "./tips-list";
 
@@ -106,7 +106,7 @@ describe("Tips & Tricks", () => {
     expect(titles()).toEqual(["Isi rumus ke bawah sekaligus"]);
     fireEvent.change(screen.getByLabelText("Search tips"), { target: { value: "sum" } });
     expect(titles()).toEqual([]);
-    expect(screen.getByText(tipsMessages.noMatch("Level 1", null, "sum"))).toBeTruthy();
+    expect(screen.getByText(en.tips.noMatch("Level 1", null, "sum"))).toBeTruthy();
     expect(count().textContent).toBe("0 tips");
     fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
     expect(titles()).toHaveLength(5);
@@ -138,7 +138,7 @@ describe("Tips & Tricks", () => {
     mocks.listResultsForTips.mockResolvedValue({ ok: true, value: [row("b", PRACTICE_85)] });
     await show();
     fireEvent.change(screen.getByLabelText("Search tips"), { target: { value: "xyz" } });
-    expect(screen.getByText(tipsMessages.noMatch(null, null, "xyz"))).toBeTruthy();
+    expect(screen.getByText(en.tips.noMatch(null, null, "xyz"))).toBeTruthy();
   });
 
   it("filters by one shortcut at a time, together with the level; a second click takes it off", async () => {
@@ -160,14 +160,14 @@ describe("Tips & Tricks", () => {
     expect(titles()).toHaveLength(PRACTICE_85.questions.length);
   });
 
-  it("has an Ujian Akhir chip when its Results have Tips", async () => {
+  it("has an Final Exam chip when its Results have Tips", async () => {
     mocks.listResultsForTips.mockResolvedValue({ ok: true, value: [...many(1, "UA"), ...many(1)] });
     await show();
     const [, , exam] = chips("Filter by level");
-    expect(exam.textContent).toBe(`Ujian Akhir${PRACTICE_85.questions.length}`);
+    expect(exam.textContent).toBe(`Final Exam${PRACTICE_85.questions.length}`);
     fireEvent.click(exam);
     expect(titles()).toHaveLength(PRACTICE_85.questions.length);
-    expect(within(cards()[0]).getByText("Ujian Akhir")).toBeTruthy();
+    expect(within(cards()[0]).getByText("Final Exam")).toBeTruthy();
   });
 
   it("shows 24 at a time: Show more tips moves the focus to the first new card, another filter starts over", async () => {
@@ -240,14 +240,14 @@ describe("Tips & Tricks", () => {
   it("shows the empty line when there are no rows at all", async () => {
     mocks.listResultsForTips.mockResolvedValue({ ok: true, value: [] });
     await show();
-    expect(screen.getByText(shellMessages.tipsEmpty)).toBeTruthy();
+    expect(screen.getByText(en.tips.empty)).toBeTruthy();
     expect(screen.getByRole("link", { name: "Go to Dashboard" }).getAttribute("href")).toBe("/dashboard");
   });
 
   it("shows the empty line with a Dashboard link and no filter controls", async () => {
     mocks.listResultsForTips.mockResolvedValue({ ok: true, value: [row("v1", V1_NO_TIPS)] });
     await show();
-    expect(screen.getByText(shellMessages.tipsEmpty)).toBeTruthy();
+    expect(screen.getByText(en.tips.empty)).toBeTruthy();
     expect(screen.getByRole("link", { name: "Go to Dashboard" }).getAttribute("href")).toBe("/dashboard");
     expect(screen.queryByRole("group")).toBeNull();
     expect(screen.queryByLabelText("Search tips")).toBeNull();
@@ -256,7 +256,7 @@ describe("Tips & Tricks", () => {
   it("shows the first-load alert with Try again when the read fails", async () => {
     mocks.listResultsForTips.mockResolvedValue({ ok: false });
     await show();
-    expect(screen.getByRole("alert").textContent).toBe(shellMessages.firstLoadFailed);
+    expect(screen.getByRole("alert").textContent).toBe(en.common.loadFailed);
     expect(screen.getByRole("link", { name: "Try again" }).getAttribute("href")).toBe("/tips");
   });
 

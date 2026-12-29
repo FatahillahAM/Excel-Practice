@@ -1,5 +1,6 @@
-import { itemLabel, type LevelModule, type MateriCard } from "@/core/content/level-module";
+import type { LevelModule, MateriCard } from "@/core/content/level-module";
 import type { LevelProgress } from "@/core/progress";
+import type { Messages } from "@/messages";
 
 /**
  * The view model of the Level Detail Panel, as a pure function of the level's
@@ -16,7 +17,6 @@ export type TestStatus = "locked" | "open" | "passed" | "failed" | "unavailable"
 
 export interface PanelPractice {
   number: number;
-  label: string;
   /** The registry item id, or `null` while the practice has no content. */
   itemId: string | null;
   status: PracticeStatus;
@@ -27,7 +27,6 @@ export interface PanelPractice {
 }
 
 export interface PanelTest {
-  label: string;
   itemId: string | null;
   status: TestStatus;
   /** Practices still to complete before the Test opens. */
@@ -44,18 +43,27 @@ export interface TestResult {
 
 const NO_TEST: TestResult = { passed: false, attempted: false };
 
+/** The item a Start button starts. */
+export interface PanelStart {
+  itemId: string;
+  kind: "practice" | "test";
+  number: number;
+  /** A Test tried before and not passed. */
+  again: boolean;
+}
+
 export interface LevelPanel {
   doneCount: number;
   pips: PipState[];
   practices: PanelPractice[];
   test: PanelTest;
   /** The first practice not done, when it has content. */
-  next: { itemId: string; label: string } | null;
+  next: { itemId: string; number: number } | null;
   /**
-   * The panel's Primary Button: "Start Practice N" for `next`, else "Start
-   * Test" (open) or "Try the Test again" (failed); `null` when neither.
+   * What the panel's Primary Button starts (`startText`): `next`, else the
+   * Test (open, or `again` after a failed try); `null` when neither.
    */
-  primary: { itemId: string; text: string } | null;
+  primary: PanelStart | null;
 }
 
 export function levelPanel(
@@ -74,10 +82,9 @@ export function levelPanel(
 
   const practices: PanelPractice[] = practiceItems.map((item, index) => {
     const number = index + 1;
-    const label = itemLabel({ kind: "practice", number });
-    if (!item) return { number, label, itemId: null, status: "unavailable", practiceAgain: false, materi: [] };
+    if (!item) return { number, itemId: null, status: "unavailable", practiceAgain: false, materi: [] };
     const status: PracticeStatus = completed.has(item.id) ? "done" : index === nextIndex ? "next" : "not_started";
-    return { number, label, itemId: item.id, status, practiceAgain: status === "done", materi: item.materi ?? [] };
+    return { number, itemId: item.id, status, practiceAgain: status === "done", materi: item.materi ?? [] };
   });
 
   const pips: PipState[] = practices.map((practice) =>
@@ -96,7 +103,6 @@ export function levelPanel(
           ? "failed"
           : "open";
   const test: PanelTest = {
-    label: itemLabel({ kind: "test", number: PRACTICE_COUNT + 1 }),
     itemId: testItem?.id ?? null,
     status: testStatus,
     toGo,
@@ -104,25 +110,21 @@ export function levelPanel(
   };
 
   const nextPractice = nextIndex === -1 ? null : practices[nextIndex];
-  const next = nextPractice?.itemId ? { itemId: nextPractice.itemId, label: nextPractice.label } : null;
-  const primary = next
-    ? { itemId: next.itemId, text: `Start ${next.label}` }
-    : testItem && testStatus === "open"
-      ? { itemId: testItem.id, text: "Start Test" }
-      : testItem && testStatus === "failed"
-        ? { itemId: testItem.id, text: "Try the Test again" }
-        : null;
+  const next = nextPractice?.itemId ? { itemId: nextPractice.itemId, number: nextPractice.number } : null;
+  const primary: PanelStart | null = next
+    ? { ...next, kind: "practice", again: false }
+    : testItem && (testStatus === "open" || testStatus === "failed")
+      ? { itemId: testItem.id, kind: "test", number: testItem.number, again: testStatus === "failed" }
+      : null;
 
   return { doneCount, pips, practices, test, next, primary };
 }
 
-/** EXPERIENCE.md › State Patterns: the Test row's lock line with the live count. */
-export function testLockLine(toGo: number): string {
-  return `Test opens after ${PRACTICE_COUNT} practices — ${toGo} to go.`;
+/** The Primary Button's text: "Mulai Latihan 2", "Mulai Tes", "Ulangi Tes". */
+export function startText(t: Messages, start: PanelStart): string {
+  if (start.kind === "practice") return t.start.practice(start.number);
+  return start.again ? t.start.testAgain : t.start.test;
 }
-
-/** Parked 4.1: why a V1 level without Test content shows the Test as "unavailable" (one muted line). */
-export const TEST_UNAVAILABLE_LINE = "The Test for this level isn't ready yet.";
 
 /** The level's practice item ids done in `progress` (`levelProgress`): the panel's `completed`. */
 export function completedItemIds(
@@ -143,12 +145,4 @@ export function testResult(
 ): TestResult {
   const entry = progress.find((candidate) => candidate.number === level.number);
   return { passed: entry?.testPassed ?? false, attempted: entry?.testAttempted ?? false };
-}
-
-/** EXPERIENCE.md › Level Callout: the line after Level 4's Test passes (shared with Results). */
-export { comingSoonLine } from "@/components/results/outcome";
-
-/** EXPERIENCE.md › Level Node: why a locked level cannot start (its panel and node `aria-describedby`). */
-export function lockedReason(levelNumber: number): string {
-  return `Pass Test Level ${levelNumber - 1} to unlock.`;
 }

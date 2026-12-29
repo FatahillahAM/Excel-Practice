@@ -2,8 +2,8 @@
 
 import { Upload } from "lucide-react";
 import { useRef, useState, type DragEvent } from "react";
+import { useMessages } from "#messages";
 import type { AttemptStatus } from "@/adapters/supabase/attempts";
-import { uploadMessages } from "@/messages/id";
 import {
   UPLOAD_ACCEPT,
   UPLOAD_ENDPOINT,
@@ -24,7 +24,7 @@ import {
  * (`application/octet-stream`), to `POST /api/submissions/upload`: the file's
  * token names the attempt (AD-6), so no id travels with it.
  *
- * Uploading: "Uploading…" (polite) with an indeterminate bar (`fetch` reports
+ * Uploading: its line (polite) with an indeterminate bar (`fetch` reports
  * no upload progress), input disabled. Rejected: the reason in `role="alert"`
  * with the pick-again control. Accepted or duplicate: `onReceived(status)`,
  * and the exam screen moves on (the Dropzone is rendered only while `open`).
@@ -39,6 +39,7 @@ export function UploadDropzone({
   onSessionLost: () => void;
   disabled?: boolean;
 }) {
+  const t = useMessages();
   const [state, setState] = useState<DropzoneState>({ kind: "ready" });
   const [dragOver, setDragOver] = useState(false);
   const input = useRef<HTMLInputElement>(null);
@@ -49,7 +50,7 @@ export function UploadDropzone({
   async function send(file: File | null) {
     if (file === null || inFlight.current || disabled) return;
     if (tooLarge(file.size)) {
-      setState({ kind: "rejected", message: uploadMessages.FILE_TOO_LARGE });
+      setState({ kind: "rejected", error: "FILE_TOO_LARGE" });
       return;
     }
     inFlight.current = true;
@@ -88,7 +89,7 @@ export function UploadDropzone({
     if (!uploading && !disabled && !dragOver) setDragOver(true);
   }
 
-  const rejected = state.kind === "rejected" ? state.message : null;
+  const rejected = state.kind === "rejected" ? t.upload.errors[state.error] : null;
   const box =
     rejected !== null
       ? "flex-col items-stretch gap-2 border-[1.5px] border-solid border-destructive bg-destructive-soft px-3.5 py-3"
@@ -107,7 +108,7 @@ export function UploadDropzone({
       onDrop={onDrop}
     >
       {rejected !== null && (
-        <p role="alert" lang="id" className="flex gap-2 text-[14px] font-medium leading-[1.45] text-foreground">
+        <p role="alert" className="flex gap-2 text-[14px] font-medium leading-[1.45] text-foreground">
           <span aria-hidden="true" className="flex-none font-extrabold text-destructive">
             ✗
           </span>
@@ -117,7 +118,7 @@ export function UploadDropzone({
       <div role="status" className={uploading ? "flex flex-col gap-1.5" : "sr-only"}>
         {uploading && (
           <>
-            <span className="text-[12px] text-foreground">Uploading…</span>
+            <span className="text-[12px] text-foreground">{t.upload.uploading}</span>
             <span aria-hidden="true" className="upload-bar block h-1.5 overflow-hidden rounded-full bg-muted">
               <span className="block h-full w-1/3 rounded-full bg-primary" />
             </span>
@@ -152,7 +153,7 @@ export function UploadDropzone({
           }}
         />
         <Upload aria-hidden="true" className="size-4" />
-        {dragOver && rejected === null ? "Drop to upload" : "Upload file (.xlsm)"}
+        {dragOver && rejected === null ? t.upload.drop : t.upload.choose}
       </label>
     </div>
   );

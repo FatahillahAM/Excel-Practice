@@ -4,12 +4,12 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({ saveTheme: vi.fn(), saveReduceMotion: vi.fn() }));
+const mocks = vi.hoisted(() => ({ saveTheme: vi.fn(), saveReduceMotion: vi.fn(), saveLang: vi.fn() }));
 vi.mock("@/lib/preferences-actions", () => mocks);
 
-import { shellMessages } from "@/messages/id";
+import { en } from "@/messages/en";
 import { PreferencesProvider } from "./preferences-provider";
-import { MotionSettings, ThemeCards } from "./settings-preferences";
+import { LangCards, MotionSettings, ThemeCards } from "./settings-preferences";
 import { ThemeToggle } from "./theme-toggle";
 
 const SAVED = "Saved on this device.";
@@ -20,11 +20,15 @@ const theme = (name: string) => within(screen.getByTestId("theme")).getByRole("b
 beforeEach(() => {
   mocks.saveTheme.mockResolvedValue({ ok: true });
   mocks.saveReduceMotion.mockResolvedValue({ ok: true });
+  mocks.saveLang.mockResolvedValue({ ok: true });
   render(
-    <PreferencesProvider initial={{ theme: "dark", reduceMotion: "system" }}>
+    <PreferencesProvider initial={{ theme: "dark", reduceMotion: "system", lang: "en" }}>
       <ThemeToggle />
       <div data-testid="theme">
         <ThemeCards />
+      </div>
+      <div data-testid="lang">
+        <LangCards />
       </div>
       <div data-testid="motion">
         <MotionSettings />
@@ -53,8 +57,30 @@ it("Reduce motion: the switch sets data-motion; a failed save puts it back, with
 
   mocks.saveReduceMotion.mockResolvedValue({ ok: false, code: "SAVE_FAILED" });
   await userEvent.click(screen.getByRole("switch", { name: "Reduce motion" }));
-  await waitFor(() => expect(line("motion")).toBe(shellMessages.preferenceSaveFailed));
+  await waitFor(() => expect(line("motion")).toBe(en.settings.saveFailed));
   expect(screen.getByRole("switch", { name: "Reduce motion" }).getAttribute("aria-checked")).toBe("true");
   expect(root.dataset.motion).toBe("reduce");
   expect(line("theme")).toBe("");
+});
+
+const lang = (name: string) => within(screen.getByTestId("lang")).getByRole("button", { name });
+const chosen = () => ["Indonesia", "English"].filter((name) => lang(name).getAttribute("aria-pressed") === "true");
+
+it("Language: each in its own words; a choice is saved at once, keeps the focus and reports in its own card", async () => {
+  expect(lang("Indonesia").lang).toBe("id");
+  expect(lang("English").lang).toBe("en");
+  expect(chosen()).toEqual(["English"]);
+  await userEvent.click(lang("Indonesia"));
+  expect(mocks.saveLang).toHaveBeenCalledWith("id");
+  expect(chosen()).toEqual(["Indonesia"]);
+  expect(document.activeElement).toBe(lang("Indonesia"));
+  await waitFor(() => expect(line("lang")).toBe(SAVED));
+  expect(line("theme")).toBe("");
+});
+
+it("Language: a failed save goes back to the language on screen", async () => {
+  mocks.saveLang.mockResolvedValue({ ok: false, code: "SAVE_FAILED" });
+  await userEvent.click(lang("Indonesia"));
+  await waitFor(() => expect(line("lang")).toBe(en.settings.saveFailed));
+  expect(chosen()).toEqual(["English"]);
 });

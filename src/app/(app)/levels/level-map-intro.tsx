@@ -2,6 +2,7 @@
 
 import { RotateCcw } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
+import { useMessages } from "#messages";
 import { readMotionPreference, useMotionPreference } from "@/hooks/use-motion-preference";
 
 /** The opener's length (DESIGN.md › Motion › Opener ≈ 3 s; the callout settles at 3.0 s). */
@@ -31,6 +32,7 @@ export type IntroPhase = "play" | "done";
  * static frame for the first two before any JS runs.
  */
 export function LevelMapIntro({ scene, children }: { scene: ReactNode; children: ReactNode }) {
+  const t = useMessages();
   const [phase, setPhase] = useState<IntroPhase>("play");
   const motion = useMotionPreference({ scene: true });
 
@@ -62,9 +64,9 @@ export function LevelMapIntro({ scene, children }: { scene: ReactNode; children:
       <div className="lm-scene-wrap">
         {scene}
         {motion === "full" && (
-          <button type="button" data-slot="replay-intro" aria-label="Replay intro" onClick={replay} className="lm-replay">
+          <button type="button" data-slot="replay-intro" aria-label={t.levels.replayIntro} onClick={replay} className="lm-replay">
             <RotateCcw aria-hidden="true" className="size-4" />
-            <span className="lm-replay-label">Replay intro</span>
+            <span className="lm-replay-label">{t.levels.replayIntro}</span>
           </button>
         )}
       </div>

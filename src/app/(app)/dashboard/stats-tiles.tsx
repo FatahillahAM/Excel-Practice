@@ -1,6 +1,8 @@
 import { Check, Minus, Target, Timer, TrendingDown, TrendingUp, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
-import { practiceTimeLabel, type AverageScore, type PracticesDone, type PracticeTime } from "@/core/progress";
+import { useMessages } from "#messages";
+import type { Messages } from "@/messages";
+import { practiceMinutes, type AverageScore, type PracticesDone, type PracticeTime } from "@/core/progress";
 import { loadStats, type StatsView } from "../progress";
 import { SectionFailed } from "./section-failed";
 
@@ -20,12 +22,13 @@ function Tile({ id, Icon, label, children }: { id: string; Icon: LucideIcon; lab
 
 /** The change against the 10 attempts before: an arrow and a sign, never colour alone; a drop stays calm (no red). */
 function Delta({ delta }: { delta: number }) {
+  const t = useMessages();
   const Icon = delta > 0 ? TrendingUp : delta < 0 ? TrendingDown : Minus;
   return (
     <span data-slot="score-delta" className={`db-delta ${delta > 0 ? "text-success" : "text-muted-foreground"}`}>
       <Icon aria-hidden="true" className="size-[13px]" />
       {delta > 0 ? `+${delta}` : delta < 0 ? `−${-delta}` : "0"}
-      <span className="sr-only"> compared with the 10 attempts before</span>
+      <span className="sr-only"> {t.dashboard.compared}</span>
     </span>
   );
 }
@@ -48,9 +51,10 @@ function Sparkline({ scores }: { scores: readonly number[] }) {
 }
 
 function AverageTile({ average }: { average: AverageScore }) {
+  const t = useMessages();
   const count = average.scores.length;
   return (
-    <Tile id="stat-average" Icon={Target} label="Average score">
+    <Tile id="stat-average" Icon={Target} label={t.dashboard.average}>
       <p className="db-stat-row">
         {average.average === null ? (
           <span className="db-stat-value">—</span>
@@ -64,26 +68,28 @@ function AverageTile({ average }: { average: AverageScore }) {
       </p>
       {count >= 2 ? <Sparkline scores={average.scores} /> : <div aria-hidden="true" className="h-[34px]" />}
       <p className={CAPTION}>
-        {count === 0 ? "No graded attempts yet" : count === 1 ? "Last graded attempt" : `Last ${count} graded attempts`}
+        {count === 0 ? t.dashboard.noneGraded : t.dashboard.lastGraded(count)}
       </p>
     </Tile>
   );
 }
 
 function DoneTile({ done }: { done: PracticesDone }) {
+  const t = useMessages();
+  const { doneParts } = t.dashboard;
   const parts = [
-    `${done.practices} ${done.practices === 1 ? "practice" : "practices"}`,
-    `${done.tests} ${done.tests === 1 ? "Test" : "Tests"}`,
-    ...(done.finalExams > 0 ? [`${done.finalExams} Ujian Akhir`] : []),
+    doneParts.practices(done.practices),
+    doneParts.tests(done.tests),
+    ...(done.finalExams > 0 ? [doneParts.finalExams(done.finalExams)] : []),
   ];
   return (
-    <Tile id="stat-done" Icon={Check} label="Practices done">
+    <Tile id="stat-done" Icon={Check} label={t.dashboard.done}>
       <p className="db-stat-row">
         <span className="db-stat-value">{done.total}</span>
         {done.last7Days > 0 && (
           <span data-slot="done-last-7" className="db-tag db-tag-primary">
             +{done.last7Days}
-            <span className="max-sm:sr-only"> last 7 days</span>
+            <span className="max-sm:sr-only"> {t.dashboard.last7Days}</span>
           </span>
         )}
       </p>
@@ -92,23 +98,24 @@ function DoneTile({ done }: { done: PracticesDone }) {
         {done.tests > 0 && <i data-kind="test" style={{ flex: done.tests }} />}
         {done.finalExams > 0 && <i data-kind="final" style={{ flex: done.finalExams }} />}
       </div>
-      <p className={CAPTION}>All time · {parts.join(" · ")}</p>
+      <p className={CAPTION}>{[t.dashboard.allTime, ...parts].join(" · ")}</p>
     </Tile>
   );
 }
 
-const weekday = (date: string, style: "narrow" | "long") =>
-  new Intl.DateTimeFormat("en-US", { weekday: style, timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
+const weekday = (t: Messages, date: string, style: "narrow" | "long") =>
+  new Intl.DateTimeFormat(t.locale, { weekday: style, timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
 
 function TimeTile({ time, frozenDays }: { time: PracticeTime; frozenDays: readonly string[] }) {
+  const t = useMessages();
   const peak = Math.max(...time.days.map((day) => day.seconds));
   const last = time.days.length - 1;
   return (
-    <Tile id="stat-time" Icon={Timer} label="Practice time">
+    <Tile id="stat-time" Icon={Timer} label={t.dashboard.time}>
       <p className="db-stat-row">
-        <span className="db-stat-value">{practiceTimeLabel(time.seconds)}</span>
+        <span className="db-stat-value">{t.common.duration(practiceMinutes(time.seconds))}</span>
       </p>
-      <ol aria-label="Practice time per day" className="db-bars">
+      <ol aria-label={t.dashboard.timePerDay} className="db-bars">
         {time.days.map((day, index) => {
           const state = day.seconds > 0 ? (day.seconds === peak ? "peak" : "some") : frozenDays.includes(day.date) ? "frozen" : "none";
           return (
@@ -116,15 +123,16 @@ function TimeTile({ time, frozenDays }: { time: PracticeTime; frozenDays: readon
               <span aria-hidden="true" className="db-bar-slot">
                 <i style={day.seconds > 0 ? { height: `${Math.max(12, Math.round((day.seconds / peak) * 100))}%` } : undefined} />
               </span>
-              <span aria-hidden="true">{weekday(day.date, "narrow")}</span>
+              <span aria-hidden="true">{weekday(t, day.date, "narrow")}</span>
               <span className="sr-only">
-                {index === last ? "Today" : weekday(day.date, "long")}: {state === "frozen" ? "frozen" : practiceTimeLabel(day.seconds)}
+                {index === last ? t.common.today : weekday(t, day.date, "long")}:{" "}
+                {state === "frozen" ? t.streak.dayStatus.frozen : t.common.duration(practiceMinutes(day.seconds))}
               </span>
             </li>
           );
         })}
       </ol>
-      <p className={CAPTION}>Last 7 days</p>
+      <p className={CAPTION}>{t.dashboard.last7DaysLine}</p>
     </Tile>
   );
 }

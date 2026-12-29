@@ -3,21 +3,15 @@
 import { Check, ChevronRight, Lightbulb, Trophy } from "lucide-react";
 import { useRef, useState, type CSSProperties } from "react";
 import { flushSync } from "react-dom";
+import { useMessages } from "#messages";
 import { EmptyBox } from "@/components/pages/empty-box";
 import { ChipRow, FilterChip } from "@/components/pages/filter-chips";
 import { isPassingScore } from "@/core/grading/result";
-import { FINAL_EXAM_NAME, hintLabel, type HistoryKind } from "@/core/progress";
-import { historyMessages } from "@/messages/id";
+import type { HistoryKind } from "@/core/progress";
 import type { HistoryRow } from "./history-rows";
 
 /** Rows shown at first, and added by each "Show more". */
 export const HISTORY_STEP = 20;
-
-const CHIPS: { kind: HistoryKind; label: string; lang?: string }[] = [
-  { kind: "practice", label: "Practice" },
-  { kind: "test", label: "Test" },
-  { kind: "final", label: FINAL_EXAM_NAME, lang: "id" },
-];
 
 /** Consecutive rows of one day (rows come newest first). */
 function byDay(rows: readonly HistoryRow[]): HistoryRow[][] {
@@ -42,6 +36,12 @@ function band(score: number): "hi" | "mid" | "lo" {
  * day; another filter starts from the newest ones again.
  */
 export function HistoryView({ rows }: { rows: readonly HistoryRow[] }) {
+  const t = useMessages();
+  const chips: { kind: HistoryKind; label: string }[] = [
+    { kind: "practice", label: t.history.practice },
+    { kind: "test", label: t.item.test },
+    { kind: "final", label: t.finalExam.name },
+  ];
   const [kind, setKind] = useState<HistoryKind | "all">("all");
   const [limit, setLimit] = useState(HISTORY_STEP);
   const listRef = useRef<HTMLDivElement>(null);
@@ -55,27 +55,27 @@ export function HistoryView({ rows }: { rows: readonly HistoryRow[] }) {
 
   return (
     <>
-      <ChipRow label="Filter attempts">
+      <ChipRow label={t.history.filter}>
         <FilterChip pressed={kind === "all"} count={rows.length} onClick={() => choose("all")}>
-          All
+          {t.common.all}
         </FilterChip>
-        {CHIPS.map((chip) => (
+        {chips.map((chip) => (
           <FilterChip key={chip.kind} pressed={kind === chip.kind} count={rows.filter((row) => row.kind === chip.kind).length} onClick={() => choose(chip.kind)}>
-            <span lang={chip.lang}>{chip.label}</span>
+            {chip.label}
           </FilterChip>
         ))}
       </ChipRow>
       {found.length === 0 ? (
-        <EmptyBox message={historyMessages.noneInFilter} data-slot="history-none">
+        <EmptyBox message={t.history.noneInFilter} data-slot="history-none">
           <button type="button" onClick={() => choose("all")} className="pg-link pg-tap">
-            Show all attempts
+            {t.history.showAll}
           </button>
         </EmptyBox>
       ) : (
         <div ref={listRef} data-slot="history-list" className="flex flex-col gap-5">
           {byDay(shown).map((day) => (
             <section key={day[0].day} aria-labelledby={`history-${day[0].day}`} className="flex flex-col gap-2.5">
-              <h2 id={`history-${day[0].day}`} lang={/^(Today|Yesterday)$/.test(day[0].dayLabel) ? undefined : "id"} className="st-label hy-day">
+              <h2 id={`history-${day[0].day}`} className="st-label hy-day">
                 {day[0].dayLabel}
               </h2>
               <ul className="flex flex-col gap-2">
@@ -92,7 +92,7 @@ export function HistoryView({ rows }: { rows: readonly HistoryRow[] }) {
       {found.length > 0 && (
         <p className="text-center text-xs leading-[1.4] font-medium text-muted-foreground">
           <span aria-live="polite" data-slot="history-count">
-            Showing {shown.length} of {found.length}
+            {t.history.showing(shown.length, found.length)}
           </span>
           {found.length > limit && (
             <>
@@ -106,7 +106,7 @@ export function HistoryView({ rows }: { rows: readonly HistoryRow[] }) {
                 }}
                 className="pg-link pg-tap"
               >
-                Show more
+                {t.history.showMore}
               </button>
             </>
           )}
@@ -117,6 +117,7 @@ export function HistoryView({ rows }: { rows: readonly HistoryRow[] }) {
 }
 
 function Row({ row }: { row: HistoryRow }) {
+  const t = useMessages();
   return (
     <a href={row.href} aria-label={row.accessibleName} data-slot="history-row" className="hy-row">
       <span data-band={band(row.score)} className="hy-score" style={{ "--p": row.score } as CSSProperties}>
@@ -125,11 +126,7 @@ function Row({ row }: { row: HistoryRow }) {
       <span className="min-w-0">
         <b className="block">{row.label}</b>
         <span className="block text-[12.5px] text-muted-foreground">
-          {row.levelName && (
-            <>
-              <span lang="id">{row.levelName}</span> ·{" "}
-            </>
-          )}
+          {row.levelName && `${row.levelName} · `}
           {row.clock}
         </span>
       </span>
@@ -138,25 +135,25 @@ function Row({ row }: { row: HistoryRow }) {
           {row.passed && (
             <span className="hy-pill bg-success-soft text-success">
               <Check aria-hidden="true" />
-              Passed
+              {t.history.passed}
             </span>
           )}
           {row.newRecord && (
             <span className="hy-pill bg-streak-soft text-streak">
               <Trophy aria-hidden="true" />
-              New record
+              {t.results.newRecord}
             </span>
           )}
           {row.hints > 0 && (
             <span className="hy-pill bg-warning-soft text-warning">
               <Lightbulb aria-hidden="true" />
-              {hintLabel(row.hints)}
+              {t.hint.count(row.hints)}
             </span>
           )}
         </span>
       )}
       <span data-slot="history-time" className="hy-time">
-        {row.time} <span>time</span>
+        {row.time} <span>{t.results.time}</span>
       </span>
       <ChevronRight aria-hidden="true" className="hy-go" />
     </a>

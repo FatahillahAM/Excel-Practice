@@ -798,11 +798,6 @@ export function kindFromItemId(id: string): LevelItemKind | null {
   return itemFromId(id)?.kind ?? null;
 }
 
-/** UI label of an item: "Practice 1", "Test". */
-export function itemLabel(item: Pick<LevelItem, "kind" | "number">): string {
-  return item.kind === "practice" ? `Practice ${item.number}` : "Test";
-}
-
 /** A piece of Materi text: plain Indonesian, a formula/cell/menu (`` `…` ``), or a key (`[[…]]`). */
 export type MateriSegment = { kind: "text" | "code" | "key"; value: string };
 

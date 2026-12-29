@@ -1,14 +1,15 @@
 import type { ReactNode } from "react";
+import { useMessages } from "#messages";
 import { PageHeader } from "@/components/pages/page-header";
-import { practiceTimeLabel, type HistoryStats } from "@/core/progress";
+import { practiceMinutes, type HistoryStats } from "@/core/progress";
 import { PASS_SCORE } from "@/core/grading/result";
-import { historyMessages } from "@/messages/id";
 import type { HistoryRow } from "./history-rows";
 
 /** The header card of /history, in every state of the page. */
 export function HistoryHeader({ children }: { children?: ReactNode }) {
+  const t = useMessages();
   return (
-    <PageHeader title="History" intro={historyMessages.intro}>
+    <PageHeader title={t.nav.history} intro={t.history.intro}>
       {children}
     </PageHeader>
   );
@@ -16,11 +17,12 @@ export function HistoryHeader({ children }: { children?: ReactNode }) {
 
 /** The header's four numbers, over every attempt listed. */
 export function HistoryNumbers({ stats }: { stats: HistoryStats }) {
+  const t = useMessages();
   const cells = [
-    { value: stats.count, label: stats.count === 1 ? "Graded attempt" : "Graded attempts" },
-    { value: stats.average, label: "Average score" },
-    { value: stats.perfect, label: stats.perfect === 1 ? "Score of 100" : "Scores of 100" },
-    { value: practiceTimeLabel(stats.seconds), label: "Time practised" },
+    { value: stats.count, label: t.history.graded(stats.count) },
+    { value: stats.average, label: t.history.average },
+    { value: stats.perfect, label: t.history.perfect(stats.perfect) },
+    { value: t.common.duration(practiceMinutes(stats.seconds)), label: t.history.time },
   ];
   return (
     <div data-slot="history-stats" className="hy-stats">
@@ -41,25 +43,24 @@ export const TREND_COUNT = 14;
  * score as a dashed line. `rows` is newest first.
  */
 export function HistoryTrend({ rows }: { rows: readonly HistoryRow[] }) {
+  const t = useMessages();
   const shown = rows.slice(0, TREND_COUNT).reverse();
   const scores = shown.map((row) => row.score);
   const [low, high] = [Math.min(...scores), Math.max(...scores)];
-  const title = shown.length === 1 ? "Last attempt" : `Last ${shown.length} attempts`;
-  const range = low === high ? `${shown.length === 1 ? "" : "all "}${low}` : `between ${low} and ${high}`;
   return (
     <section aria-labelledby="history-trend" className="db-card hy-trend">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="history-trend" className="st-label">
-          {title}
+          {t.history.last(shown.length)}
         </h2>
         {shown.some((row) => row.kind !== "practice") && (
           <span className="flex items-center gap-1.5 text-xs leading-[1.4] font-medium text-muted-foreground">
             <span aria-hidden="true" className="hy-key" />
-            {shown.some((row) => row.kind === "final") ? "Test and Ujian Akhir" : "Test"}
+            {shown.some((row) => row.kind === "final") ? t.history.testAndFinal : t.item.test}
           </span>
         )}
       </div>
-      <div role="img" aria-label={`Scores of the ${title.toLowerCase()}, ${range}`} className="hy-bars">
+      <div role="img" aria-label={t.history.trend(shown.length, low, high)} className="hy-bars">
         <span className="hy-line" style={{ bottom: `${PASS_SCORE}%` }}>
           {PASS_SCORE}
         </span>

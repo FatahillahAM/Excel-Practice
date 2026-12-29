@@ -7,13 +7,14 @@ import {
   applyPreferenceAttributes,
   finishSave,
   startSave,
+  type Lang,
   type Preferences,
   type ReduceMotion,
   type SaveState,
   type SaveTracker,
   type Theme,
 } from "@/lib/preferences";
-import { saveReduceMotion, saveTheme, type PreferenceResult } from "@/lib/preferences-actions";
+import { saveLang, saveReduceMotion, saveTheme, type PreferenceResult } from "@/lib/preferences-actions";
 
 export type { SaveState };
 
@@ -22,10 +23,13 @@ type Key = keyof Preferences;
 type PreferencesContextValue = {
   theme: Theme;
   reduceMotion: ReduceMotion;
+  /** The language chosen; the texts follow once the save has rendered the page again. */
+  lang: Lang;
   /** How the last save of each preference went, for the Settings card it belongs to. */
   saveStates: Record<Key, SaveState>;
   setTheme: (theme: Theme) => void;
   setReduceMotion: (on: boolean) => void;
+  setLang: (lang: Lang) => void;
 };
 
 const PreferencesContext = createContext<PreferencesContextValue | null>(null);
@@ -39,12 +43,12 @@ const PreferencesContext = createContext<PreferencesContextValue | null>(null);
  */
 export function PreferencesProvider({ initial, children }: { initial: Preferences; children: React.ReactNode }) {
   const [preferences, setPreferences] = useState<Preferences>(initial);
-  const [saveStates, setSaveStates] = useState<Record<Key, SaveState>>({ theme: "idle", reduceMotion: "idle" });
+  const [saveStates, setSaveStates] = useState<Record<Key, SaveState>>({ theme: "idle", reduceMotion: "idle", lang: "idle" });
   /** What <html> shows now (read by async callbacks). */
   const current = useRef<Preferences>(initial);
   /** What the cookie holds: the value a failed save reverts to. */
   const stored = useRef<Preferences>(initial);
-  const perKey = useRef<Record<Key, SaveTracker>>({ theme: INITIAL_SAVE, reduceMotion: INITIAL_SAVE });
+  const perKey = useRef<Record<Key, SaveTracker>>({ theme: INITIAL_SAVE, reduceMotion: INITIAL_SAVE, lang: INITIAL_SAVE });
 
   function show(next: Preferences) {
     current.current = next;
@@ -86,6 +90,7 @@ export function PreferencesProvider({ initial, children }: { initial: Preference
   const value: PreferencesContextValue = {
     theme: preferences.theme,
     reduceMotion: preferences.reduceMotion,
+    lang: preferences.lang,
     saveStates,
     setTheme: (theme) => change("theme", theme, () => saveTheme(theme)),
     // `system` (switch off) writes no attribute: the OS media query decides alone.
@@ -93,6 +98,7 @@ export function PreferencesProvider({ initial, children }: { initial: Preference
       const next: ReduceMotion = on ? "on" : "system";
       change("reduceMotion", next, () => saveReduceMotion(next));
     },
+    setLang: (lang) => change("lang", lang, () => saveLang(lang)),
   };
 
   return <PreferencesContext value={value}>{children}</PreferencesContext>;

@@ -26,7 +26,7 @@ El Zavier betah membuka aplikasi tiap hari: Dashboard langsung menunjukkan apa y
 - R4: halaman Materi, History, Records, Tips & Trick dan Settings diperbarui mengikuti mockup yang disetujui user.
 - R5: klik Logout membuka dialog konfirmasi sebelum keluar.
 - R6: semua halaman nyaman di HP (lebar 360 px ke atas) dan menghormati prefers-reduced-motion.
-- R7: aturan bahasa UI (SPEC) tetap berlaku: judul, tombol, label Inggris; penjelasan dan pesan Indonesia santai.
+- R7: teks aplikasi ada dalam dua bahasa, Indonesia (awal) dan English, dipilih di Settings per perangkat (9.9); isi belajar (Materi, soal, petunjuk, Tips, alasan jawaban salah) dan isi file Excel masih Indonesia; nama menu, fungsi, dan shortcut Excel tetap persis seperti Excel berbahasa Inggris.
 
 ## Done when
 

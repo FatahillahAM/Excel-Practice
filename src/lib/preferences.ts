@@ -1,13 +1,15 @@
 /**
  * Per-device preferences (ARCHITECTURE-SPINE › Consistency Conventions ›
- * Preferences): Theme and Reduce motion live in cookies the server reads to
- * set `data-theme` / `data-motion` on <html> before first paint. Pure: no IO,
+ * Preferences): Theme, Reduce motion and Language live in cookies the server
+ * reads to set `data-theme` / `data-motion` / `lang` on <html> before first
+ * paint. Pure: no IO,
  * no framework imports; the Server Actions in `preferences-actions.ts` and the
  * layouts wire it to `next/headers`.
  */
 
 export const THEME_COOKIE = "theme";
 export const REDUCE_MOTION_COOKIE = "reduce_motion";
+export const LANG_COOKIE = "lang";
 
 export const THEMES = ["dark", "light"] as const;
 export type Theme = (typeof THEMES)[number];
@@ -21,7 +23,12 @@ export const REDUCE_MOTION_VALUES = ["on", "system"] as const;
 export type ReduceMotion = (typeof REDUCE_MOTION_VALUES)[number];
 export const DEFAULT_REDUCE_MOTION: ReduceMotion = "system";
 
-export type Preferences = { theme: Theme; reduceMotion: ReduceMotion };
+/** The language of the app's own texts (9.9); learning content stays Indonesian. */
+export const LANGS = ["id", "en"] as const;
+export type Lang = (typeof LANGS)[number];
+export const DEFAULT_LANG: Lang = "id";
+
+export type Preferences = { theme: Theme; reduceMotion: ReduceMotion; lang: Lang };
 
 /** One year, in seconds. */
 export const PREFERENCE_MAX_AGE = 60 * 60 * 24 * 365;
@@ -34,6 +41,10 @@ export function isReduceMotion(value: unknown): value is ReduceMotion {
   return typeof value === "string" && (REDUCE_MOTION_VALUES as readonly string[]).includes(value);
 }
 
+export function isLang(value: unknown): value is Lang {
+  return typeof value === "string" && (LANGS as readonly string[]).includes(value);
+}
+
 /** The `theme` cookie value; anything missing or unknown is dark. */
 export function parseTheme(raw: string | null | undefined): Theme {
   return isTheme(raw) ? raw : DEFAULT_THEME;
@@ -44,16 +55,22 @@ export function parseReduceMotion(raw: string | null | undefined): ReduceMotion 
   return isReduceMotion(raw) ? raw : DEFAULT_REDUCE_MOTION;
 }
 
-/** Both preferences from a cookie lookup (e.g. `name => store.get(name)?.value`). */
+/** The `lang` cookie value; anything missing or unknown is Indonesian. */
+export function parseLang(raw: string | null | undefined): Lang {
+  return isLang(raw) ? raw : DEFAULT_LANG;
+}
+
+/** Every preference from a cookie lookup (e.g. `name => store.get(name)?.value`). */
 export function parsePreferences(get: (name: string) => string | undefined): Preferences {
   return {
     theme: parseTheme(get(THEME_COOKIE)),
     reduceMotion: parseReduceMotion(get(REDUCE_MOTION_COOKIE)),
+    lang: parseLang(get(LANG_COOKIE)),
   };
 }
 
 export type PreferenceCookie = {
-  name: typeof THEME_COOKIE | typeof REDUCE_MOTION_COOKIE;
+  name: typeof THEME_COOKIE | typeof REDUCE_MOTION_COOKIE | typeof LANG_COOKIE;
   value: string;
   options: {
     path: "/";
@@ -75,6 +92,10 @@ export function themeCookie(theme: Theme, secure: boolean): PreferenceCookie {
 
 export function reduceMotionCookie(value: ReduceMotion, secure: boolean): PreferenceCookie {
   return { name: REDUCE_MOTION_COOKIE, value, options: cookieOptions(secure) };
+}
+
+export function langCookie(lang: Lang, secure: boolean): PreferenceCookie {
+  return { name: LANG_COOKIE, value: lang, options: cookieOptions(secure) };
 }
 
 /** `data-theme` always; `data-motion="reduce"` only when the switch is on. */

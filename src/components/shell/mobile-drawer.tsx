@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
+import { useMessages } from "#messages";
 import { Menu } from "lucide-react";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import type { CurriculumSummary } from "@/core/progress";
@@ -15,6 +16,7 @@ import { SidebarContent } from "./sidebar-content";
  * Log out closes the drawer and opens the confirm dialog.
  */
 export function MobileDrawer({ summary = null }: { summary?: CurriculumSummary | null }) {
+  const t = useMessages();
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   const [shownPath, setShownPath] = useState(pathname);
@@ -42,7 +44,7 @@ export function MobileDrawer({ summary = null }: { summary?: CurriculumSummary |
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger
         ref={triggerRef}
-        aria-label="Open menu"
+        aria-label={t.nav.openMenu}
         className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-md border border-border bg-card text-foreground lg:hidden"
       >
         <Menu aria-hidden="true" className="size-[18px]" strokeWidth={1.9} />
@@ -58,7 +60,7 @@ export function MobileDrawer({ summary = null }: { summary?: CurriculumSummary |
           first.focus();
         }}
       >
-        <SheetTitle className="sr-only">Menu</SheetTitle>
+        <SheetTitle className="sr-only">{t.nav.menu}</SheetTitle>
         {/* Scrolls inside, so the panel itself does not clip its overshoot strip. */}
         <div className="min-h-0 flex-1 overflow-y-auto px-4 py-[22px]">
           <SidebarContent

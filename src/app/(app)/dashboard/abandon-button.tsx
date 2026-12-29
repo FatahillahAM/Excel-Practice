@@ -2,6 +2,7 @@
 
 import { unstable_rethrow } from "next/navigation";
 import { useActionState, useEffect, useRef, useState } from "react";
+import { useMessages } from "#messages";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -13,7 +14,6 @@ import {
   AlertDialogTrigger,
   alertDialogButton,
 } from "@/components/ui/alert-dialog";
-import { attemptMessages } from "@/messages/id";
 import { abandonAttempt, type AbandonState } from "./abandon-actions";
 
 const INITIAL: AbandonState = { status: "idle" };
@@ -38,6 +38,7 @@ export function AbandonButton({
   /** The page `<h1>` (`tabIndex={-1}`) that takes focus once the attempt is abandoned. */
   focusAfterId: string;
 }) {
+  const t = useMessages();
   const [open, setOpen] = useState(false);
   /** An error from an earlier try stays hidden after the dialog is opened again, until the next try. */
   const [stale, setStale] = useState(false);
@@ -86,7 +87,7 @@ export function AbandonButton({
         setOpen(next);
       }}
     >
-      <AlertDialogTrigger className={`${alertDialogButton.outline} flex-1`}>Abandon</AlertDialogTrigger>
+      <AlertDialogTrigger className={`${alertDialogButton.outline} flex-1`}>{t.attempt.abandon}</AlertDialogTrigger>
       <AlertDialogContent
         onEscapeKeyDown={(event) => pending && event.preventDefault()}
         onCloseAutoFocus={(event) => {
@@ -97,20 +98,20 @@ export function AbandonButton({
       >
         <AlertDialogHeader>
           {/* radix wires the title to aria-labelledby and the description, which names the attempt, to aria-describedby. */}
-          <AlertDialogTitle>Abandon this attempt?</AlertDialogTitle>
+          <AlertDialogTitle>{t.attempt.abandonTitle}</AlertDialogTitle>
           <AlertDialogDescription>
             <span className="block font-bold text-foreground">{attemptTitle}</span>{" "}
-            <span lang="id">{attemptMessages.abandonBody}</span>
+            {t.attempt.abandonBody}
           </AlertDialogDescription>
         </AlertDialogHeader>
-        <div id={errorId} role="alert" lang="id" className="min-h-5 text-xs leading-[1.4] font-medium text-destructive">
-          {showError && attemptMessages.abandonFailed}
+        <div id={errorId} role="alert" className="min-h-5 text-xs leading-[1.4] font-medium text-destructive">
+          {showError && t.attempt.abandonFailed}
         </div>
         <form action={formAction}>
           <input type="hidden" name="attemptId" value={attemptId} />
           <AlertDialogFooter>
             <AlertDialogCancel type="button" disabled={pending}>
-              Cancel
+              {t.attempt.abandonCancel}
             </AlertDialogCancel>
             <button
               type="submit"
@@ -118,7 +119,7 @@ export function AbandonButton({
               aria-describedby={errorId}
               className={alertDialogButton.destructive}
             >
-              {pending ? "Abandoning…" : "Abandon"}
+              {pending ? t.attempt.abandoning : t.attempt.abandonConfirm}
             </button>
           </AlertDialogFooter>
         </form>

@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { getMessages } from "@/messages/server";
 import { surfaceTitle } from "@/components/shell/nav-items";
 import { RecordsList, RecordsSkeleton } from "./records-list";
 
-export const metadata: Metadata = { title: surfaceTitle("Records") };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: surfaceTitle((await getMessages()).nav.records) };
+}
 
 /**
  * Records (CAP-11): the best time per item, derived per request from the

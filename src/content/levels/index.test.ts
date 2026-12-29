@@ -7,7 +7,6 @@ import {
   INSTRUCTIONS_CELLS,
   ITEM_ID_RE,
   LOAD_CHECK_SEED,
-  itemLabel,
   levelModuleSchema,
   SNAPSHOT_VERSION,
   tipSchema,
@@ -99,7 +98,6 @@ describe("level registry", () => {
     const found = findItem("L01-P1");
     expect(found?.level.id).toBe("01-fondasi");
     expect(found?.item).toMatchObject({ id: "L01-P1", kind: "practice", number: 1 });
-    expect(itemLabel(found!.item)).toBe("Practice 1");
     expect(findItem("L01-P5")?.item).toMatchObject({ id: "L01-P5", kind: "practice", number: 5 });
     expect(findItem("L01-P6")).toBeNull();
     expect(findItem("L02-P1")?.level.id).toBe("02-logika");
@@ -484,7 +482,6 @@ describe("defineLevelModule (load-time checks)", () => {
   it("accepts the Test as item 6, and a Next level without scenarios", () => {
     const test = { ...practice1, id: "L01-T", kind: "test" as const, number: 6, materi: undefined };
     expect(() => defineLevelModule({ ...validLevel, items: [practice1, test] })).not.toThrow();
-    expect(itemLabel({ kind: "test", number: 6 })).toBe("Test");
     expect(() => defineLevelModule({ ...validLevel, phase: "next", scenarios: [], items: [] })).not.toThrow();
   });
 });

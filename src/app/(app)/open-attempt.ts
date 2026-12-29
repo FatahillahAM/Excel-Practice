@@ -3,11 +3,12 @@ import { unstable_rethrow } from "next/navigation";
 import { findOpenAttempt, type Attempt } from "@/adapters/supabase/attempts";
 import { getSessionUser } from "@/adapters/supabase/auth";
 import { createClient } from "@/adapters/supabase/server";
-import { itemLabel } from "@/core/content/level-module";
 import { elapsedSeconds } from "@/core/services/attempts";
 import { closeIfExpired } from "@/app/api/attempts/lazy-close";
-import { finalExamLabel, findItem } from "@/content/levels";
+import { findItem } from "@/content/levels";
+import type { Messages } from "@/messages";
 import { formatElapsed } from "./exam/[attemptId]/exam-time";
+import { itemName } from "./item-name";
 
 /** The user's attempt in progress as read at render, with the server's seconds since Start (AD-8). */
 export interface OpenAttempt {
@@ -61,22 +62,22 @@ export const loadOpenAttempt = cache(async (): Promise<OpenAttempt | null | "fai
 });
 
 /** "Practice 1 · Level 1": the item, then its level (mockup order). */
-export function attemptTitle(itemId: string): string {
+export function attemptTitle(t: Messages, itemId: string): string {
   const found = findItem(itemId);
-  return found ? `${itemLabel(found.item)} · Level ${found.level.number}` : (finalExamLabel(itemId) ?? itemId);
+  return found ? `${t.item.of(found.item)} · Level ${found.level.number}` : (itemName(t, itemId) ?? itemId);
 }
 
 /** The Attempt Card's text and link for an attempt in progress with `elapsed` seconds since Start. */
-export function attemptCardView(attempt: Pick<Attempt, "id" | "itemId" | "status">, elapsed: number): AttemptCardView {
+export function attemptCardView(t: Messages, attempt: Pick<Attempt, "id" | "itemId" | "status">, elapsed: number): AttemptCardView {
   const time = attempt.status === "open" ? formatElapsed(elapsed) : null;
   return {
-    title: attemptTitle(attempt.itemId),
+    title: attemptTitle(t, attempt.itemId),
     caption:
       time !== null
-        ? "since Start"
+        ? t.attempt.sinceStart
         : attempt.status === "grading_failed"
-          ? "File received — grading failed."
-          : "File received — grading…",
+          ? t.exam.receivedFailed
+          : t.exam.received,
     time,
     resumeHref: `/exam/${attempt.id}`,
   };
