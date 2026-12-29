@@ -306,7 +306,7 @@ Nama menu Windows, browser, dan Excel tetap Inggris di kedua bahasa.
 | Kalau masih muncul bar merah "Microsoft has blocked macros…": tutup Excel, klik kanan file → [Properties > General], centang [Unblock], klik [OK], lalu buka lagi. | If the red bar "Microsoft has blocked macros…" still appears: close Excel, right-click the file → [Properties > General], tick [Unblock], click [OK], then open it again. |
 | Masih diblokir? Upload muncul di halaman pengerjaan setelah klik Mulai. | Still blocked? Upload appears on the exam screen after Start. |
 
-## 13. Tambahan saat build (belum disetujui)
+## 13. Tambahan saat build (disetujui user 2026-12-29)
 
 Teks yang belum ada di daftar di atas. Sebagian besar hanya dibaca pembaca layar.
 
