@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { unstable_rethrow } from "next/navigation";
 import { findOpenAttempt, type Attempt } from "@/adapters/supabase/attempts";
 import { getSessionUser } from "@/adapters/supabase/auth";
@@ -36,9 +37,9 @@ export interface AttemptCardView {
  * Dashboard's Attempt Card and the /levels Start lock share. `null` without
  * one (or without a session: the proxy sends those to Login, and Start's
  * action redirects); `"failed"` when the database could not answer (already
- * logged) or anything threw.
+ * logged) or anything threw. `cache()`: the Dashboard's sections share one read.
  */
-export async function loadOpenAttempt(): Promise<OpenAttempt | null | "failed"> {
+export const loadOpenAttempt = cache(async (): Promise<OpenAttempt | null | "failed"> => {
   try {
     const user = await getSessionUser();
     if (!user) return null;
@@ -57,7 +58,7 @@ export async function loadOpenAttempt(): Promise<OpenAttempt | null | "failed"> 
     console.error(JSON.stringify({ event: "attempt.load_open_failed", name: (error as Error)?.name ?? "unknown" }));
     return "failed";
   }
-}
+});
 
 /** "Practice 1 · Level 1": the item, then its level (mockup order). */
 export function attemptTitle(itemId: string): string {

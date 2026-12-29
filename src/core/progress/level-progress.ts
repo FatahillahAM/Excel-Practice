@@ -4,7 +4,7 @@ import { isPassingScore, resultSchema } from "@/core/grading";
 /**
  * The progress model (AD-7): derived per request from the user's graded
  * attempts, never stored. `toGradedAttempts` is the one parse of the shared
- * read (`listProgressAttempts`) that the Level Path, streak (4.2), gates
+ * read (`listProgressAttempts`) that the level states, streak (4.2), gates
  * (4.3) and records (4.4) build on; `levelProgress` turns it into the state
  * of every curriculum level.
  */

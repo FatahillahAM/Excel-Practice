@@ -12,7 +12,9 @@ export interface TipSourceRow {
 /** One card of the Tips & Tricks collection. */
 export interface CollectedTip {
   tip: Tip;
-  /** The level of the newest attempt's item; `null` when the item is not in the registry. */
+  /** The newest attempt's item (where the Tip comes from). */
+  itemId: string;
+  /** The level of that item; `null` when the item is not in the registry. */
   levelNumber: number | null;
 }
 
@@ -37,7 +39,7 @@ export function tipsCollection(rows: readonly TipSourceRow[], levelOf: (itemId: 
       const tip = question.tip;
       if (!tip || seen.has(tip.id)) continue;
       seen.add(tip.id);
-      out.push({ tip, levelNumber });
+      out.push({ tip, itemId: row.itemId, levelNumber });
     }
   }
   return out;
@@ -63,4 +65,28 @@ export function tipLevels(tips: readonly CollectedTip[]): number[] {
   const levels = new Set<number>();
   for (const { levelNumber } of tips) if (levelNumber !== null) levels.add(levelNumber);
   return [...levels].sort((a, b) => a - b);
+}
+
+/** A stable 32-bit hash of `text` (FNV-1a with a final mix). */
+function hash(text: string): number {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
+  h = Math.imul(h ^ (h >>> 16), 0x85ebca6b);
+  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
+  return (h ^ (h >>> 16)) >>> 0;
+}
+
+/**
+ * The Tip of the day (`[0]`) and the ones "Another tip" goes through, at most
+ * `limit`: the Tips ordered by a hash of the local date and their id. The same
+ * date gives the same order whatever the collection's order, and a Tip
+ * collected during the day rarely takes the first place. `[]` without Tips
+ * (nothing is made up: the Dashboard then says there are none yet).
+ */
+export function dailyTips(tips: readonly CollectedTip[], date: string, limit = Infinity): CollectedTip[] {
+  return tips
+    .map((entry) => ({ entry, rank: hash(`${date}|${entry.tip.id}`) }))
+    .sort((a, b) => a.rank - b.rank || (a.entry.tip.id < b.entry.tip.id ? -1 : 1))
+    .slice(0, limit)
+    .map(({ entry }) => entry);
 }

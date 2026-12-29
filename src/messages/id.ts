@@ -33,7 +33,36 @@ export const shellMessages = {
   preferenceSaveFailed: "Pengaturan belum tersimpan. Coba lagi, ya.",
 } as const;
 
-/** Streak Hero and Use freeze (4.2; illustrative). */
+/** The Dashboard (9.4): the line under the title and the cards' explanations (mockup `refresh/dashboard.html`). */
+export const dashboardMessages = {
+  /** The line under the title. `part` is "pagi ini" … "malam ini" (`dayPart`). */
+  line: {
+    /** No graded attempt yet. */
+    welcome: (part: string) => `Selamat datang! Satu latihan ${part} cukup buat mulai streak.`,
+    keepStreak: (part: string, days: number) => `Satu latihan ${part} cukup buat jaga streak ${days} hari.`,
+    startAgain: (part: string) => `Satu latihan ${part} cukup buat mulai streak lagi.`,
+    frozen: "Hari ini pakai freeze, jadi streak tetap aman.",
+    /** `next`: "Practice 4" or "Test". */
+    done: (next: string | null) => (next === null ? "Mantap, streak aman hari ini." : `Mantap, streak aman hari ini. Mau lanjut ${next}?`),
+    finalExam: "Semua level sudah lulus. Tinggal kejar 5 kali lolos Ujian Akhir berturut-turut.",
+  },
+  /** Continue: practices still to do before the Test. */
+  practicesToGo: (toGo: number, level: number) => `Tinggal ${toGo} latihan lagi, lalu Test Level ${level} terbuka.`,
+  practicesAhead: (count: number, level: number) => `Ada ${count} latihan di level ini, lalu Test Level ${level} terbuka.`,
+  /** Continue: the Test is ready. `opens` is "Level 7" or "Ujian Akhir". */
+  testReady: (level: number, opens: string) => `Semua latihan selesai. Lulus Test Level ${level} untuk buka ${opens}.`,
+  testFailed: (level: number, passScore: number) => `Test Level ${level} belum lulus, butuh skor ${passScore}. Coba lagi, ya.`,
+  /** Continue: the Ujian Akhir's rule, and the passes in a row so far. */
+  finalExamRule: (minutes: number, passes: number) =>
+    `Lolos = skor 90 ke atas, tanpa hint, dalam ${minutes} menit.${passes > 0 ? ` Sudah ${passes} kali lolos berturut-turut.` : ""}`,
+  /** Ujian Akhir card. */
+  finalExamGoal: "Lulus setelah 5 kali lolos berturut-turut.",
+  finalExamToGo: (toGo: number) => `${toGo} kali lolos lagi berturut-turut untuk Lulus.`,
+  /** Tip of the day without a collected Tip. */
+  noTips: "Belum ada Tips. Selesaikan latihan pertamamu dulu, ya.",
+} as const;
+
+/** The streak card, the header's Streak Chip and Use freeze (4.2, 9.4). */
 export const streakMessages = {
   /** Why Use freeze is unavailable: this week's 2 freezes are used. */
   quotaUsed: "Jatah freeze minggu ini sudah habis. Jatah baru mulai Senin.",
@@ -41,8 +70,15 @@ export const streakMessages = {
   alreadySafe: "Hari ini sudah aman, nggak perlu freeze.",
   /** Use freeze refused: the day changed (local midnight passed) since the page loaded. */
   dayChanged: "Harinya sudah ganti. Cek streak-mu lagi, ya.",
-  /** Streak Hero the day after a reset (EXPERIENCE.md › System message set › Streak restarted). */
+  /** Streak card the day after a reset (EXPERIENCE.md › System message set › Streak restarted). */
   restarted: "Streak mulai lagi dari 0 — yuk, latihan hari ini.",
+  /** At risk: today is not practised yet. */
+  atRisk: "Belum latihan hari ini. Satu latihan cukup buat jaga streak.",
+  /** No streak (and no reset to report). */
+  noStreak: "Belum ada streak. Satu latihan hari ini cukup buat mulai.",
+  /** Streak Chip popover, under the milestone bar. */
+  milestone: (toGo: number, target: number) =>
+    `${["", "Satu", "Dua", "Tiga", "Empat", "Lima", "Enam", "Tujuh"][toGo] ?? toGo} hari lagi tembus ${target} hari. Jangan putus, ya!`,
   /** Use freeze failed (database or network). */
   freezeFailed: "Freeze belum tersimpan. Coba lagi, ya.",
 } as const;
@@ -102,7 +138,7 @@ export const resultsMessages = {
   question: (number: number) => `Soal ${number}`,
 } as const;
 
-/** Ujian Akhir pass counter and Lulus (7.5; illustrative): Results, the Dashboard's Level Path and the Level Map. The counter itself is a UI label, in English (`finalExamCounterText`). */
+/** Ujian Akhir pass counter and Lulus (7.5; illustrative): Results, the Dashboard and the Level Map. The counter itself is a UI label, in English (`finalExamCounterText`). */
 export const finalExamMessages = {
   /** The status tag once the counter has reached 5 (permanent). */
   lulusTag: "Lulus",

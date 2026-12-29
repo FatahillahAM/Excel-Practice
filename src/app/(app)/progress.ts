@@ -10,11 +10,12 @@ import {
   curriculumSummary,
   finalExamStanding,
   finalExamStandingAt,
-  freezesLeft,
   isNewRecord,
   levelProgress,
+  localDate,
+  practiceStats,
   records,
-  streak,
+  streakOverview,
   toGradedAttempts,
   type CurriculumSummary,
   type FinalExamAttempt,
@@ -23,9 +24,23 @@ import {
   type GradedAttempt,
   type ItemRecord,
   type LevelProgress,
-  type Streak,
+  type PracticeStats,
+  type StreakOverview,
 } from "@/core/progress";
 import { finalExamLabel, findItem, levels } from "@/content/levels";
+import { requestNow } from "@/lib/request-now";
+
+/** The session user, read once per request: every loader here (and the header's Streak Chip) starts from it. */
+const sessionUser = cache(() => getSessionUser());
+
+/** The profile's time zone, once per request. */
+const profileZone = cache(async (userId: string) => readTimeZone(await createClient(), userId));
+
+/** The user's freeze days, once per request. */
+const freezeDays = cache(async (userId: string) => listFreezes(await createClient(), userId));
+
+/** The narrow uncapped read of graded attempts (`listRecordAttempts`), once per request. */
+const recordAttempts = cache(async (userId: string) => listRecordAttempts(await createClient(), userId));
 
 /**
  * Server only: the session user's graded attempts (`listProgressAttempts`,
@@ -37,7 +52,7 @@ import { finalExamLabel, findItem, levels } from "@/content/levels";
  */
 const loadGradedAttempts = cache(async (): Promise<GradedAttempt[] | "failed"> => {
   try {
-    const user = await getSessionUser();
+    const user = await sessionUser();
     if (!user) return [];
     const read = await listProgressAttempts(await createClient(), user.id);
     if (!read.ok) return "failed";
@@ -52,7 +67,7 @@ const loadGradedAttempts = cache(async (): Promise<GradedAttempt[] | "failed"> =
 
 /**
  * Server only: the session user's progress per curriculum level, derived per
- * request from their graded attempts — what the Dashboard's Level Path and
+ * request from their graded attempts — what the Dashboard and
  * /levels share. Without a session, the empty progress. `"failed"` as
  * `loadGradedAttempts`.
  */
@@ -128,10 +143,9 @@ const validScore = (score: unknown): score is number => typeof score === "number
  */
 export async function loadRecords(): Promise<RecordsView | "failed"> {
   try {
-    const user = await getSessionUser();
+    const user = await sessionUser();
     if (!user) return { records: new Map(), progress: levelProgress([], levels), timeZone: RECORDS_FALLBACK_ZONE };
-    const supabase = await createClient();
-    const [read, progress, zone] = await Promise.all([listRecordAttempts(supabase, user.id), loadProgress(), readTimeZone(supabase, user.id)]);
+    const [read, progress, zone] = await Promise.all([recordAttempts(user.id), loadProgress(), profileZone(user.id)]);
     if (!read.ok || progress === "failed") return "failed";
     const attempts: GradedAttempt[] = read.value.flatMap((row) =>
       validScore(row.score) ? [{ id: row.id, itemId: row.itemId, score: row.score, startedAt: row.startedAt, receivedAt: row.receivedAt }] : [],
@@ -157,7 +171,7 @@ export async function loadRecords(): Promise<RecordsView | "failed"> {
  */
 export async function loadNewRecord(itemId: string, attemptId: string): Promise<boolean> {
   try {
-    const user = await getSessionUser();
+    const user = await sessionUser();
     if (!user) return false;
     const read = await listItemDurations(await createClient(), user.id, itemId);
     if (!read.ok) return false;
@@ -169,10 +183,8 @@ export async function loadNewRecord(itemId: string, attemptId: string): Promise<
   }
 }
 
-/** The Streak Hero's view: the streak and this week's freezes left, at the server's `now`. */
-export interface StreakView extends Streak {
-  freezesLeft: number;
-}
+/** What the Dashboard's streak card and the header's Streak Chip show, at the server's `now`. */
+export type StreakView = StreakOverview;
 
 /**
  * Server only: the session user's streak (AD-7, derived per request from
@@ -181,29 +193,79 @@ export interface StreakView extends Streak {
  * days in `profiles.time_zone` at the server's clock). `null` without a session (the
  * proxy sends those to Login). `"failed"` when a read failed (already
  * logged), the profile has no time zone (`streak.time_zone_missing`) or
- * anything threw (an unknown zone included: `streak.load_failed`).
+ * anything threw (an unknown zone included: `streak.load_failed`). `cache()`:
+ * the header's Streak Chip and the Dashboard share one read (call it without
+ * `now`; tests pass one).
  */
-export async function loadStreak(now: Date = new Date()): Promise<StreakView | null | "failed"> {
+export const loadStreak = cache(async (now?: Date): Promise<StreakView | null | "failed"> => {
   try {
-    const user = await getSessionUser();
+    const user = await sessionUser();
     if (!user) return null;
-    const supabase = await createClient();
-    const [zone, days, freezes] = await Promise.all([
-      readTimeZone(supabase, user.id),
-      listStreakDays(supabase),
-      listFreezes(supabase, user.id),
-    ]);
+    const [zone, days, freezes] = await Promise.all([profileZone(user.id), createClient().then(listStreakDays), freezeDays(user.id)]);
     if (!zone.ok || !days.ok || !freezes.ok) return "failed";
     if (zone.timeZone === null) {
       console.error(JSON.stringify({ event: "streak.time_zone_missing" }));
       return "failed";
     }
-    const input = { freezes: freezes.value, now, zone: zone.timeZone };
-    return { ...streak({ ...input, gradedDays: days.value }), freezesLeft: freezesLeft(input) };
+    return streakOverview({ gradedDays: days.value, freezes: freezes.value, now: now ?? requestNow(), zone: zone.timeZone });
   } catch (error) {
     unstable_rethrow(error);
     console.error(JSON.stringify({ event: "streak.load_failed", name: (error as Error)?.name ?? "unknown" }));
     return "failed";
+  }
+});
+
+/** The Dashboard's stat tiles (9.4). */
+export interface StatsView extends PracticeStats {
+  /** Freeze days (`YYYY-MM-DD`), outlined in the practice-time bars; empty when they could not be read (no number depends on them). */
+  frozenDays: string[];
+}
+
+/**
+ * Server only: the Dashboard's statistics (`practiceStats`) from the same
+ * uncapped read as Records (`listRecordAttempts`), with days in the profile's
+ * time zone. `null` without a session. `"failed"` when the attempts or the
+ * zone could not be read (or there is none: a day would be a guess), or
+ * anything threw (`stats.load_failed`).
+ */
+export async function loadStats(now?: Date): Promise<StatsView | null | "failed"> {
+  try {
+    const user = await sessionUser();
+    if (!user) return null;
+    const [read, zone, freezes] = await Promise.all([
+      recordAttempts(user.id),
+      profileZone(user.id),
+      freezeDays(user.id).catch(() => ({ ok: false }) as const),
+    ]);
+    if (!read.ok || !zone.ok || zone.timeZone === null) return "failed";
+    return {
+      ...practiceStats({ attempts: read.value, now: now ?? requestNow(), zone: zone.timeZone }),
+      frozenDays: freezes.ok ? freezes.value : [],
+    };
+  } catch (error) {
+    unstable_rethrow(error);
+    console.error(JSON.stringify({ event: "stats.load_failed", name: (error as Error)?.name ?? "unknown" }));
+    return "failed";
+  }
+}
+
+/**
+ * Server only: the profile's time zone (the streak's), `null` when there is
+ * none or it could not be read: the Dashboard's clock then follows the
+ * device, and the Tip of the day uses `RECORDS_FALLBACK_ZONE`.
+ */
+export async function loadTimeZone(): Promise<string | null> {
+  try {
+    const user = await sessionUser();
+    if (!user) return null;
+    const zone = await profileZone(user.id);
+    if (!zone.ok || zone.timeZone === null) return null;
+    localDate(new Date(), zone.timeZone); // An unknown zone throws here, not while rendering.
+    return zone.timeZone;
+  } catch (error) {
+    unstable_rethrow(error);
+    console.error(JSON.stringify({ event: "profile.zone_failed", name: (error as Error)?.name ?? "unknown" }));
+    return null;
   }
 }
 
@@ -216,7 +278,7 @@ export async function loadStreak(now: Date = new Date()): Promise<StreakView | n
  */
 const loadFinalExamAttempts = cache(async (): Promise<FinalExamAttempt[] | "failed"> => {
   try {
-    const user = await getSessionUser();
+    const user = await sessionUser();
     if (!user) return [];
     const read = await listFinalExamAttempts(await createClient(), user.id);
     return read.ok ? read.value : "failed";

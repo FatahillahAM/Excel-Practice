@@ -58,7 +58,7 @@ export function defaultOpenLevel(progress: readonly LevelProgress[]): LevelProgr
 /**
  * Level Map (EXPERIENCE.md › Level Map; CAP-1, CAP-9, CAP-15): Level 1 →
  * Ujian Akhir and the side track as Level Nodes, states from `levelProgress`
- * only (AD-7; the same view model as the Dashboard's Level Path), each node
+ * only (AD-7; the same view model as the Dashboard), each node
  * opening its Level Detail Panel (read-only for locked / Under Construction).
  * Since 9.2 every level's Test is a small node after it on the path (it
  * opens the level's panel), and the next thing to do is the current node:

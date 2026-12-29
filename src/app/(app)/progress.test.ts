@@ -36,7 +36,7 @@ vi.mock("@/adapters/supabase/profiles", () => ({ readTimeZone: mocks.readTimeZon
 
 import { listFinalExamAttempts, listItemDurations, listProgressAttempts, listRecordAttempts, type FinalExamAttemptRow } from "@/adapters/supabase/attempts";
 import { PRACTICE_85, SCORE_79 } from "@/core/grading/__fixtures__/results";
-import { loadCurriculumSummary, loadFinalExamAttemptStanding, loadFinalExamStanding, loadLevelMap, loadNewRecord, loadRecords, loadStreak } from "./progress";
+import { loadCurriculumSummary, loadFinalExamAttemptStanding, loadFinalExamStanding, loadLevelMap, loadNewRecord, loadRecords, loadStats, loadStreak, loadTimeZone } from "./progress";
 
 const NOW = new Date("2026-11-19T13:00:00Z"); // 20:00 in Jakarta, Thursday
 const logged = () => vi.mocked(console.error).mock.calls.map((c) => JSON.parse(c[0] as string));
@@ -56,7 +56,7 @@ describe("loadStreak", () => {
   it("derives the streak in the profile's zone from the graded read and the freezes", async () => {
     const view = await loadStreak(NOW);
     // 17 and 18 Nov graded (streak_days); 16 Nov frozen; today at risk.
-    expect(view).toMatchObject({ today: "2026-11-19", count: 3, todaySafe: false, frozenToday: false, msLeft: 4 * 3_600_000, freezesLeft: 1 });
+    expect(view).toMatchObject({ today: "2026-11-19", count: 3, todaySafe: false, frozenToday: false, msLeft: 4 * 3_600_000, freezesLeft: 1, longest: 3 });
     expect(mocks.listFreezes).toHaveBeenCalledWith({ session: true }, "user-1");
   });
 
@@ -84,6 +84,65 @@ describe("loadStreak", () => {
     mocks.readTimeZone.mockResolvedValue({ ok: true, timeZone: "Mars/Olympus" });
     expect(await loadStreak(NOW)).toBe("failed");
     expect(logged().at(-1)).toEqual({ event: "streak.load_failed", name: "RangeError" });
+  });
+});
+
+describe("loadStats", () => {
+  const row = (id: string, itemId: string, score: unknown, startedAt: string, receivedAt: string) => ({ id, itemId, score, startedAt, receivedAt });
+
+  beforeEach(() => {
+    vi.mocked(listRecordAttempts).mockResolvedValue({
+      ok: true,
+      value: [
+        row("a", "L01-P1", 80, "2026-11-18T16:00:00Z", "2026-11-18T18:00:00Z"), // 19 Nov 01:00 in Jakarta, 2 hours
+        row("b", "L01-T", null, "2026-11-10T01:00:00Z", "2026-11-10T01:10:00Z"),
+      ],
+    });
+  });
+
+  it("derives the tiles from the uncapped read in the profile's zone, with the freeze days", async () => {
+    const stats = await loadStats(NOW);
+    expect(stats).toMatchObject({
+      average: { average: 80, delta: null },
+      done: { total: 2, practices: 1, tests: 1, last7Days: 1 },
+      time: { seconds: 3600 },
+      frozenDays: ["2026-11-16"],
+    });
+    expect(listRecordAttempts).toHaveBeenCalledWith({ session: true }, "user-1");
+  });
+
+  it("a failed freeze read only loses the freeze outlines", async () => {
+    mocks.listFreezes.mockResolvedValue({ ok: false });
+    expect(await loadStats(NOW)).toMatchObject({ done: { total: 2 }, frozenDays: [] });
+    mocks.listFreezes.mockRejectedValue(new TypeError("x"));
+    expect(await loadStats(NOW)).toMatchObject({ done: { total: 2 }, frozenDays: [] });
+  });
+
+  it("null without a session; failed when the attempts or the zone could not be read", async () => {
+    mocks.readTimeZone.mockResolvedValue({ ok: true, timeZone: null });
+    expect(await loadStats(NOW)).toBe("failed");
+    mocks.readTimeZone.mockResolvedValue({ ok: true, timeZone: "Mars/Olympus" });
+    expect(await loadStats(NOW)).toBe("failed");
+    expect(logged().at(-1)).toEqual({ event: "stats.load_failed", name: "RangeError" });
+    mocks.readTimeZone.mockResolvedValue({ ok: true, timeZone: "Asia/Jakarta" });
+    vi.mocked(listRecordAttempts).mockResolvedValue({ ok: false });
+    expect(await loadStats(NOW)).toBe("failed");
+    mocks.getSessionUser.mockResolvedValue(null);
+    expect(await loadStats(NOW)).toBeNull();
+  });
+});
+
+describe("loadTimeZone", () => {
+  it("the profile's zone; null when missing, unknown, unread or without a session", async () => {
+    expect(await loadTimeZone()).toBe("Asia/Jakarta");
+    for (const read of [{ ok: true, timeZone: null }, { ok: true, timeZone: "Mars/Olympus" }, { ok: false }]) {
+      mocks.readTimeZone.mockResolvedValue(read);
+      expect(await loadTimeZone()).toBeNull();
+    }
+    mocks.readTimeZone.mockRejectedValue(new TypeError("x"));
+    expect(await loadTimeZone()).toBeNull();
+    mocks.getSessionUser.mockResolvedValue(null);
+    expect(await loadTimeZone()).toBeNull();
   });
 });
 

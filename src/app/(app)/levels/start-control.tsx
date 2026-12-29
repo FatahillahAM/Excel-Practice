@@ -31,7 +31,8 @@ const ON_PHONE_SHOWN = "hidden [@media(pointer:coarse)_and_(max-width:1023px)]:f
  * (Level Detail Panel foot). `text` replaces "Start {label}" ("Start Test",
  * "Try the Test again", "Practice again"); `variant="secondary"` is the
  * quieter row button; `reasonId` points at a lock caption rendered elsewhere
- * (the panel shows it once) instead of this control's own. On a phone
+ * (the panel shows it once) instead of this control's own; `idBase` keeps the
+ * element ids unique where one page shows the same item twice. On a phone
  * (`PHONE_QUERY`) the form is hidden by CSS and a look-alike button shows
  * the phone message inline (polite) and calls nothing; with `lock` it is
  * `aria-disabled` and described by the lock reason instead.
@@ -44,6 +45,7 @@ export function StartControl({
   text,
   variant = "primary",
   reasonId,
+  idBase = `start-${itemId}`,
 }: {
   itemId: string;
   label?: string;
@@ -52,6 +54,7 @@ export function StartControl({
   text?: string;
   variant?: "primary" | "secondary";
   reasonId?: string;
+  idBase?: string;
 }) {
   const [state, formAction, pending] = useActionState(startAttempt, INITIAL);
   const [phoneTapped, setPhoneTapped] = useState(false);
@@ -65,9 +68,9 @@ export function StartControl({
     }
   }, []);
 
-  const messageId = `start-${itemId}-message`;
-  const lockId = reasonId ?? `start-${itemId}-lock`;
-  const phoneId = `start-${itemId}-phone`;
+  const messageId = `${idBase}-message`;
+  const lockId = reasonId ?? `${idBase}-lock`;
+  const phoneId = `${idBase}-phone`;
   const Icon = variant === "secondary" ? RotateCcw : Play;
   const caption = text ?? `Start ${label}`;
   const width = cn("w-full", !fullWidth && "sm:w-auto sm:self-start");

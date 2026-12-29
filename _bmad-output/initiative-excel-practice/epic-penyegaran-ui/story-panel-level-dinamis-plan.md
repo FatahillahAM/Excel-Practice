@@ -1,7 +1,7 @@
 ---
 title: "Panel Level dinamis"
 ticket: 3
-status: built
+status: done
 ---
 
 ## Hasil build (2026-12-28)

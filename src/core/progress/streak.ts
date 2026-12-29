@@ -108,6 +108,20 @@ function startOfLocalDay(date: string, zone: string): number {
   return guess;
 }
 
+/** `count` consecutive days from `from`, each with its status on `today`. */
+function dayStates(from: string, count: number, graded: ReadonlySet<string>, frozen: ReadonlySet<string>, today: string): DayState[] {
+  return Array.from({ length: count }, (_, i) => {
+    const date = addDays(from, i);
+    let status: DayStatus;
+    if (graded.has(date)) status = "done";
+    else if (frozen.has(date)) status = "frozen";
+    else if (date > today) status = "future";
+    else if (date === today) status = "pending";
+    else status = "missed";
+    return { date, status };
+  });
+}
+
 /** Streak, today's state, time left today and the Week Strip. */
 export function streak({
   gradedDays,
@@ -141,17 +155,7 @@ export function streak({
 
   const msLeft = Math.max(0, startOfLocalDay(addDays(today, 1), zone) - now.getTime());
 
-  const monday = isoWeekStart(today);
-  const week: DayState[] = Array.from({ length: 7 }, (_, i) => {
-    const date = addDays(monday, i);
-    let status: DayStatus;
-    if (graded.has(date)) status = "done";
-    else if (frozen.has(date)) status = "frozen";
-    else if (date > today) status = "future";
-    else if (date === today) status = "pending";
-    else status = "missed";
-    return { date, status };
-  });
+  const week = dayStates(isoWeekStart(today), 7, graded, frozen, today);
 
   return { today, count, todaySafe, frozenToday, restarted, msLeft, week };
 }
@@ -162,4 +166,87 @@ export function freezesLeft({ freezes, now, zone }: { freezes: readonly string[]
   const sunday = addDays(monday, 6);
   const used = freezes.filter((date) => date >= monday && date <= sunday).length;
   return Math.max(0, FREEZES_PER_WEEK - used);
+}
+
+/**
+ * The longest run of consecutive covered days up to `today`: a day counts as
+ * in `streak` (graded or frozen), so it is never below the current streak.
+ */
+export function longestStreak({ gradedDays, freezes, today }: { gradedDays: readonly string[]; freezes: readonly string[]; today: string }): number {
+  const covered = new Set([...gradedDays, ...freezes].filter((date) => date <= today));
+  let longest = 0;
+  for (const start of covered) {
+    if (covered.has(addDays(start, -1))) continue; // not the first day of its run
+    let length = 1;
+    while (covered.has(addDays(start, length))) length++;
+    longest = Math.max(longest, length);
+  }
+  return longest;
+}
+
+/** Weeks in the Dashboard's heat grid. */
+export const HEAT_WEEKS = 4;
+
+/** The last 4 ISO weeks, Monday → Sunday, oldest first; the last 7 days are this week's (`Streak.week`). */
+export function lastWeeks({ gradedDays, freezes, today }: { gradedDays: readonly string[]; freezes: readonly string[]; today: string }): DayState[] {
+  const first = addDays(isoWeekStart(today), -7 * (HEAT_WEEKS - 1));
+  return dayStates(first, 7 * HEAT_WEEKS, new Set(gradedDays), new Set(freezes), today);
+}
+
+/** Streak milestones in days (9.1 decision); past the last one, every further `MILESTONE_STEP` days. */
+export const STREAK_MILESTONES = [3, 7, 14, 30, 60, 100] as const;
+export const MILESTONE_STEP = 100;
+
+export interface Milestone {
+  /** The milestone ahead, in days. */
+  target: number;
+  /** Days still to go (≥ 1). */
+  toGo: number;
+  /** How far from the milestone before it to this one, 0–1. */
+  progress: number;
+}
+
+/** The next milestone above `count`; one just reached moves on to the next (100 → 200, 200 → 300 …). */
+export function nextMilestone(count: number): Milestone {
+  const last = STREAK_MILESTONES[STREAK_MILESTONES.length - 1];
+  const target = STREAK_MILESTONES.find((days) => days > count) ?? (Math.floor(count / MILESTONE_STEP) + 1) * MILESTONE_STEP;
+  const previous = target > last ? target - MILESTONE_STEP : (STREAK_MILESTONES.findLast((days) => days < target) ?? 0);
+  return { target, toGo: target - count, progress: (count - previous) / (target - previous) };
+}
+
+/** Everything the streak card and the header's Streak Chip show, from one read. */
+export interface StreakOverview extends Streak {
+  freezesLeft: number;
+  /** The longest streak ever, this one included. */
+  longest: number;
+  /** The last 4 weeks (`lastWeeks`). */
+  weeks: DayState[];
+}
+
+/** `streak`, `freezesLeft`, `longestStreak` and `lastWeeks` over the same days. */
+export function streakOverview(input: { gradedDays: readonly string[]; freezes: readonly string[]; now: Date; zone: string }): StreakOverview {
+  const current = streak(input);
+  const { gradedDays, freezes } = input;
+  const { today } = current;
+  return {
+    ...current,
+    freezesLeft: freezesLeft(input),
+    longest: longestStreak({ gradedDays, freezes, today }),
+    weeks: lastWeeks({ gradedDays, freezes, today }),
+  };
+}
+
+/** What today means for the streak: practised, frozen, still to do with a streak to lose, or no streak. */
+export type StreakState = "safe" | "at_risk" | "frozen" | "zero";
+
+export function streakState(view: Pick<Streak, "count" | "todaySafe" | "frozenToday">): StreakState {
+  if (view.todaySafe) return "safe";
+  if (view.frozenToday) return "frozen";
+  return view.count > 0 ? "at_risk" : "zero";
+}
+
+/** The wall-clock hour (0–23) and minute of `instant` in `zone`. */
+export function localTime(instant: Date, zone: string): { hour: number; minute: number } {
+  const { h, min } = wallClock(instant, zone);
+  return { hour: h, minute: min };
 }
