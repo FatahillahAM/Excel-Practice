@@ -40,7 +40,7 @@ export default async function LessonPage({ params }: { params: Promise<Params> }
   return (
     <div className="page-enter flex max-w-[760px] flex-col gap-6">
       <div className="flex flex-col gap-2">
-        <Link href="/materi" className="self-start text-[13px] font-bold text-primary underline-offset-4 hover:underline">
+        <Link href="/materi" className="pg-tap self-start text-[13px] font-bold text-primary underline-offset-4 hover:underline">
           {`${t.nav.materi} · Level ${found.level.number} ${t.item.levelName(found.level.name)}`}
         </Link>
         <PageTitle>

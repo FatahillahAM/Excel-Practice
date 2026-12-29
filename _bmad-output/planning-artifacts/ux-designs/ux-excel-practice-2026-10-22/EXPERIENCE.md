@@ -84,7 +84,7 @@ Language split:
 | Macro TLS failed | Exam Workbook | "Koneksi aman ke server gagal. Biasanya karena tanggal dan jam laptop salah, bukan internet kamu. Cek jamnya lalu klik Finish lagi, atau upload lewat web, ya." |
 | Macro TEMP copy failed | Exam Workbook | "Salinan file nggak bisa dibuat di folder TEMP Windows. Filenya sudah tersimpan — upload lewat web, ya." |
 | Macro save failed | Exam Workbook | "File belum bisa disimpan, jadi belum dikirim. Pakai File > Save As, simpan sebagai .xlsm di folder kerja kamu, lalu klik Finish lagi, ya." |
-| Start on phone *(decided)* | Phone | "Latihan dikerjakan di Excel laptop, ya. Buka web ini di laptop untuk mulai." |
+| Start on phone *(decided)* | Phone, in place of Start | "Latihan dikerjakan di Excel laptop, ya. Buka web ini di laptop untuk mulai." |
 | Freeze used | Dashboard | "Streak aman! Sisa freeze 0 dari 2 minggu ini." |
 | Streak restarted | Dashboard (once) | "Streak mulai lagi dari 0 — yuk, latihan hari ini." |
 | Grading slow / failed | Exam in progress | "Penilaian agak lama, tunggu sebentar ya." / "Penilaian gagal. Coba lagi, ya — file kamu aman." |
@@ -127,7 +127,7 @@ Behavioral. Visual specs: `DESIGN.md` → Components (same names).
 | Activity Chart | Dashboard rail | 7 days of attempt counts; peak and frozen day marked; footer "Avg x/day · Peak <day> n". Tooltip on hover/focus: full day name + count, dismissible with `Esc`, hoverable. A screen-reader-only 7-day table replaces per-bar tab stops. |
 | Records Card | Dashboard rail | Top record times; whole card → Records. |
 | History List | Dashboard rail | Last 3 attempts; row → that attempt's Results; "View all" → History. |
-| Phone Dock | Phone Dashboard | Pinned; mini stats + Primary Button "Start Practice N" kept visible. Tap shows the phone message inline above the button (polite); no attempt is created. Content keeps `scroll-padding-bottom` = dock height. |
+| Phone Dock | Phone Dashboard | Pinned; mini stats + Primary Button "Start Practice N" kept visible. Superseded (9.8): there is no Start on a phone; the phone message stands in its place on the Dashboard and in the Level panel, without a tap. Content keeps `scroll-padding-bottom` = dock height. |
 | Streak Risk Pill | Streak Hero (phone + desktop) | Appears when today has no graded attempt; time left until the day boundary ("4h 30m left") in the fixed CAP-10 zone. Countdown is never announced per tick. |
 | Login Card | Login | One "Sign in with Google" button (`Enter`/`Space` activate) opens the Google account popup. Only the single allowlisted Google account gets a session (CAP-17); any other account is rejected with no session. Every failure uses the one inline slot under the button (`role="alert"`), never a Toast. Success → Dashboard (or the surface requested before sign-in); session remembered ~30 days per device. No username/password fields, no "Forgot password". Pending, error, cancelled and signed-in states: State Patterns › Login. |
 | Attempt Card | Dashboard (rail top; phone: under Streak Hero) | Shown while an attempt is open (not yet graded), on every device (CAP-12). "Resume" → Exam in progress for that attempt. "Abandon" → confirm `Dialog` → attempt cancelled (not graded). While the card exists, every other Start / Practice again is disabled with "Resume or abandon the attempt in progress first." |
@@ -256,7 +256,7 @@ Behavioral. Visual specs: `DESIGN.md` → Components (same names).
 
 | Polite | Alert (`role="alert"`) | Never announced |
 |---|---|---|
-| Hint revealed + hints left; upload started / file received / grading; freeze used; Settings saved; "Tip 3 of 8"; phone Start message; Exam Timer at 10/5/1 min left (Next) | File rejected (any reason); Login errors; grading failed | Count-up ticks; Exam Status Line elapsed time; Streak Risk countdown; Orbit; pulses |
+| Hint revealed + hints left; upload started / file received / grading; freeze used; Settings saved; "Tip 3 of 8"; Exam Timer at 10/5/1 min left (Next) | File rejected (any reason); Login errors; grading failed | Count-up ticks; Exam Status Line elapsed time; Streak Risk countdown; Orbit; pulses |
 
 ## Key Flows
 
@@ -345,7 +345,7 @@ Failure: not applicable (read-only); empty collections show the empty state, and
 | Personal laptop (primary, ≥ lg) | Full shell: App Sidebar + Header Bar; Dashboard two columns (Level Path + rail); full 3D scenes. |
 | Office PC (desktop browser) | Same as laptop. Macro may be blocked — Upload Dropzone path is first-class (CAP-4). |
 | Tablet (md–lg) | Mobile Drawer; one column with rail cards 2-up; light 3D. |
-| Phone (~390px) | First screen = Streak Hero numeral (visible ≤0.5s) with Streak Risk Pill when at risk; Attempt Card under it when open; Level Path as a vertical rail, Level 1 first, active level as an inline Level Callout, consecutive Under Construction nodes collapsed into one; Phone Dock pinned. Start / Practice again show the phone message. Primary job: check and rescue the streak (J3). |
+| Phone (~390px) | First screen = Streak Hero numeral (visible ≤0.5s) with Streak Risk Pill when at risk; Attempt Card under it when open; Level Path as a vertical rail, Level 1 first, active level as an inline Level Callout, consecutive Under Construction nodes collapsed into one; Phone Dock pinned. The phone message stands in place of Start; no Practice again (9.8). Primary job: check and rescue the streak (J3). |
 
 Progress, streak, freeze, records and the open attempt are identical across devices (CAP-12).
 

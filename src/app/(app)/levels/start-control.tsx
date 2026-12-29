@@ -1,23 +1,25 @@
 "use client";
 
 import { Play, RotateCcw } from "lucide-react";
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useActionState, useEffect, useRef } from "react";
 import { useMessages } from "#messages";
 import { cn } from "@/lib/utils";
 import { PRACTICE_COUNT } from "./level-panel";
+import { ON_PHONE_HIDDEN, ON_PHONE_SHOWN } from "./phone-gate";
 import { startAttempt, type StartState } from "./start-actions";
 import type { StartLock } from "./start-lock";
 
 const INITIAL: StartState = { status: "idle" };
 
-/**
- * The device gate (D4): a phone is a coarse pointer below `lg`. CSS, not
- * script, so there is no moment before hydration where the real Start is
- * tappable on a phone; the server does not check the device.
- */
-export const PHONE_QUERY = "(pointer: coarse) and (max-width: 1023px)";
-const ON_PHONE_HIDDEN = "[@media(pointer:coarse)_and_(max-width:1023px)]:hidden";
-const ON_PHONE_SHOWN = "hidden [@media(pointer:coarse)_and_(max-width:1023px)]:flex";
+/** On a phone, in place of Start (9.8): practising happens in Excel on a laptop. Not shown anywhere else. */
+export function PhoneStartNote() {
+  const t = useMessages();
+  return (
+    <p data-slot="phone-start" className={cn("text-[13px] leading-[1.45] font-medium text-muted-foreground", ON_PHONE_SHOWN)}>
+      {t.start.phone}
+    </p>
+  );
+}
 
 /**
  * The Start button (CAP-2): posts the item and the browser's time zone (for
@@ -30,13 +32,13 @@ const ON_PHONE_SHOWN = "hidden [@media(pointer:coarse)_and_(max-width:1023px)]:f
  * attempt", as the `blocked` slot does. `fullWidth` fills its container at every width
  * (Level Detail Panel foot). `variant="secondary"` is the
  * quieter row button; `variant="icon"` is the Records row's icon button,
- * named "{text}, {label}", which a phone does not get at all; its parts are
+ * named "{text}, {label}"; its parts are
  * laid out by the row (`.rc-row`); `reasonId` points at a lock caption rendered elsewhere
  * (the panel shows it once) instead of this control's own; `idBase` keeps the
  * element ids unique where one page shows the same item twice. On a phone
- * (`PHONE_QUERY`) the form is hidden by CSS and a look-alike button shows
- * the phone message inline (polite) and calls nothing; with `lock` it is
- * `aria-disabled` and described by the lock reason instead.
+ * (`PHONE_QUERY`) CSS hides the form: the Primary Button's place shows
+ * `PhoneStartNote` (9.8), or with `lock` only the lock reason; the quieter
+ * buttons ("Ulangi latihan") are not there at all.
  */
 export function StartControl({
   itemId,
@@ -61,7 +63,6 @@ export function StartControl({
 }) {
   const t = useMessages();
   const [state, formAction, pending] = useActionState(startAttempt, INITIAL);
-  const [phoneTapped, setPhoneTapped] = useState(false);
   const timeZoneRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -74,7 +75,6 @@ export function StartControl({
 
   const messageId = `${idBase}-message`;
   const lockId = reasonId ?? `${idBase}-lock`;
-  const phoneId = `${idBase}-phone`;
   const iconOnly = variant === "icon";
   const Icon = variant === "primary" ? Play : RotateCcw;
   const width = cn("w-full", !fullWidth && "sm:w-auto sm:self-start");
@@ -85,7 +85,7 @@ export function StartControl({
   const iconName = pending ? t.start.starting : label === undefined ? text : `${text}, ${label}`;
 
   return (
-    <div className={iconOnly ? "contents" : "flex flex-col gap-2"}>
+    <div className={iconOnly ? "contents" : cn("flex flex-col gap-2", variant === "secondary" && ON_PHONE_HIDDEN)}>
       <form
         action={lock ? undefined : formAction}
         onSubmit={lock ? (event) => event.preventDefault() : undefined}
@@ -117,28 +117,7 @@ export function StartControl({
           {iconOnly ? null : pending ? t.start.starting : text}
         </button>
       </form>
-      {!iconOnly && (
-        <div data-slot="phone-start" className={cn("flex-col gap-2", ON_PHONE_SHOWN)}>
-          <button
-            type="button"
-            onClick={lock ? undefined : () => setPhoneTapped(true)}
-            aria-disabled={lock ? true : undefined}
-            aria-describedby={lock ? lockId : phoneId}
-            className={cn(
-              look,
-              width,
-              "min-h-11",
-              lock ? "cursor-not-allowed bg-muted text-muted-foreground" : "border border-border bg-card text-foreground",
-            )}
-          >
-            <Icon aria-hidden="true" className={cn("size-4", variant === "primary" && "fill-current stroke-none")} />
-            {text}
-          </button>
-          <div id={phoneId} role="status" aria-live="polite" className="text-xs leading-[1.4] font-medium empty:hidden">
-            {phoneTapped ? t.start.phone : null}
-          </div>
-        </div>
-      )}
+      {variant === "primary" && !lock && <PhoneStartNote />}
       {lock && !reasonId && (
         <p id={lockId} className="text-xs leading-[1.4] font-medium text-muted-foreground">
           {lock.reason}
@@ -150,7 +129,7 @@ export function StartControl({
           )}
         </p>
       )}
-      <div id={messageId} role="alert" className={cn("text-xs leading-[1.4] font-medium", iconOnly ? "col-span-full" : "min-h-5")}>
+      <div id={messageId} role="alert" className={cn("text-xs leading-[1.4] font-medium", iconOnly ? "col-span-full" : "min-h-5", ON_PHONE_HIDDEN)}>
         {state.status === "error" && (
           <span className="text-destructive">{t.start.errors[state.error]}</span>
         )}

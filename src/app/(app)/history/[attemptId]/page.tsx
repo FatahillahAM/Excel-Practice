@@ -58,7 +58,7 @@ export default function HistoryDetailPage({ params }: Params) {
 function BackToHistory() {
   const t = useMessages();
   return (
-    <Link href="/history" className="self-start text-[14px] font-bold text-primary underline-offset-4 hover:underline">
+    <Link href="/history" className="pg-tap self-start text-[14px] font-bold text-primary underline-offset-4 hover:underline">
       {t.history.back}
     </Link>
   );

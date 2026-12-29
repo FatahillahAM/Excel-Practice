@@ -88,7 +88,7 @@ export default async function Page() {
       <a
         href="#level-path"
         data-slot="skip-intro"
-        className="self-start rounded-md text-sm font-bold text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
+        className="pg-tap self-start rounded-md text-sm font-bold text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
       >
         {t.levels.skipIntro}
       </a>

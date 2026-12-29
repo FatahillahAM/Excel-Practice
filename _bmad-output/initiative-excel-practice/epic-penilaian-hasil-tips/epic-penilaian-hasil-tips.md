@@ -6,7 +6,7 @@ covers: [CAP-5, CAP-7, CAP-8, CAP-21]
 after: []
 assignee: ""
 risk: high
-status: in-progress
+status: done
 ---
 
 # Penilaian, hasil, dan Tips

@@ -1,6 +1,6 @@
 # Penilaian PivotTable
 
-Cara menilai PivotTable secara otomatis, termasuk yang bersumber dari file lain. Dirujuk oleh CAP-13 (Level 7–8) dan CAP-14. Status: **rekomendasi, belum diuji**. Wajib dibuktikan lewat spike dengan file buatan Office 2021 sebelum Level 7 dibangun.
+Cara menilai PivotTable secara otomatis, termasuk yang bersumber dari file lain. Dirujuk oleh CAP-13 (Level 7–8) dan CAP-14. Status: **dipakai di Level 7 dan 8** setelah terbukti di spike 6.1 dengan file Excel 2021 (2026-12-03): struktur (field, area, agregasi) dan nilai dinilai; PivotChart dan Slicer dicek keberadaannya pada field yang benar.
 
 ## Referensi: cara pihak lain menilai
 

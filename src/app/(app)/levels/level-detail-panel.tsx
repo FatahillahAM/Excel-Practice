@@ -12,7 +12,8 @@ import { cn } from "@/lib/utils";
 import { levelPanel, PRACTICE_COUNT, startText, type PipState, type TestResult } from "./level-panel";
 import { comingSoonLine } from "@/components/results/outcome";
 import { MateriSheet } from "@/components/materi/materi-sheet";
-import { AttemptLink, StartControl } from "./start-control";
+import { ON_PHONE_HIDDEN } from "./phone-gate";
+import { AttemptLink, PhoneStartNote, StartControl } from "./start-control";
 import type { StartLock } from "./start-lock";
 
 const LABEL = "font-mono text-[11px] leading-[1.2] font-bold tracking-[0.1em] uppercase";
@@ -359,7 +360,7 @@ export function LevelDetailPanel({
                 </div>
                 {values(practice.itemId)}
                 {(materi || again) && (
-                  <div className="prow-more">
+                  <div className={cn("prow-more", !materi && ON_PHONE_HIDDEN)}>
                     {materi && <MateriSheet itemLabel={t.item.practice(practice.number)} cards={practice.materi} levelId={level.id} />}
                     {again && againControl(practice.itemId!)}
                   </div>
@@ -406,7 +407,7 @@ export function LevelDetailPanel({
               </span>
             </div>
             {values(panel.test.itemId)}
-            {panel.test.practiceAgain && panel.test.itemId && <div className="prow-more">{againControl(panel.test.itemId)}</div>}
+            {panel.test.practiceAgain && panel.test.itemId && <div className={cn("prow-more", ON_PHONE_HIDDEN)}>{againControl(panel.test.itemId)}</div>}
           </li>
         </ol>
 
@@ -420,6 +421,8 @@ export function LevelDetailPanel({
           </div>
         )}
 
+        {/* Nothing to start next (a passed level): on a phone the note stands in for its "again" buttons. */}
+        {!panel.primary && !startLock && panel.doneCount > 0 && <PhoneStartNote />}
         {!panel.primary && startLock && (
           <p id={lockLineId} className="text-xs leading-[1.4] font-medium text-muted-foreground">
             {startLock.reason}

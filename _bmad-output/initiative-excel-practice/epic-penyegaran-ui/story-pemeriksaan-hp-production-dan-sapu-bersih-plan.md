@@ -1,7 +1,7 @@
 ---
 title: "Pemeriksaan HP, Production, dan sapu bersih"
 ticket: 8
-status: draft
+status: built
 ---
 
 ## Rencana 9.8 (2026-12-29)
@@ -12,6 +12,8 @@ Tiket terakhir epic 9. Tanpa migrasi, tanpa dependensi baru.
 
 - Empat hal kecil ikut dikerjakan: pesan HP langsung tampil, baris Materi di panel, geser untuk menutup, halaman 404 dua bahasa.
 - Epic berikutnya: co-authoring (epic 8). Terjemahan isi belajar dicatat sesudahnya.
+
+- Rencana dan teks barunya disetujui user sebelum build (2026-12-29).
 
 ### A. Hal kecil
 
@@ -50,3 +52,11 @@ Subjudul "Side track" tidak dikerjakan: panel itu diganti isinya di epic 8.
 - Tes: pesan HP dan tombol yang hilang (juga saat ada percobaan berjalan), geser jauh / pendek / cepat, isi panel tetap bisa di-scroll, 404 dalam dua bahasa.
 - tsc, lint, vitest; `next build` + `next start` dengan Supabase tiruan; screenshot dilihat sebelum PR.
 - Setelah merge: cek Production bersama user, lalu log Production.
+
+## Hasil build (2026-12-29)
+
+- Bagian A selesai sesuai rencana. Kartu Ujian Akhir di Beranda tidak mengulang pesan HP, karena kartu Lanjut belajar di halaman yang sama sudah menampilkannya.
+- Pemeriksaan 360 px dengan data contoh: 24 halaman/keadaan, dua bahasa, gerakan normal dan dikurangi, ditambah panel Level. Tidak ada halaman melebar, teks terpotong, error konsol, atau animasi saat Kurangi gerakan nyala. Lima tautan pendek ("Kembali ke …", "Lewati pembuka") diberi area sentuh 44 px.
+- Geser panel dicoba dengan sentuhan sungguhan di Chromium: jauh, cepat, kembali, dan saat gerakan dikurangi.
+- Dokumen (bagian C) selesai. Satu catatan `deferred-work` tetap terbuka: penghapusan file `attempt-files`.
+- Belum: pengecekan user di Production (desktop dan HP) dan status `done` untuk epic 9.

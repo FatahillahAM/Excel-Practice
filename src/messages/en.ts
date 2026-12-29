@@ -71,6 +71,12 @@ export const en: Messages = {
     levelsPassedOf: (passed, total) => `${passed} of ${total} levels passed`,
   },
 
+  notFound: {
+    title: "Page not found",
+    body: "The address is wrong, or the page is no longer there.",
+    toDashboard: "Go to Dashboard",
+  },
+
   login: {
     title: "Sign in",
     intro: "Sign in to continue your practice.",
@@ -375,6 +381,7 @@ export const en: Messages = {
 
   materi: {
     row: (cards) => `Lessons · ${plural(cards, "card")}`,
+    beforeStart: "A short read before you start. Not graded.",
     sheetTitle: (item) => `Lessons for ${item}`,
     helper: "A short read before you start. Not graded, and you can open it again while working.",
     close: "Close",

@@ -6,6 +6,7 @@ covers: [CAP-1, CAP-9, CAP-10, CAP-11, CAP-12, CAP-19]
 after: ["3.1"]
 assignee: ""
 risk: medium
+status: done
 ---
 
 # Progres, streak, dan Dashboard
