@@ -6,6 +6,7 @@ covers: []
 after: []
 assignee: ""
 risk: medium
+status: done
 ---
 
 # Penyegaran UI
@@ -53,4 +54,4 @@ Tampilan dan interaksi saja. Bukan: aturan penilaian, konten level, skema databa
 - Decision: 9.7 selesai — Settings baru (tanpa alamat email) dan satu dialog konfirmasi Logout untuk sidebar, drawer, menu avatar, dan Settings, PR #61. Teks dialog sesuai mockup, tidak menyebut latihan yang sedang berjalan; keterangan kecil berbahasa Indonesia sampai pilihan bahasa ada. User mengecek Production dan menandai selesai (2026-12-29).
 - Decision: pilihan bahasa (9.9): awalnya Indonesia; pilihan Indonesia menerjemahkan semua kata termasuk menu, tombol, dan istilah (Beranda, Latihan, Tes, Hari beruntun, Jeda, Petunjuk); pilihan English ikut menerjemahkan nama (Final Exam, Graduated, Lessons). Isi belajar, alasan jawaban salah, dan isi file Excel tetap Indonesia sampai epic isi belajar (user, 2026-12-29).
 - Decision: 9.9 selesai — pilihan bahasa Indonesia / English di Settings untuk semua teks aplikasi, PR #62. Teks ada di `src/messages/id.ts` dan `en.ts`, pilihan per perangkat (cookie `lang`), awalnya Indonesia. Belum ikut berganti: isi belajar dan alasan jawaban salah, isi file Excel dan kotak pesan macro (masih menyebut "Start" dan "History"), halaman 404 bawaan. Production dicek user, log bersih (user, 2026-12-29).
-- Perapian dokumen yang tertunda dari 7.6 (SPEC, content-generation, catatan parked) ikut di tiket terakhir.
+- Decision: 9.8 selesai — pemeriksaan HP 360 px dua bahasa, pesan laptop menggantikan tombol Mulai di HP, panel Level bisa digeser untuk menutup, keterangan di baris Materi, halaman 404 dua bahasa, dan perapian dokumen dari 7.6; PR #63. Production dicek user di desktop dan HP, tanpa error runtime. Subjudul "Side track" ikut epic 8. Epic 9 selesai (user, 2026-12-29).
