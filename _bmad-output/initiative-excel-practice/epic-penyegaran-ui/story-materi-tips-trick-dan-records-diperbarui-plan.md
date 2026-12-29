@@ -46,3 +46,8 @@ Acuan: `mockups/refresh/pages.html` (Materi, Records, Tips) dan DESIGN.md "Page 
 - Berbeda dari mockup: chip turun baris mulai 640 px; 3 kolom mulai 1200 px; satu pemberitahuan kunci di atas kartu Records.
 - Review: Materi tetap tampil bila status level gagal dibaca; "Show more" diukur ulang setelah font dimuat; tinggi strip di HP; kunci React untuk shortcut ganda.
 - Tanpa migrasi. Tes kontrak DB berjalan di CI.
+
+### Perbaikan setelah Production (2026-12-29)
+
+- `/tips` gagal di Production (digest 648833490): strip Tip of the day (server) memanggil `tipGroupLabel` dari modul `"use client"`. Lolos dari tsc, tes DOM, `next build`, dan render contoh karena semuanya tidak menjalankan batas server/client.
+- Fungsi dipindah ke `core/progress`; `src/app/client-boundary.test.ts` menjaga semua modul server. Sebelum PR halaman berikutnya: buka semua halaman lewat `next start` dengan Supabase tiruan.

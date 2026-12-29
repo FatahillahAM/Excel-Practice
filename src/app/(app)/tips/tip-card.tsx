@@ -3,10 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Keys } from "@/components/materi/materi-cards";
 import { RichText } from "@/components/ui/rich-text";
-import { FINAL_EXAM_NAME, tipGroup, type CollectedTip, type TipGroup } from "@/core/progress";
-
-/** "Level 3", or "Ujian Akhir". */
-export const tipGroupLabel = (group: TipGroup) => (group === "final" ? FINAL_EXAM_NAME : `Level ${group}`);
+import { tipGroup, tipGroupLabel, type CollectedTip } from "@/core/progress";
 
 /** A Tip's shortcuts as keys; nothing without one. */
 export function TipShortcuts({ shortcuts }: { shortcuts: readonly string[] }) {

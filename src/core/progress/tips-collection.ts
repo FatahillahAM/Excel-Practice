@@ -2,6 +2,7 @@ import type { Result, Tip } from "@/core/grading/result";
 import { FINAL_EXAM_ITEM_ID } from "@/core/content/final-exam-module";
 import { searchForm } from "@/core/content/search";
 import { dailyOrder } from "./daily";
+import { FINAL_EXAM_NAME } from "./level-progress";
 
 /** One stored attempt whose Result already passed `resultSchema`; given newest first (`started_at desc, id desc`, the database's order). */
 export interface TipSourceRow {
@@ -56,6 +57,9 @@ export function tipsCollection(rows: readonly TipSourceRow[], levelOf: (itemId: 
 export function tipGroup({ itemId, levelNumber }: Pick<CollectedTip, "itemId" | "levelNumber">): TipGroup | null {
   return itemId === FINAL_EXAM_ITEM_ID ? "final" : levelNumber;
 }
+
+/** "Level 3", or "Ujian Akhir". */
+export const tipGroupLabel = (group: TipGroup): string => (group === "final" ? FINAL_EXAM_NAME : `Level ${group}`);
 
 /** Level filter AND shortcut (exact) AND search (title, body, any shortcut; see `searchForm`). */
 export function filterTips(tips: readonly CollectedTip[], filter: TipFilter): CollectedTip[] {
