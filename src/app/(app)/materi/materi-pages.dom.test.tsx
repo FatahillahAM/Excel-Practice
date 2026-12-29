@@ -1,38 +1,137 @@
 // @vitest-environment jsdom
 import "@/test/dom";
-import { render, screen, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const notFound = vi.hoisted(() => vi.fn(() => {
   throw new Error("NEXT_NOT_FOUND");
 }));
-vi.mock("next/navigation", () => ({ notFound, usePathname: () => "/materi" }));
+vi.mock("next/navigation", () => ({ unstable_rethrow: () => {}, notFound, usePathname: () => "/materi" }));
 
-import { allLessons } from "@/content/levels";
+const mocks = vi.hoisted(() => ({ loadProgress: vi.fn() }));
+vi.mock("../progress", () => ({ loadProgress: mocks.loadProgress, loadToday: async () => "2026-11-19" }));
+
+import { allLessons, levels } from "@/content/levels";
+import { PRACTICE_85, TEST_88 } from "@/core/grading/__fixtures__/results";
+import { levelProgress, toGradedAttempts } from "@/core/progress";
+import { materiMessages } from "@/messages/id";
 import LessonPage, { generateStaticParams } from "./[level]/[topik]/page";
 import MateriPage from "./page";
 
 const params = (level: string, topik: string) => ({ params: Promise.resolve({ level, topik }) });
 
-describe("Materi page (5.8)", () => {
-  it("lists Levels 1–9 with every topic linked, no gating", () => {
-    render(<MateriPage />);
+/** The progress after every item of the first `passed` levels, and `more` item ids. */
+const progress = (passed: number, ...more: string[]) =>
+  levelProgress(
+    toGradedAttempts(
+      [...levels.slice(0, passed).flatMap((mod) => mod.items.map((item) => item.id)), ...more].map((id) => ({
+        id,
+        itemId: id,
+        result: id.endsWith("-T") ? TEST_88 : PRACTICE_85,
+        startedAt: "2026-11-02T01:00:00+00:00",
+        receivedAt: "2026-11-02T01:10:00+00:00",
+      })),
+    ),
+    levels,
+  );
+const topics = () => [...document.querySelectorAll<HTMLAnchorElement>('[data-slot="materi-topic"]')];
+const strip = () => document.querySelector<HTMLAnchorElement>('[data-slot="materi-strip"]');
+const search = () => screen.getByLabelText<HTMLInputElement>("Search topics");
+const type = (value: string) => fireEvent.change(search(), { target: { value } });
+const cardNames = () => screen.queryAllByRole("heading", { level: 2 }).map((h) => h.textContent);
+
+describe("Materi page (5.8, 9.5)", () => {
+  const show = () => act(async () => render(<MateriPage />));
+
+  beforeEach(() => {
+    mocks.loadProgress.mockResolvedValue(progress(5, "L06-P1"));
+  });
+
+  it("lists Levels 1–9 with every topic linked, no gating", async () => {
+    await show();
     expect(screen.getByRole("heading", { level: 1, name: "Materi" })).toBeTruthy();
-    expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual([
-      "Level 1 · Fondasi",
-      "Level 2 · Logika",
-      "Level 3 · Hitung bersyarat",
-      "Level 4 · Cari data",
-      "Level 5 · Rapikan data",
-      "Level 6 · Rumus modern",
-      "Level 7 · Pivot",
-      "Level 8 · Lintas file",
-      "Level 9 · Summary",
-    ]);
-    const links = document.querySelectorAll<HTMLAnchorElement>('[data-slot="materi-topic"]');
-    expect(links).toHaveLength(45);
-    expect(links[0].getAttribute("href")).toBe("/materi/01-fondasi/rumus-dan-alamat-sel");
-    expect([...links].map((a) => a.getAttribute("href"))).toEqual(allLessons().map((entry) => entry.href));
+    expect(cardNames()).toEqual(levels.map((mod) => mod.name));
+    expect(topics()).toHaveLength(45);
+    expect(topics()[0].getAttribute("href")).toBe("/materi/01-fondasi/rumus-dan-alamat-sel");
+    expect(topics().map((a) => a.getAttribute("href"))).toEqual(allLessons().map((entry) => entry.href));
+    expect(screen.getByText("45 topics · 9 levels")).toBeTruthy();
+  });
+
+  it("shows the topics before progress arrives, and keeps the list and the search when it does", async () => {
+    const { promise, resolve } = Promise.withResolvers();
+    mocks.loadProgress.mockReturnValue(promise);
+    await show();
+    expect(topics()).toHaveLength(45);
+    expect(strip()).toBeNull();
+    expect(document.body.textContent).not.toContain("Passed");
+    await act(async () => type("power query"));
+    const [first] = topics();
+    await act(async () => {
+      resolve(progress(5));
+      await new Promise((done) => setTimeout(done));
+    });
+    expect(strip()).toBeTruthy();
+    expect(search().value).toBe("power query");
+    expect(topics()[0]).toBe(first);
+    expect(screen.getByRole("region", { name: /Rapikan data/ }).textContent).toContain("Level 5 · Passed");
+  });
+
+  it("states and Up next while a level is active", async () => {
+    await show();
+    expect(screen.getByRole("region", { name: "Level 1 Fondasi" }).textContent).toContain("Level 1 · Passed");
+    expect(screen.getByRole("region", { name: "Level 6 Rumus modern" }).textContent).toContain("Level 6 · Active");
+    const locked = screen.getByRole("region", { name: "Level 7 Pivot" });
+    expect(locked.textContent).not.toMatch(/Passed|Active|Locked/);
+    expect(strip()!.textContent).toContain("Up next · Level 6");
+    expect(strip()!.textContent).toContain(materiMessages.upNext("Practice 2", null));
+    expect(strip()!.getAttribute("href")).toMatch(/^\/materi\/06-/);
+  });
+
+  it("Review today once every level is passed", async () => {
+    mocks.loadProgress.mockResolvedValue(progress(9));
+    await show();
+    expect(strip()!.textContent).toContain("Review today · Level ");
+    expect(strip()!.textContent).toContain(materiMessages.review);
+    expect(allLessons().map((entry) => entry.href)).toContain(strip()!.getAttribute("href"));
+  });
+
+  it("a failed progress read leaves the topics alone: no states, no strip, no error", async () => {
+    mocks.loadProgress.mockResolvedValue("failed");
+    await show();
+    expect(topics()).toHaveLength(45);
+    expect(strip()).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(document.body.textContent).not.toMatch(/Passed|Active/);
+  });
+
+  it("the topics also stay when deriving the status throws", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    mocks.loadProgress.mockRejectedValue(new Error("boom"));
+    await show();
+    expect(topics()).toHaveLength(45);
+    expect(strip()).toBeNull();
+    expect(error).toHaveBeenCalledWith(expect.stringContaining("materi.status_failed"));
+    error.mockRestore();
+  });
+
+  it("search marks the match in the titles and combines with the level chip; Clear filters restores", async () => {
+    await show();
+    type("  SORT ");
+    expect(cardNames()).toEqual(["Fondasi", "Rumus modern"]);
+    expect(new Set([...document.querySelectorAll('[data-slot="materi-topic"] mark')].map((mark) => mark.textContent))).toEqual(new Set(["SORT"]));
+    type("countifs");
+    expect(document.querySelector('[data-slot="materi-topic"] code mark')!.textContent).toBe("COUNTIFS");
+    type("sort");
+    fireEvent.click(screen.getByRole("button", { name: /^L6/ }));
+    expect(screen.getByRole("button", { name: /^L6/ }).getAttribute("aria-pressed")).toBe("true");
+    expect(cardNames()).toEqual(["Rumus modern"]);
+    expect(document.querySelector('[data-slot="materi-count"]')!.textContent).toBe("1 topic");
+    type("vlookup");
+    expect(screen.getByText(materiMessages.noMatch)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+    expect(topics()).toHaveLength(45);
+    expect(search().value).toBe("");
+    expect(document.activeElement).toBe(search());
   });
 });
 

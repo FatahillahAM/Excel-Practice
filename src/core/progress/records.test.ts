@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { GradedAttempt } from "./level-progress";
-import { bestScores, isNewRecord, records } from "./records";
+import { bestScores, fastestRecord, isNewRecord, newestRecord, records } from "./records";
 
 const START = Date.parse("2026-11-02T01:00:00Z");
 let seq = 0;
@@ -84,6 +84,30 @@ describe("records", () => {
 
   it("empty: no records", () => {
     expect(records([]).size).toBe(0);
+  });
+});
+
+describe("newestRecord", () => {
+  const newest = (attempts: GradedAttempt[]) => newestRecord(records(attempts), attempts);
+
+  it("the record set last, with the best time of that item before it", () => {
+    const list = [at("L01-P1", 300, 0), at("L01-P1", 280, 1), at("L01-P2", 100, 2), at("L01-P1", 250, 3), at("L01-P2", 120, 4)];
+    expect(newest(list)).toMatchObject({ record: { itemId: "L01-P1", seconds: 250 }, previousSeconds: 280 });
+    expect(newest([...list].reverse())).toMatchObject({ record: { itemId: "L01-P1", seconds: 250 }, previousSeconds: 280 });
+  });
+
+  it("a first attempt has nothing before it; none without records", () => {
+    expect(newest([at("L01-P1", 300, 0), at("L01-P2", 400, 1)])).toMatchObject({ record: { itemId: "L01-P2" }, previousSeconds: null });
+    expect(newest([])).toBeNull();
+  });
+});
+
+describe("fastestRecord", () => {
+  it("the shortest time of any score; the earlier attempt on a tie; null for none", () => {
+    const list = [at("L01-P2", 200, 2, 90), at("L01-P1", 200, 1, 40), at("L01-P3", 300, 0)];
+    expect(fastestRecord([...records(list).values()])).toMatchObject({ itemId: "L01-P1" });
+    expect(fastestRecord([...records([...list].reverse()).values()])).toMatchObject({ itemId: "L01-P1" });
+    expect(fastestRecord([])).toBeNull();
   });
 });
 

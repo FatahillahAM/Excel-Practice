@@ -13,6 +13,7 @@ import {
   isNewRecord,
   levelProgress,
   localDate,
+  newestRecord,
   practiceStats,
   records,
   streakOverview,
@@ -24,6 +25,7 @@ import {
   type GradedAttempt,
   type ItemRecord,
   type LevelProgress,
+  type NewestRecord,
   type PracticeStats,
   type StreakOverview,
 } from "@/core/progress";
@@ -122,9 +124,10 @@ export async function loadLevelMap(): Promise<LevelMapData | "failed"> {
 /** The zone Records dates fall back to without a profile zone (as History). */
 export const RECORDS_FALLBACK_ZONE = "Asia/Jakarta";
 
-/** What /records shows: the best time per item, the progress its Practice again checks (`canStart`), and the date zone. */
+/** What /records shows: the best time per item, the newest of them, the progress its Practice again checks (`canStart`), and the date zone. */
 export interface RecordsView {
   records: Map<string, ItemRecord>;
+  newest: NewestRecord | null;
   progress: LevelProgress[];
   timeZone: string;
 }
@@ -137,14 +140,14 @@ const validScore = (score: unknown): score is number => typeof score === "number
  * time; a row whose score is not an integer 0–100 is dropped), the progress
  * for `canStart` (`loadProgress`) and the profile's time zone (fallback
  * `RECORDS_FALLBACK_ZONE`). Record items the registry does not know are
- * logged (`records.orphan_items`, ids only). Without a session, no records.
+ * left out and logged (`records.orphan_items`, ids only). Without a session, no records.
  * `"failed"` when a read failed (already logged) or anything threw
  * (`progress.load_failed`).
  */
 export async function loadRecords(): Promise<RecordsView | "failed"> {
   try {
     const user = await sessionUser();
-    if (!user) return { records: new Map(), progress: levelProgress([], levels), timeZone: RECORDS_FALLBACK_ZONE };
+    if (!user) return { records: new Map(), newest: null, progress: levelProgress([], levels), timeZone: RECORDS_FALLBACK_ZONE };
     const [read, progress, zone] = await Promise.all([recordAttempts(user.id), loadProgress(), profileZone(user.id)]);
     if (!read.ok || progress === "failed") return "failed";
     const attempts: GradedAttempt[] = read.value.flatMap((row) =>
@@ -153,8 +156,9 @@ export async function loadRecords(): Promise<RecordsView | "failed"> {
     const best = records(attempts);
     const orphans = [...best.keys()].filter((itemId) => findItem(itemId) === null && finalExamLabel(itemId) === null);
     if (orphans.length > 0) console.error(JSON.stringify({ event: "records.orphan_items", itemIds: orphans }));
+    for (const itemId of orphans) best.delete(itemId);
     const timeZone = zone.ok && zone.timeZone !== null ? zone.timeZone : RECORDS_FALLBACK_ZONE;
-    return { records: best, progress, timeZone };
+    return { records: best, newest: newestRecord(best, attempts), progress, timeZone };
   } catch (error) {
     unstable_rethrow(error);
     console.error(JSON.stringify({ event: "progress.load_failed", name: (error as Error)?.name ?? "unknown" }));
@@ -252,7 +256,7 @@ export async function loadStats(now?: Date): Promise<StatsView | null | "failed"
 /**
  * Server only: the profile's time zone (the streak's), `null` when there is
  * none or it could not be read: the Dashboard's clock then follows the
- * device, and the Tip of the day uses `RECORDS_FALLBACK_ZONE`.
+ * device, and `loadToday` uses `RECORDS_FALLBACK_ZONE`.
  */
 export async function loadTimeZone(): Promise<string | null> {
   try {
@@ -267,6 +271,12 @@ export async function loadTimeZone(): Promise<string | null> {
     console.error(JSON.stringify({ event: "profile.zone_failed", name: (error as Error)?.name ?? "unknown" }));
     return null;
   }
+}
+
+/** Server only: today's local date (`YYYY-MM-DD`) in the profile's zone, for what is picked once a day (Tip of the day, Materi's "Review today"). */
+export async function loadToday(): Promise<string> {
+  const zone = await loadTimeZone();
+  return localDate(requestNow(), zone ?? RECORDS_FALLBACK_ZONE);
 }
 
 /**

@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { surfaceTitle } from "@/components/shell/nav-items";
-import { PageTitle } from "@/components/shell/page-title";
 import { RecordsList, RecordsSkeleton } from "./records-list";
 
 export const metadata: Metadata = { title: surfaceTitle("Records") };
@@ -13,8 +12,7 @@ export const metadata: Metadata = { title: surfaceTitle("Records") };
  */
 export default function Page() {
   return (
-    <div className="page-enter flex flex-col gap-6">
-      <PageTitle>Records</PageTitle>
+    <div className="page-enter pg">
       <Suspense fallback={<RecordsSkeleton />}>
         <RecordsList />
       </Suspense>

@@ -1,7 +1,7 @@
 ---
 title: "Dashboard baru"
 ticket: 4
-status: built
+status: done
 ---
 
 ## Rencana 9.4 (2026-12-29)

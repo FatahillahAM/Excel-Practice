@@ -24,8 +24,8 @@ vi.mock("../progress", () => ({
   loadStreak: mocks.loadStreak,
   loadStats: mocks.loadStats,
   loadTimeZone: mocks.loadTimeZone,
+  loadToday: async () => "2026-11-19",
   loadFinalExamStanding: mocks.loadFinalExamStanding,
-  RECORDS_FALLBACK_ZONE: "Asia/Jakarta",
 }));
 vi.mock("../tips/load-tips", () => ({ loadTips: mocks.loadTips }));
 // `open-attempt` imports the session adapters; never reached with `loadOpenAttempt` mocked.

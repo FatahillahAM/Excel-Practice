@@ -11,7 +11,7 @@ import { shortcutKeys } from "./outcome";
  * text (the ✓/✗ glyph is decorative; one entry per question that shares the
  * Tip, 5.5), the Tip's Indonesian title and body (Excel terms as
  * `<code lang="en">`), and each shortcut as its keys in `kbd-tips`. Not a tab
- * stop. Used by the Tips Carousel on Results and the Tips & Tricks collection.
+ * stop. Used by the Tips Carousel on Results.
  */
 export function TipsCard({
   tip,
@@ -23,7 +23,7 @@ export function TipsCard({
   className,
 }: {
   tip: Tip;
-  /** Both given: the "Soal N · Correct/Wrong" line (Results); either missing (collection): no line. */
+  /** Both given: the "Soal N · Correct/Wrong" line (Results); either missing: no line. */
   questionNumber?: number;
   correct?: boolean;
   /** Every question that shares this Tip (Results, 5.5), in order; replaces `questionNumber` and `correct`. */
