@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import "@/test/dom";
-import { act, cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -9,9 +9,8 @@ vi.mock("./start-actions", () => ({ startAttempt: vi.fn(async () => ({ status: "
 import { FIXTURE_LEVELS, fixtureLevel } from "@/core/content/__fixtures__/levels";
 import { bestScores, levelProgress, records, type GradedAttempt } from "@/core/progress";
 import { phoneStartMessage } from "@/messages/id";
-import { INLINE_CLASS, SHEET_CLASS } from "./level-map-client";
+import { INLINE_CLASS, POP_TO_PANEL_MS, SHEET_CLASS, SWAP_OUT_MS, PANEL_OUT_MS } from "./level-map-client";
 import { startAttempt } from "./start-actions";
-import { PHONE_QUERY } from "./start-control";
 import { LevelMapView, SIDE_TRACK_NAME } from "./level-map";
 import { lockedReason, testLockLine } from "./level-panel";
 
@@ -42,6 +41,38 @@ const testButtons = () => allButtons().filter((button) => button.getAttribute("d
 const hexOf = (button: HTMLElement) => button.querySelector<HTMLElement>(".hx")!;
 const states = () => nodeButtons().map((button) => button.getAttribute("data-state"));
 const openSheet = () => [...document.querySelectorAll<HTMLElement>("[data-inline]")].filter((sheet) => !sheet.hidden);
+
+/**
+ * `window.matchMedia` for a window `width` px wide: min/max-width, a coarse
+ * pointer (a phone or tablet) and reduced motion. Every suite starts on a
+ * 1280 px laptop with reduced motion (no pop → panel delay, no slides), so
+ * the behavior tests need no timers; the motion suite turns it on.
+ */
+const originalMatchMedia = window.matchMedia;
+function mockMedia({ width, coarse = false, reduce = true }: { width: number; coarse?: boolean; reduce?: boolean }) {
+  const matches = (query: string) =>
+    query.split(/\s+and\s+/).every((part) => {
+      const bound = part.match(/\((min|max)-width:\s*(\d+)px\)/);
+      if (bound) return bound[1] === "min" ? width >= Number(bound[2]) : width <= Number(bound[2]);
+      if (/pointer:\s*coarse/.test(part)) return coarse;
+      if (/prefers-reduced-motion:\s*reduce/.test(part)) return reduce;
+      return false;
+    });
+  window.matchMedia = ((query: string) => ({
+    matches: matches(query),
+    media: query,
+    onchange: null,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    addListener: () => {},
+    removeListener: () => {},
+    dispatchEvent: () => false,
+  })) as typeof window.matchMedia;
+}
+beforeEach(() => mockMedia({ width: 1280 }));
+afterEach(() => {
+  window.matchMedia = originalMatchMedia;
+});
 
 describe("Level Map node states (fixture progress)", () => {
   it("new account: L1 active, L2–4 locked, L5–9 Under Construction, Ujian Akhir locked (Test L09 not passed), the side track Under Construction", () => {
@@ -139,7 +170,7 @@ describe("Level Map panel", () => {
     await user.keyboard("{Enter}");
     expect(openSheet()[0].getAttribute("data-inline")).toBe("2");
     expect(document.activeElement?.tagName).toBe("H2");
-    await user.click(within(openSheet()[0]).getByRole("button", { name: "Close" }));
+    await user.click(within(openSheet()[0]).getByRole("button", { name: "Close panel" }));
     expect(openSheet()).toHaveLength(0);
     expect(document.activeElement).toBe(l2);
     expect(l2.getAttribute("aria-expanded")).toBe("false");
@@ -155,8 +186,9 @@ describe("Level Map panel", () => {
     const attempts = [at("L01-P1", 70, 754), at("L01-P1", 95, 900), at("L01-P2", 80, 65)];
     show(attempts);
     const [sheet] = openSheet();
-    const rows = within(sheet).getAllByRole("row").slice(1);
-    const cells = (row: HTMLElement) => [...row.querySelectorAll("td")].slice(1).map((td) => td.textContent);
+    const rows = within(within(sheet).getByRole("list", { name: "Practices" })).getAllByRole("listitem");
+    expect(rows).toHaveLength(6);
+    const cells = (row: HTMLElement) => [...row.querySelectorAll("dd")].map((dd) => dd.textContent);
     expect(cells(rows[0])).toEqual(["95", "12:34"]);
     expect(cells(rows[1])).toEqual(["80", "01:05"]);
     expect(cells(rows[2])).toEqual(["—", "—"]);
@@ -175,10 +207,10 @@ describe("Level Map panel", () => {
     expect(document.activeElement).toBe(l3);
   });
 
-  it("the inline panel column is hidden on a phone (the bottom sheet takes over)", () => {
+  it("the inline panel column is hidden below 1024 px (the sheets take over)", () => {
     show([]);
     expect(openSheet()[0].parentElement!.className).toBe(INLINE_CLASS);
-    expect(INLINE_CLASS).toContain("[@media(pointer:coarse)_and_(max-width:1023px)]:hidden");
+    expect(INLINE_CLASS).toContain("max-lg:hidden");
   });
 
   it("the side track is the last node in the DOM, placed right of Level 8 with a dashed spur", () => {
@@ -311,23 +343,8 @@ describe("Level Map hex nodes (9.2)", () => {
   });
 });
 
-describe("Level Map on a phone (coarse pointer ≤1023px)", () => {
-  const original = window.matchMedia;
-  beforeEach(() => {
-    window.matchMedia = ((query: string) => ({
-      matches: query === PHONE_QUERY,
-      media: query,
-      onchange: null,
-      addEventListener: () => {},
-      removeEventListener: () => {},
-      addListener: () => {},
-      removeListener: () => {},
-      dispatchEvent: () => false,
-    })) as typeof window.matchMedia;
-  });
-  afterEach(() => {
-    window.matchMedia = original;
-  });
+describe("Level Map on a phone (360 px, coarse pointer)", () => {
+  beforeEach(() => mockMedia({ width: 360, coarse: true }));
   const dialog = () => screen.queryByRole("dialog");
 
   it("nothing opens on arrival: no dialog, the node not expanded", () => {
@@ -344,7 +361,9 @@ describe("Level Map on a phone (coarse pointer ≤1023px)", () => {
     const sheet = dialog()!;
     expect(sheet).not.toBeNull();
     expect(sheet.getAttribute("data-slot")).toBe("level-sheet");
-    expect(sheet.className).toBe(SHEET_CLASS);
+    expect(sheet.className).toBe(SHEET_CLASS.bottom);
+    expect(sheet.getAttribute("data-side")).toBe("bottom");
+    expect(sheet.querySelector(".lp-grab")?.getAttribute("aria-hidden")).toBe("true");
     expect(document.activeElement).toBe(document.getElementById("level-01-fixture-heading"));
     expect(sheet.contains(document.activeElement)).toBe(true);
     // Only one copy of the panel while the sheet shows it.
@@ -372,7 +391,7 @@ describe("Level Map on a phone (coarse pointer ≤1023px)", () => {
     show([]);
     const l3 = nodeButtons()[2];
     await user.click(l3);
-    await user.click(within(dialog()!).getByRole("button", { name: "Close" }));
+    await user.click(within(dialog()!).getByRole("button", { name: "Close panel" }));
     expect(dialog()).toBeNull();
     expect(document.activeElement).toBe(l3);
   });
@@ -494,5 +513,172 @@ describe("Level Map: the Ujian Akhir counter, Lulus, best and record", () => {
     showNine([1, 2, 3, 4, 5, 6, 7, 8].flatMap(pass), { streak: 3, lulus: true, lulusAttemptId: "x" });
     expect(finalNode().getAttribute("data-state")).toBe("locked");
     expect(nameOf(finalNode())).toBe("Ujian Akhir Locked");
+  });
+});
+
+// 9.3: where the panel shows by width, the empty state, the Test row, and the motion.
+describe("Level Detail Panel placement and motion (9.3)", () => {
+  const dialog = () => screen.queryByRole("dialog");
+  const empty = () => document.querySelector<HTMLElement>('[data-slot="panel-empty"]')!;
+  const frame = (key: string) => document.querySelector<HTMLElement>(`[data-inline="${key}"]`)!;
+
+  afterEach(() => {
+    delete document.documentElement.dataset.motion;
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it("from 1024 px: the column, no dialog; closing shows the empty state with its hint", async () => {
+    const user = userEvent.setup();
+    mockMedia({ width: 1024 });
+    show(practices(1, 2));
+    expect(openSheet()).toHaveLength(1);
+    expect(empty().hidden).toBe(true);
+    await user.click(within(openSheet()[0]).getByRole("button", { name: "Close panel" }));
+    expect(dialog()).toBeNull();
+    expect(openSheet()).toHaveLength(0);
+    expect(empty().hidden).toBe(false);
+    expect(empty().textContent).toBe("No level selectedPilih satu level di peta untuk lihat latihan, skor terbaik, dan rekor waktunya.");
+    expect(empty().querySelector('[lang="id"]')).not.toBeNull();
+    expect(document.activeElement).toBe(nodeButtons()[0]);
+  });
+
+  it("640–1023 px: a sheet from the right (no grab handle), named by the level; Escape returns focus to the node", async () => {
+    const user = userEvent.setup();
+    mockMedia({ width: 800 });
+    show(practices(1, 2));
+    // Nothing open on arrival below 1024 px.
+    expect(dialog()).toBeNull();
+    expect(nodeButtons()[0].getAttribute("aria-expanded")).toBe("false");
+    const l2 = nodeButtons()[1];
+    await user.click(l2);
+    const sheet = screen.getByRole("dialog", { name: "Fixture 2" });
+    expect(sheet.getAttribute("data-side")).toBe("right");
+    expect(sheet.className).toBe(SHEET_CLASS.right);
+    expect(sheet.querySelector(".lp-grab")).toBeNull();
+    expect(l2.getAttribute("aria-expanded")).toBe("true");
+    expect(l2.getAttribute("aria-controls")).toBe(sheet.id);
+    expect(document.querySelectorAll(`[id="${sheet.id}"]`)).toHaveLength(1);
+    expect(document.activeElement).toBe(document.getElementById("level-02-fixture-heading"));
+    expect(sheet.contains(document.activeElement)).toBe(true);
+    await user.keyboard("{Escape}");
+    expect(dialog()).toBeNull();
+    expect(document.activeElement).toBe(l2);
+    expect(l2.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("below 640 px: the bottom sheet locks the page scroll, and a tap on the scrim closes it back to the node", async () => {
+    const user = userEvent.setup();
+    mockMedia({ width: 360, coarse: true });
+    show([]);
+    const l3 = nodeButtons()[2];
+    await user.click(l3);
+    expect(dialog()!.getAttribute("data-side")).toBe("bottom");
+    expect(document.body.hasAttribute("data-scroll-locked")).toBe(true);
+    await user.click(document.querySelector<HTMLElement>('[data-slot="sheet-overlay"]')!);
+    expect(dialog()).toBeNull();
+    expect(document.body.hasAttribute("data-scroll-locked")).toBe(false);
+    expect(document.activeElement).toBe(l3);
+  });
+
+  it("a Test node highlights its level's Test row and scrolls to it (column and sheet)", async () => {
+    const user = userEvent.setup();
+    const scrolled = vi.spyOn(Element.prototype, "scrollIntoView");
+    show([...passLevel(1), ...practices(2, 2)]);
+    await user.click(testButtons()[0]);
+    expect(frame("1").getAttribute("data-focus-row")).toBe("test");
+    const row = frame("1").querySelector('[data-slot="test-row"]')!;
+    await waitFor(() => expect(scrolled.mock.contexts).toContain(row));
+    // Its level's own node opens the same panel without the highlight.
+    await user.click(nodeButtons()[0]);
+    expect(frame("1").hasAttribute("data-focus-row")).toBe(false);
+    cleanup();
+    scrolled.mockClear();
+    mockMedia({ width: 360, coarse: true });
+    show([...passLevel(1), ...practices(2, 2)]);
+    await user.click(testButtons()[1]);
+    const sheet = dialog()!;
+    expect(sheet.getAttribute("data-focus-row")).toBe("test");
+    await waitFor(() => expect(scrolled.mock.contexts).toContain(sheet.querySelector('[data-slot="test-row"]')));
+  });
+
+  it("full motion: the panel opens 170 ms after the pop, swaps the old content out first, and slides out on close", async () => {
+    vi.useFakeTimers();
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTimeAsync });
+    mockMedia({ width: 1280, reduce: false });
+    show(practices(1, 2));
+    const l3 = nodeButtons()[2];
+    await user.click(l3);
+    // The pop first: the level's panel is still the one showing.
+    expect(openSheet().map((panel) => panel.dataset.inline)).toEqual(["1"]);
+    await act(() => vi.advanceTimersByTimeAsync(POP_TO_PANEL_MS - 20));
+    expect(frame("1").hasAttribute("data-anim")).toBe(false);
+    await act(() => vi.advanceTimersByTimeAsync(20));
+    expect(frame("1").getAttribute("data-anim")).toBe("swap");
+    await act(() => vi.advanceTimersByTimeAsync(SWAP_OUT_MS));
+    expect(openSheet().map((panel) => panel.dataset.inline)).toEqual(["3"]);
+    expect(frame("3").getAttribute("data-anim")).toBe("items");
+    expect(document.activeElement).toBe(within(frame("3")).getByRole("heading", { level: 2 }));
+    // Each part has its place in the stagger.
+    const parts = [...frame("3").querySelectorAll<HTMLElement>(".lp-anim")].map((part) => part.style.getPropertyValue("--k"));
+    expect(parts).toEqual(["0", "1", "2"]);
+
+    await user.keyboard("{Escape}");
+    expect(frame("3").getAttribute("data-anim")).toBe("out");
+    expect(l3.getAttribute("aria-expanded")).toBe("false");
+    expect(document.activeElement).toBe(l3);
+    expect(empty().hidden).toBe(true);
+    await act(() => vi.advanceTimersByTimeAsync(PANEL_OUT_MS));
+    expect(openSheet()).toHaveLength(0);
+    expect(empty().hidden).toBe(false);
+
+    await user.click(nodeButtons()[1]);
+    await act(() => vi.advanceTimersByTimeAsync(POP_TO_PANEL_MS));
+    expect(frame("2").getAttribute("data-anim")).toBe("in");
+    expect(frame("2").hidden).toBe(false);
+  });
+
+  it("full motion: the same node again while its panel slides out brings it back with focus on its heading", async () => {
+    vi.useFakeTimers();
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTimeAsync });
+    mockMedia({ width: 1280, reduce: false });
+    show(practices(1, 2));
+    const l1 = nodeButtons()[0];
+    await user.keyboard("{Escape}");
+    expect(frame("1").getAttribute("data-anim")).toBe("out");
+    await user.click(l1);
+    await act(() => vi.advanceTimersByTimeAsync(POP_TO_PANEL_MS));
+    expect(frame("1").getAttribute("data-anim")).toBe("in");
+    expect(document.activeElement).toBe(within(frame("1")).getByRole("heading", { level: 2 }));
+    await act(() => vi.advanceTimersByTimeAsync(PANEL_OUT_MS));
+    expect(frame("1").hidden).toBe(false);
+    expect(l1.getAttribute("aria-expanded")).toBe("true");
+  });
+
+  it("the practice rows enter one after another, header first", () => {
+    show(practices(1, 2));
+    const order = [...frame("1").querySelectorAll<HTMLElement>(".lp-anim")].map((part) => Number(part.style.getPropertyValue("--k")));
+    expect(order).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  });
+
+  it.each([
+    ["the OS setting", () => mockMedia({ width: 1280, reduce: true })],
+    [
+      "the Settings switch",
+      () => {
+        mockMedia({ width: 1280, reduce: false });
+        document.documentElement.dataset.motion = "reduce";
+      },
+    ],
+  ])("reduced motion (%s): the panel appears at once, without a slide or a swap", async (_, setUp) => {
+    setUp();
+    const user = userEvent.setup();
+    show(practices(1, 2));
+    await user.click(nodeButtons()[2]);
+    expect(openSheet().map((panel) => panel.dataset.inline)).toEqual(["3"]);
+    expect(frame("3").hasAttribute("data-anim")).toBe(false);
+    await user.keyboard("{Escape}");
+    expect(openSheet()).toHaveLength(0);
+    expect(empty().hidden).toBe(false);
   });
 });

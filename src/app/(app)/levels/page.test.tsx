@@ -43,8 +43,8 @@ const NO_PROGRESS = levelProgress([], levels);
 mocks.loadProgress.mockResolvedValue(NO_PROGRESS);
 const html = await renderPage();
 
-/** The markup of `<tbody>`, where the rows live. */
-const body = html.match(/<tbody>([\s\S]*?)<\/tbody>/)?.[1] ?? "";
+/** The markup of the practice list, where the rows live (9.3: a list, no table). */
+const body = html.match(/<ol aria-label="Practices"[^>]*>([\s\S]*?)<\/ol>/)?.[1] ?? "";
 
 describe("/levels — Level Detail Panel Level 1", () => {
   it("has one Start, 'Start Practice 1', posting item L01-P1", () => {
@@ -63,14 +63,12 @@ describe("/levels — Level Detail Panel Level 1", () => {
   });
 
   it("shows five practice rows and the Test row with their statuses (real P1..P5 and L01-T: locked, 5 to go)", () => {
-    expect(body.match(/<tr\b/g)).toHaveLength(6);
+    expect(body.match(/<li\b/g)).toHaveLength(6);
     expect(body).not.toContain("Not available yet");
     expect(body).toContain("Next");
     expect(body).toContain("Test opens after 5 practices — 5 to go.");
     expect(body).not.toContain("The Test for this level isn&#x27;t ready yet.");
-    for (const header of ["Item", "Best", "Record"]) {
-      expect(html).toMatch(new RegExp(`<th scope="col"[^>]*>${header}</th>`));
-    }
+    for (const label of ["Best", "Record"]) expect(body.match(new RegExp(`<dt>${label}</dt>`, "g"))).toHaveLength(6);
   });
 
   it("pairs aria-hidden pips with '0/5 practices done'", () => {

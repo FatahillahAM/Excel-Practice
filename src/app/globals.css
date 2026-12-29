@@ -761,6 +761,103 @@
 }
 /* ---- end Level Map scene ---- */
 
+/* ---- Level Detail Panel (9.3; DESIGN.md › Level Detail Panel, Motion) ----
+ * One card for every panel (`level-detail-panel.tsx`): head (mini hex,
+ * eyebrow, name, functions; tone per state), a body that scrolls on its own,
+ * the foot with the Primary Button. Shown in the column beside the board
+ * (≥1024 px, `.lm-panel-col`) or in a sheet (`.lp-sheet`: right 640–1023 px,
+ * bottom below). `.lp-anim` parts enter staggered by `--k`.
+ */
+.lp-frame { position: relative; display: flex; min-height: 0; flex-direction: column; }
+.lp-frame[hidden] { display: none; }
+.lp { display: flex; width: 100%; min-height: 0; flex-direction: column; overflow: hidden; border: 1px solid var(--border); border-radius: 20px; background: var(--card); box-shadow: 0 30px 70px -30px rgba(0, 0, 0, 0.65); }
+.lm-panel-col .lp { max-height: calc(100dvh - var(--header-height) - 32px); }
+.lp-sheet .lp-frame { flex: 1; }
+.lp-sheet .lp { flex: 1; border: 0; border-radius: 0; box-shadow: none; }
+.lp-grab { flex: none; width: 40px; height: 5px; margin: 8px auto 0; border-radius: 9px; background: var(--input-border); }
+.lp-head { position: relative; display: flex; flex: none; align-items: flex-start; gap: 14px; padding: 20px 68px 14px 20px; border-bottom: 1px solid var(--border); background: radial-gradient(ellipse 80% 120% at 0% 0%, var(--glow-soft), transparent 60%); }
+.lp-head .hx { margin-top: 2px; }
+.lp-head[data-tone="locked"] { background: none; }
+.lp-head[data-tone="uc"] { background: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--warning) 7%, transparent) 0 10px, transparent 10px 20px); }
+.lp-head[data-tone="final"] { border-bottom-color: transparent; background: linear-gradient(160deg, var(--records-surface), var(--records-surface-end)); color: var(--records-foreground); }
+.lp-eb { display: flex; align-items: center; gap: 6px; color: var(--primary); }
+.lp-head[data-tone="locked"] .lp-eb,
+.lp-head[data-tone="uc"] .lp-eb { color: var(--muted-foreground); }
+.lp-head[data-tone="final"] .lp-eb,
+.lp-head[data-tone="final"] .lp-fn { color: color-mix(in srgb, var(--records-foreground) 75%, transparent); }
+.lp-title { margin: 2px 0 4px; font-size: 28px; font-weight: 850; line-height: 1.1; letter-spacing: -0.025em; outline: none; }
+.lp-fn { font-family: var(--font-mono, ui-monospace, monospace); font-size: 12px; font-weight: 500; line-height: 1.5; color: var(--muted-foreground); }
+.lp-frame:has(.lp-head[data-tone="final"]) > .lp-x { border-color: color-mix(in srgb, var(--records-foreground) 30%, transparent); background: transparent; color: var(--records-foreground); }
+.lp-body { display: flex; min-height: 0; flex: 1; flex-direction: column; gap: 12px; overflow-y: auto; overscroll-behavior: contain; padding: 16px 20px; }
+.lp-foot { flex: none; padding: 14px 20px 18px; border-top: 1px solid var(--border); background: var(--card); }
+.lp-sheet .lp-foot { padding-bottom: calc(18px + env(safe-area-inset-bottom)); }
+.lp-sheet .lp-body:last-child { padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
+.lp-lock { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 14px; background: var(--muted); font-weight: 600; }
+.lp-rows { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.prow { position: relative; display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 14px; background: var(--background); transition: background-color 0.2s; }
+.prow:hover { background: var(--muted); }
+.prow-st { display: grid; width: 34px; height: 34px; place-items: center; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--muted-foreground); font-family: var(--font-mono, ui-monospace, monospace); font-size: 13px; font-weight: 800; color: var(--muted-foreground); }
+.prow[data-s="done"] .prow-st { background: var(--primary); box-shadow: none; color: var(--primary-foreground); }
+.prow[data-s="next"] { border-color: var(--glow); background: color-mix(in srgb, var(--accent) 55%, var(--background)); box-shadow: 0 0 0 3px var(--glow-soft); }
+.prow[data-s="next"] .prow-st { box-shadow: inset 0 0 0 2px var(--primary); color: var(--primary); }
+.prow-test { background: color-mix(in srgb, var(--accent) 60%, var(--background)); }
+.prow-test .prow-st { border-radius: 10px; }
+.prow-test[data-s="next"] .prow-st { color: var(--primary); }
+.prow-sub { display: block; font-size: 12px; font-weight: 600; line-height: 1.4; color: var(--muted-foreground); }
+.prow[data-s="done"] .prow-sub,
+.prow-sub[data-tone="primary"] { color: var(--primary); }
+.prow-ph, .prow-ph-line { display: none; }
+.prow-ph::before { content: " · "; }
+.prow-vals { display: flex; gap: 14px; margin: 0; text-align: right; }
+.prow-vals dt { font-family: var(--font-mono, ui-monospace, monospace); font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted-foreground); }
+.prow-vals dd { margin: 0; }
+.prow[data-s="done"] .prow-vals dd { color: var(--foreground); }
+.prow-more { display: flex; grid-column: 2 / -1; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+/* Practice again's message slot takes no room until it says something (it stays a live region). */
+.prow-more [role="alert"]:empty { min-height: 0; }
+/* A Test node opened the panel: its row stands out (and flashes once). */
+.prow::after { content: ""; position: absolute; inset: -1px; border-radius: inherit; box-shadow: 0 0 0 4px var(--glow-strong); opacity: 0; pointer-events: none; }
+[data-focus-row="test"] [data-slot="test-row"] { border-color: var(--glow); box-shadow: 0 0 0 3px var(--glow-soft); }
+.lp-empty { display: flex; min-height: 280px; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 24px; border: 1.5px dashed var(--border); border-radius: 20px; color: var(--muted-foreground); text-align: center; }
+.lp-empty[hidden] { display: none; }
+.lp-empty-hex { --s: 64px; --d: 8px; margin-bottom: 6px; }
+@media (max-width: 639px) {
+  .lp-head { padding: 12px 64px 12px 16px; }
+  .lp-title { font-size: 24px; }
+  .lp-body { padding: 14px 16px; }
+  .lp-foot { padding: 12px 16px calc(16px + env(safe-area-inset-bottom)); }
+  .prow-vals { display: none; }
+  .prow-ph { display: inline; }
+  .prow-ph-line { display: block; }
+}
+
+/* Motion (DESIGN.md › Motion › Panel in / out, Bottom sheet). Off under reduced motion (global rule). */
+@keyframes lp-in-r { from { opacity: 0; transform: translateX(48px); } }
+@keyframes lp-out-r { to { opacity: 0; transform: translateX(40px); } }
+@keyframes lp-item { from { opacity: 0; transform: translateX(18px); } }
+@keyframes lp-swap-out { to { opacity: 0; transform: translateX(-14px); } }
+@keyframes lp-item-b { from { opacity: 0; transform: translateY(14px); } }
+@keyframes lp-flash { 0% { opacity: 0; transform: scale(0.98); } 30% { opacity: 1; } 100% { opacity: 0; transform: scale(1.03); } }
+.lp-frame[data-anim="in"] { animation: lp-in-r 0.48s var(--ease-cinematic) both; }
+.lp-frame[data-anim="out"] { animation: lp-out-r 0.22s ease-in both; }
+.lp-frame[data-anim="in"] .lp-anim,
+.lp-frame[data-anim="items"] .lp-anim,
+.lp-sheet[data-state="open"] .lp-anim { animation: lp-item 0.42s var(--ease-cinematic) calc(var(--k, 0) * 45ms + 80ms) both; }
+.lp-frame[data-anim="swap"] .lp-anim { animation: lp-swap-out 0.14s ease-in both; }
+.lp-sheet[data-side="right"][data-state="open"] { animation: lp-in-r 0.4s var(--ease-cinematic) both; }
+.lp-sheet[data-side="right"][data-state="closed"] { animation: lp-out-r 0.22s ease-in both; }
+.lp-sheet[data-side="bottom"][data-state="open"] { animation: sheet-up 0.38s var(--ease-cinematic) both; }
+.lp-sheet[data-side="bottom"][data-state="closed"] { animation: sheet-down 0.22s ease-in both; }
+.lp-sheet[data-side="bottom"][data-state="open"] .lp-anim { animation-name: lp-item-b; }
+.lp-scrim[data-state="open"] { animation: scrim-in 0.2s ease-out both; }
+.lp-scrim[data-state="closed"] { animation: scrim-out 0.2s ease-in both; }
+[data-focus-row="test"] [data-slot="test-row"]::after { animation: lp-flash 1s ease-out 0.3s both; }
+@media (prefers-reduced-motion: no-preference) {
+  /* The active level's panel after the opener: its parts follow it in. */
+  [data-intro="play"] .lm-panel-col .lp-anim { animation: lp-item 0.42s var(--ease-cinematic) calc(2.68s + var(--k, 0) * 45ms) both; }
+}
+/* ---- end Level Detail Panel ---- */
+
 /* ---- Glow orbit (Dashboard: active/passed level rows, Streak Hero) ----
  * A thin primary glow travels around the box's border. Decorative only
  * (a pseudo-element, no content). `@property` lets the angle animate; where it
