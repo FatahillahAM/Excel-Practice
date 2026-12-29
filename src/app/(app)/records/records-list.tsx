@@ -33,6 +33,8 @@ import { RecordsHeader, RecordsStats } from "./records-hero";
 /** Start lock when the open-attempt read failed: fail closed (the database would refuse a second attempt anyway). */
 export const OPEN_ATTEMPT_UNKNOWN = "Couldn't check for an attempt in progress. Reload the page to try again.";
 
+const fastestPassing = (list: readonly ItemRecord[]) => fastestRecord(list.filter((record) => isPassingScore(record.score)));
+
 /** The lock notice every Practice again points at. */
 const LOCK_ID = "records-lock";
 
@@ -71,10 +73,10 @@ export async function RecordsList() {
  * numbers, then one card per level with a record, the highest level first,
  * its rows in curriculum order (Practice 1–5, then the Test), and the Ujian
  * Akhir last (R6). A row is the item's best time with that attempt's score
- * and date; the star marks the best time of its level. Practice again goes
+ * and date; the star marks the fastest passing one of its level. Practice again goes
  * through the same Start (`canStart`); a refused item has no button, and
- * while Start is locked one notice says why for all of them. "Fastest" only
- * looks at passing scores; the records themselves count any score.
+ * while Start is locked one notice says why for all of them. "Fastest" and
+ * the star only look at passing scores; the records themselves count any score.
  */
 export function RecordsView({
   records,
@@ -150,7 +152,7 @@ export function RecordsView({
         <RecordsStats
           newest={newest}
           count={records.size}
-          fastest={fastestRecord([...records.values()].filter((record) => isPassingScore(record.score)))}
+          fastest={fastestPassing([...records.values()])}
           nameOf={nameOf}
           dayOf={dayOf}
         />
@@ -168,7 +170,7 @@ export function RecordsView({
       )}
       <div className="rc-grid">
         {groups.map(({ mod, level, rows }) => {
-          const best = rows.length > 1 ? fastestRecord(rows.map((row) => row.record)) : null;
+          const best = rows.length > 1 ? fastestPassing(rows.map((row) => row.record)) : null;
           return (
             <Card
               key={mod.number}
@@ -299,7 +301,7 @@ function Row({
             <>
               {" "}
               <Star aria-hidden="true" className="inline size-3 align-[-1px] text-primary" />
-              <span className="sr-only">Fastest in this level</span>
+              <span className="sr-only">Fastest in this level (80+)</span>
             </>
           )}
         </b>

@@ -207,7 +207,7 @@ export const materiMessages = {
   upNext: (before: string, otherLevel: number | null) =>
     otherLevel === null ? `Cocok dibaca sebelum ${before}.` : `Topik dari Level ${otherLevel}, cocok dibaca sebelum ${before}.`,
   /** Review today: every level is passed. */
-  review: "Semua level sudah lulus. Baca ulang satu topik per hari biar tetap ingat.",
+  review: "Semua level sudah lulus. Ulang satu topik per hari, yuk.",
   noMatch: "Nggak ada topik yang cocok. Coba kata lain, ya.",
   /** The Materi pages (5.8): title, previous and next lesson. */
   pageTitle: "Materi",

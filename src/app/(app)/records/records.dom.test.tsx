@@ -74,10 +74,16 @@ describe("RecordsView", () => {
     expect(names(rows()[0])).toEqual(["Practice again, Level 2 Practice 1"]);
   });
 
-  it("stars the fastest time of a level, whatever its score, once the level has two records", () => {
-    show([...practices(1), at("low", "L01-P4", 60, 1, 0), at("only", "L02-P1", 50)]);
-    expect(rows().filter((row) => row.dataset.best !== undefined).map((row) => row.dataset.item)).toEqual(["L01-P4"]);
-    expect(screen.getAllByText("Fastest in this level")).toHaveLength(1);
+  it("stars the fastest time of a level with a score of 80 or more, once the level has two records", () => {
+    show([...practices(1), at("low", "L01-P4", 60, 1, 79), at("good", "L01-P3", 70, 1, 80), at("only", "L02-P1", 50)]);
+    expect(rows().filter((row) => row.dataset.best !== undefined).map((row) => row.dataset.item)).toEqual(["L01-P3"]);
+    expect(screen.getAllByText("Fastest in this level (80+)")).toHaveLength(1);
+  });
+
+  it("stars nothing in a level without a score of 80", () => {
+    show([at("a", "L01-P1", 60, 1, 79), at("b", "L01-P2", 50, 1, 0)]);
+    expect(rows()).toHaveLength(2);
+    expect(rows().filter((row) => row.dataset.best !== undefined)).toHaveLength(0);
   });
 
   it("locks every Practice again while an attempt is in progress; one notice says why, with the link", () => {
@@ -143,7 +149,7 @@ describe("RecordsView", () => {
     show([...practices(1), at("low", "L01-P2", 38, 1, 0), at("good", "L01-P3", 200, 2, 80), at("new", "L01-P1", 229, 18, 90)]);
     expect(slot("newest-record")!.textContent).toBe("Newest record · Level 1 · Practice 103:49Hari ini · lebih cepat 1:12 dari sebelumnya");
     expect(slot("record-count")!.textContent).toBe("5Items with a record");
-    expect(slot("fastest-record")!.textContent).toBe("03:20Fastest · Level 1 · Practice 3");
+    expect(slot("fastest-record")!.textContent).toBe("03:20Fastest (80+) · Level 1 · Practice 3");
   });
 
   it("hero: a first record has no difference; no Fastest without a score of 80", () => {

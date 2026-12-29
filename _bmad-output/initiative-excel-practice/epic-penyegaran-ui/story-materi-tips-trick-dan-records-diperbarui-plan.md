@@ -1,7 +1,7 @@
 ---
 title: "Materi, Tips & Trick, dan Records diperbarui"
 ticket: 5
-status: in-progress
+status: built
 ---
 
 ## Rencana 9.5 (2026-12-29)
@@ -38,3 +38,11 @@ Acuan: `mockups/refresh/pages.html` (Materi, Records, Tips) dan DESIGN.md "Page 
 ### Data Production (2026-12-29)
 
 - 45 topik; 55 item punya rekor (14 di antaranya skor < 80); 146 Tips (9 dari Ujian Akhir), 33 shortcut berbeda, isi terpanjang 301 karakter.
+
+## Hasil build (2026-12-29)
+
+- Materi, Records, dan Tips & Tricks baru; komponen bersama di `src/components/pages/` untuk 9.6 dan 9.7.
+- Disetujui user setelah build: bintang per level hanya skor ≥ 80, label "Fastest (80+)", kalimat Review today lebih pendek (`story-materi-tips-records-teks.md`).
+- Berbeda dari mockup: chip turun baris mulai 640 px; 3 kolom mulai 1200 px; satu pemberitahuan kunci di atas kartu Records.
+- Review: Materi tetap tampil bila status level gagal dibaca; "Show more" diukur ulang setelah font dimuat; tinggi strip di HP; kunci React untuk shortcut ganda.
+- Tanpa migrasi. Tes kontrak DB berjalan di CI.

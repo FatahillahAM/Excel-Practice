@@ -75,7 +75,7 @@ export function RecordsStats({
           <b>
             <Time seconds={fastest.seconds} />
           </b>
-          <span>Fastest · {nameOf(fastest.itemId)}</span>
+          <span>Fastest (80+) · {nameOf(fastest.itemId)}</span>
         </div>
       )}
     </div>

@@ -1,11 +1,13 @@
 # Teks 9.5: Materi, Records, Tips & Tricks
 
+Disetujui user, 2026-12-29, termasuk tiga perubahan di bawah.
+
 Hanya teks yang berbeda dari mockup 9.1 atau belum ada di sana. Teks lain mengikuti mockup yang sudah disetujui.
 `{…}` diisi otomatis.
 
-## Usulan perubahan
+## Perubahan
 
-| Bagian | Sekarang | Usulan |
+| Bagian | Sebelumnya | Disetujui |
 |---|---|---|
 | Bintang per level (Records) | Waktu tercepat di level itu, skor berapa pun | Waktu tercepat dengan skor 80 ke atas, sama dengan kotak Fastest |
 | Label kotak Fastest | Fastest · Level {9} · Practice {1} | Fastest **(80+)** · Level {9} · Practice {1} |
@@ -41,6 +43,6 @@ Hanya teks yang berbeda dari mockup 9.1 atau belum ada di sana. Teks lain mengik
 
 ## Hanya untuk pembaca layar
 
-- Fastest in this level
+- Fastest in this level (80+)
 - All tips
 - Starting…
