@@ -25,10 +25,9 @@ export const TIME_DAYS = 7;
 /** The most one attempt adds to the practice time (user, 9.4): a file left open is not practice. Records are not capped. */
 export const MAX_COUNTED_SECONDS = 60 * 60;
 
-/** "1h 12m", "40m", "0m": whole minutes, and at least 1 once anything was practised. */
-export function practiceTimeLabel(seconds: number): string {
-  const minutes = seconds > 0 ? Math.max(1, Math.round(seconds / 60)) : 0;
-  return minutes >= 60 ? `${Math.floor(minutes / 60)}h ${minutes % 60}m` : `${minutes}m`;
+/** Whole minutes of practice, and at least 1 once anything was practised. */
+export function practiceMinutes(seconds: number): number {
+  return seconds > 0 ? Math.max(1, Math.round(seconds / 60)) : 0;
 }
 
 const isScore = (score: unknown): score is number => typeof score === "number" && Number.isInteger(score) && score >= 0 && score <= 100;

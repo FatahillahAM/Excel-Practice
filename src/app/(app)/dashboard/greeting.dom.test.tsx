@@ -4,7 +4,10 @@ import { act, render, screen } from "@testing-library/react";
 import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ClockCard, dayPart, Greeting, greetingFor, StatusLine } from "./greeting";
+import { LangProvider } from "@/messages/client";
+import { en } from "@/messages/en";
+import { id } from "@/messages/id";
+import { ClockCard, Greeting, StatusLine } from "./greeting";
 
 const JAKARTA = "Asia/Jakarta";
 const NOW = Date.parse("2026-12-31T12:42:20Z"); // Thursday 19:42:20 in Jakarta
@@ -31,23 +34,29 @@ describe("greeting and clock", () => {
     [18, "Good evening", "malam ini"],
     [23, "Good evening", "malam ini"],
   ])("hour %i: %s, %s", (hour, greeting, part) => {
-    expect(greetingFor(hour).text).toBe(greeting);
-    expect(dayPart(hour)).toBe(part);
+    expect(en.dashboard.greeting(hour)).toBe(greeting);
+    expect(id.dashboard.dayPart(hour)).toBe(part);
   });
 
-  it("the profile's zone, not the device's: greeting, time, Indonesian date, zone", () => {
-    render(
+  it("the profile's zone, not the device's: greeting, time, date, zone; in both languages", () => {
+    const all = (
       <>
         <Greeting zone={JAKARTA} serverNow={NOW} />
         <ClockCard zone={JAKARTA} serverNow={NOW} zoneLabel="WIB · Jakarta" />
         <StatusLine line={{ kind: "keep", days: 12 }} zone={JAKARTA} serverNow={NOW} />
-      </>,
+      </>
     );
+    const { unmount } = render(all);
     expect(screen.getByText("Good evening, El Zavier")).toBeTruthy();
     expect(time()).toBe("19:42");
-    expect(screen.getByText("Kamis, 31 Desember 2026").getAttribute("lang")).toBe("id");
+    expect(screen.getByText("Thursday, 31 December 2026")).toBeTruthy();
     expect(screen.getByText("WIB · Jakarta")).toBeTruthy();
-    expect(screen.getByText("Satu latihan malam ini cukup buat jaga streak 12 hari.")).toBeTruthy();
+    expect(screen.getByText("One practice tonight keeps your 12-day streak going.")).toBeTruthy();
+    unmount();
+    render(<LangProvider lang="id">{all}</LangProvider>);
+    expect(screen.getByText("Selamat malam, El Zavier")).toBeTruthy();
+    expect(screen.getByText("Kamis, 31 Desember 2026")).toBeTruthy();
+    expect(screen.getByText("Satu latihan malam ini cukup buat jaga 12 hari beruntunmu.")).toBeTruthy();
   });
 
   it("ticks on the minute, follows a returning tab, and stops when unmounted", async () => {

@@ -104,7 +104,7 @@ Fase: **V1** = build pertama; **Next** = build berikutnya (via `bmad-build`). At
 - Level adalah modul konten: menambah level tidak boleh mengubah mesin Exam, penilaian, streak, atau UI peta level.
 - Kunci Claude API disimpan di server, tidak pernah di file Excel.
 - V1 dibatasi Level 1–4 + mesin Exam lengkap agar bisa dipakai berlatih selagi level berikutnya dibangun; V1 tidak memanggil AI saat runtime (skenario Level 1–4 dari bank yang dibuat saat build).
-- Bahasa: judul, tombol, dan label UI dalam bahasa Inggris; perintah soal, keterangan, hint, kartu Tips, dan pesan sistem dalam bahasa Indonesia santai; nama menu, fungsi, dan shortcut Excel ditulis persis seperti Excel berbahasa Inggris; "Ujian Akhir" tetap dipakai sebagai nama (`EXPERIENCE.md` › Voice and Tone).
+- Bahasa: teks aplikasi (judul, tombol, label, pesan) ada dalam dua bahasa, Indonesia (awal) dan English, dipilih di Settings per perangkat; nama ikut berganti ("Ujian Akhir" = "Final Exam", "Materi" = "Lessons", nama level); perintah soal, keterangan, hint, Materi, dan kartu Tips masih dalam bahasa Indonesia santai; nama menu, fungsi, dan shortcut Excel ditulis persis seperti Excel berbahasa Inggris (`EXPERIENCE.md` › Voice and Tone).
 
 ## Non-goals
 

@@ -4,8 +4,10 @@ import { cookies } from "next/headers";
 import { getSessionUser } from "@/adapters/supabase/auth";
 import { UNAUTHENTICATED } from "@/adapters/supabase/auth-rules";
 import {
+  isLang,
   isReduceMotion,
   isTheme,
+  langCookie,
   reduceMotionCookie,
   themeCookie,
   type PreferenceCookie,
@@ -31,4 +33,13 @@ export async function saveTheme(value: unknown): Promise<PreferenceResult> {
 export async function saveReduceMotion(value: unknown): Promise<PreferenceResult> {
   if (!isReduceMotion(value)) return { ok: false, code: "INVALID_INPUT" };
   return write(reduceMotionCookie(value, secure()));
+}
+
+/**
+ * Settings "Language" (9.9): `id` or `en` for this device. Writing a cookie in
+ * an action makes Next render the open page again, now in that language.
+ */
+export async function saveLang(value: unknown): Promise<PreferenceResult> {
+  if (!isLang(value)) return { ok: false, code: "INVALID_INPUT" };
+  return write(langCookie(value, secure()));
 }

@@ -4,7 +4,7 @@
  * proxy wire them to Supabase and Next.
  */
 
-import type { LoginError } from "@/messages/id";
+import type { LoginError } from "@/messages";
 
 /** How a sign-in attempt ended, as the popup reports it to the Login page. */
 export type AuthStatus = "success" | "not_allowed" | "cancelled" | "error";
@@ -128,16 +128,16 @@ export function callbackFallbackUrl(status: AuthStatus, next: string): string {
 /**
  * The page `/auth/callback` returns: it posts the result to the opener (same
  * origin only) and closes the popup; without an opener it navigates to the
- * fallback URL itself.
+ * fallback URL itself. `page`: its language and the one text it shows.
  */
-export function callbackPageHtml(status: AuthStatus, next: string): string {
+export function callbackPageHtml(status: AuthStatus, next: string, page: { lang: string; text: string }): string {
   const message: AuthMessage = { type: AUTH_MESSAGE_TYPE, status, next };
   const payload = jsonForScript({ message, fallback: callbackFallbackUrl(status, next) });
   return `<!doctype html>
-<html lang="en">
-<head><meta charset="utf-8"><meta name="robots" content="noindex"><title>Signing in…</title></head>
+<html lang="${page.lang}">
+<head><meta charset="utf-8"><meta name="robots" content="noindex"><title>${page.text}</title></head>
 <body style="background:#0b0d0c;color:#8e9993;font-family:system-ui,sans-serif">
-<p>Signing in…</p>
+<p>${page.text}</p>
 <script>
 (function () {
   var p = ${payload};

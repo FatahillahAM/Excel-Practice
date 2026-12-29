@@ -1,6 +1,6 @@
-export { dailyTips, filterTips, tipGroup, tipGroupLabel, tipGroups, tipsCollection, tipShortcuts } from "./tips-collection";
+export { dailyTips, filterTips, tipGroup, tipGroups, tipsCollection, tipShortcuts } from "./tips-collection";
 export type { CollectedTip, TipFilter, TipGroup, TipSourceRow } from "./tips-collection";
-export { canStart, canStartFinalExam, CURRICULUM, curriculumSummary, FINAL_EXAM_NAME, finalExamState, levelProgress, PRACTICES_FOR_TEST, toGradedAttempts, lastAvailableLevel, lastOpenableLevel, availableLevelsComplete } from "./level-progress";
+export { canStart, canStartFinalExam, CURRICULUM, curriculumSummary, finalExamState, levelProgress, PRACTICES_FOR_TEST, toGradedAttempts, lastAvailableLevel, lastOpenableLevel, availableLevelsComplete } from "./level-progress";
 export type { CurriculumSummary, FinalExamState, GradedAttempt, GradedAttemptSource, LevelProgress, LevelState, StartCheck, StartRefusal } from "./level-progress";
 export {
   addDays,
@@ -14,9 +14,9 @@ export {
   streakState,
 } from "./streak";
 export type { DayState, DayStatus, Milestone, Streak, StreakOverview, StreakState } from "./streak";
-export { practiceStats, practiceTimeLabel } from "./practice-stats";
+export { practiceStats, practiceMinutes } from "./practice-stats";
 export type { AverageScore, PracticeDay, PracticesDone, PracticeStats, PracticeTime, StatAttempt } from "./practice-stats";
-export { hintLabel, historyKind, historyStats, isPassedAttempt } from "./history";
+export { historyKind, historyStats, isPassedAttempt } from "./history";
 export type { HistoryAttempt, HistoryKind, HistoryStats } from "./history";
 export { bestScores, fastestRecord, newestRecord, newRecordIds, records } from "./records";
 export type { ItemRecord, NewestRecord } from "./records";

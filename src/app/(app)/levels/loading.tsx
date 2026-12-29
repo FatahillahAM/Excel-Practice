@@ -1,3 +1,4 @@
+import { useMessages } from "#messages";
 import { PageTitle } from "@/components/shell/page-title";
 
 /** Shaped like the path: the active node with its pips, then nine rows. */
@@ -18,9 +19,10 @@ function LevelPathSkeleton() {
 
 /** While the progress read runs: the title and a path-shaped skeleton (the scene waits for the data). */
 export default function Loading() {
+  const t = useMessages();
   return (
     <div className="flex flex-col gap-6">
-      <PageTitle>Level Map</PageTitle>
+      <PageTitle>{t.nav.levels}</PageTitle>
       <LevelPathSkeleton />
     </div>
   );

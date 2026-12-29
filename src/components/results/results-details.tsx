@@ -2,9 +2,9 @@
 
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type Ref } from "react";
+import { useMessages } from "#messages";
 import type { QuestionResult } from "@/core/grading/result";
 import { ReasonText } from "@/components/ui/rich-text";
-import { resultsMessages } from "@/messages/id";
 import { TipsCard } from "./tips-card";
 import { usePlayOnce } from "./use-play-once";
 
@@ -68,6 +68,7 @@ export function ResultsDetails({
   /** May the sections lift in while scrolled (from `resultsMotion`)? Also off on Save-Data / low memory, and for a section already in view at mount. */
   scene?: boolean;
 }) {
+  const t = useMessages();
   const play = usePlayOnce(scene, { scene: true });
   const answersRef = useRef<HTMLElement>(null);
   const tipsRef = useRef<HTMLElement>(null);
@@ -92,15 +93,15 @@ export function ResultsDetails({
   return (
     <>
       {wrong.length === 0 ? (
-        <section ref={answersRef} data-slot="all-correct" data-scene={answersLift} aria-label="Answers">
-          <p lang="id" className="rounded-md bg-success-soft px-3.5 py-3 text-[15px] font-bold text-success">
-            {resultsMessages.allCorrect}
+        <section ref={answersRef} data-slot="all-correct" data-scene={answersLift} aria-label={t.results.answers}>
+          <p className="rounded-md bg-success-soft px-3.5 py-3 text-[15px] font-bold text-success">
+            {t.results.allCorrect}
           </p>
         </section>
       ) : (
         <section ref={answersRef} data-slot="wrong-answers" data-scene={answersLift} aria-labelledby="results-wrong-heading" className="flex flex-col gap-2.5">
           <h2 id="results-wrong-heading" className="flex items-center gap-2.5 text-[16px] font-extrabold">
-            Wrong answers <span className="font-mono text-[12px] font-bold text-muted-foreground">{wrong.length}</span>
+            {t.results.wrongAnswers} <span className="font-mono text-[12px] font-bold text-muted-foreground">{wrong.length}</span>
           </h2>
           <ul className="grid gap-2.5">
             {wrong.map((question) => (
@@ -110,7 +111,7 @@ export function ResultsDetails({
                 className="grid grid-cols-[auto_1fr] items-start gap-x-3 gap-y-1 rounded-md bg-destructive-soft px-3.5 py-3 sm:grid-cols-[auto_1fr_auto]"
               >
                 <span className="text-[14px] font-extrabold whitespace-nowrap text-destructive">
-                  <span aria-hidden="true">✗</span> <span lang="id">{resultsMessages.question(question.number)}</span>
+                  <span aria-hidden="true">✗</span> <span>{t.results.question(question.number)}</span>
                 </span>
                 <p lang="id" className="text-foreground [overflow-wrap:anywhere]">
                   {question.reasonText === null ? null : <ReasonText text={question.reasonText} />}
@@ -119,10 +120,10 @@ export function ResultsDetails({
                   <a
                     href={`#${cardAnchor(cards, question.number)}`}
                     onClick={(event) => seeTip(event, question.number)}
-                    aria-label={`See tip, ${resultsMessages.question(question.number)}`}
+                    aria-label={`${t.results.seeTip}, ${t.results.question(question.number)}`}
                     className="col-start-2 inline-flex min-h-6 min-w-6 items-center justify-self-start text-[13px] font-bold whitespace-nowrap text-primary underline-offset-4 hover:underline sm:col-start-3"
                   >
-                    See tip
+                    {t.results.seeTip}
                   </a>
                 ) : null}
               </li>
@@ -160,6 +161,7 @@ function TipsCarousel({
   sectionRef: Ref<HTMLElement>;
   ref: Ref<CarouselHandle>;
 }) {
+  const t = useMessages();
   const count = cards.length;
   const [index, setIndex] = useState(0);
   const indexRef = useRef(0);
@@ -269,16 +271,16 @@ function TipsCarousel({
     <section ref={sectionRef} data-slot="tips" data-scene={lift} aria-labelledby="results-tips-heading" className="flex flex-col gap-3">
       <div className="flex items-end justify-between gap-3">
         <h2 id="results-tips-heading" className="text-[16px] font-extrabold">
-          Tips &amp; Tricks
+          {t.nav.tips}
         </h2>
         <div className="flex items-center gap-2">
           <p aria-live="polite" className="mr-1 text-[12px] font-medium text-muted-foreground">
-            {`Tip ${index + 1} of ${count}`}
+            {t.results.tipOf(index + 1, count)}
           </p>
-          <button type="button" aria-label="Previous tip" aria-disabled={atStart} onClick={() => step(-1)} className={NAV_BUTTON}>
+          <button type="button" aria-label={t.results.previousTip} aria-disabled={atStart} onClick={() => step(-1)} className={NAV_BUTTON}>
             <ChevronLeft aria-hidden="true" className="size-4" />
           </button>
-          <button type="button" aria-label="Next tip" aria-disabled={atEnd} onClick={() => step(1)} className={NAV_BUTTON}>
+          <button type="button" aria-label={t.results.nextTip} aria-disabled={atEnd} onClick={() => step(1)} className={NAV_BUTTON}>
             <ChevronRight aria-hidden="true" className="size-4" />
           </button>
         </div>
@@ -287,8 +289,8 @@ function TipsCarousel({
         <div
           ref={trackRef}
           role="region"
-          aria-roledescription="carousel"
-          aria-label="Tips"
+          aria-roledescription={t.results.carousel}
+          aria-label={t.results.tips}
           tabIndex={0}
           onKeyDown={onKeyDown}
           className="relative flex snap-x snap-mandatory gap-3.5 overflow-x-auto scroll-smooth rounded-lg py-0.5 pr-12 pl-0.5 [scrollbar-width:none] focus-visible:outline-offset-0"
@@ -300,8 +302,8 @@ function TipsCarousel({
                 slideRefs.current[i] = node;
               }}
               role="group"
-              aria-roledescription="slide"
-              aria-label={`Tip ${i + 1} of ${count}`}
+              aria-roledescription={t.results.slide}
+              aria-label={t.results.tipOf(i + 1, count)}
               aria-current={i === index ? "true" : undefined}
               data-current={i === index ? "true" : undefined}
               // Focusable by "See tip" only, never a tab stop.

@@ -1,12 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { getMessages } from "@/messages/server";
 import { surfaceTitle } from "@/components/shell/nav-items";
 import { PageTitle } from "@/components/shell/page-title";
 import { attemptCardView, loadOpenAttempt } from "../open-attempt";
 import { SetupStepsList } from "./setup-steps-list";
-import { SETUP_STEPS, STILL_BLOCKED } from "./setup-steps";
+import { SETUP_FOLDER, TRUST_CENTER_PATH } from "./setup-steps";
 
-export const metadata: Metadata = { title: surfaceTitle("Setup Guide") };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: surfaceTitle((await getMessages()).nav.setup) };
+}
 
 /**
  * Setup Guide (CAP-16, EXPERIENCE.md › Setup Steps): the one-time Excel 2021
@@ -16,20 +19,20 @@ export const metadata: Metadata = { title: surfaceTitle("Setup Guide") };
  * guide without "Resume" and without an error: the guide is the point.
  */
 export default async function SetupGuidePage() {
-  const loaded = await loadOpenAttempt();
+  const [loaded, t] = await Promise.all([loadOpenAttempt(), getMessages()]);
   const resumeHref =
-    loaded !== null && loaded !== "failed" ? attemptCardView(loaded.attempt, loaded.elapsed).resumeHref : null;
+    loaded !== null && loaded !== "failed" ? attemptCardView(t, loaded.attempt, loaded.elapsed).resumeHref : null;
   return (
     <div className="page-enter flex max-w-[720px] flex-col gap-6">
-      <PageTitle>Setup Guide</PageTitle>
-      <SetupStepsList steps={SETUP_STEPS} />
+      <PageTitle>{t.nav.setup}</PageTitle>
+      <SetupStepsList steps={t.setup.steps(SETUP_FOLDER, TRUST_CENTER_PATH)} />
       <p className="text-muted-foreground">
-        {STILL_BLOCKED}
+        {t.setup.stillBlocked}
         {resumeHref !== null && (
           <>
             {" "}
             <Link href={resumeHref} className="font-bold text-primary underline-offset-4 hover:underline">
-              Resume
+              {t.attempt.resume}
             </Link>
           </>
         )}

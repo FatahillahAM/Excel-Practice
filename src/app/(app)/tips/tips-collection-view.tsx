@@ -3,29 +3,29 @@
 import { ChevronDown, Keyboard, Lightbulb } from "lucide-react";
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
+import { useMessages } from "#messages";
 import { HexNode } from "@/components/levels/hex-node";
 import { Keys } from "@/components/materi/materi-cards";
 import { EmptyBox } from "@/components/pages/empty-box";
 import { ChipRow, FilterChip } from "@/components/pages/filter-chips";
 import { PageHeader } from "@/components/pages/page-header";
 import { SearchField } from "@/components/pages/search-field";
-import { filterTips, tipGroupLabel, tipGroups, tipShortcuts, type CollectedTip, type TipFilter } from "@/core/progress";
-import { tipsMessages } from "@/messages/id";
+import { filterTips, tipGroups, tipShortcuts, type CollectedTip, type TipFilter } from "@/core/progress";
 import { TipCard } from "./tip-card";
+import { tipGroupLabel } from "./tip-group";
 
-/** Cards shown at first, and added by each "Show more tips". */
+/** Cards shown at first, and added by each "Tampilkan Tips lain". */
 export const TIPS_STEP = 24;
 
 const NO_FILTER: TipFilter = { level: "all", shortcut: null, query: "" };
 
-const tipCount = (count: number) => (count === 1 ? "1 tip" : `${count} tips`);
-
 /** The header card of /tips, in every state of the page; `children` is the search row. */
 export function TipsHeader({ children }: { children?: ReactNode }) {
+  const t = useMessages();
   return (
     <PageHeader
-      title="Tips & Tricks"
-      intro={tipsMessages.intro}
+      title={t.nav.tips}
+      intro={t.tips.intro}
       art={
         <>
           <HexNode state="passed">
@@ -49,6 +49,7 @@ export function TipsHeader({ children }: { children?: ReactNode }) {
  * the first ones again. `featured` is the Tip of the day.
  */
 export function TipsCollectionView({ tips, featured }: { tips: readonly CollectedTip[]; featured: ReactNode }) {
+  const t = useMessages();
   const [filter, setFilter] = useState(NO_FILTER);
   const [limit, setLimit] = useState(TIPS_STEP);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -67,29 +68,29 @@ export function TipsCollectionView({ tips, featured }: { tips: readonly Collecte
     <>
       <TipsHeader>
         <div className="pg-tools">
-          <SearchField label="Search tips" value={filter.query} onChange={(query) => change({ query })} inputRef={searchRef} />
+          <SearchField label={t.tips.search} value={filter.query} onChange={(query) => change({ query })} inputRef={searchRef} />
           <span className="pg-pill">
-            {tipCount(tips.length)}
-            {levels > 0 && ` · ${levels === 1 ? "1 level" : `${levels} levels`}`}
+            {t.tips.count(tips.length)}
+            {levels > 0 && ` · ${t.tips.levels(levels)}`}
           </span>
         </div>
       </TipsHeader>
       {featured}
       <div className="flex min-w-0 flex-col gap-2.5">
-        <ChipRow label="Filter by level">
+        <ChipRow label={t.common.filterByLevel}>
           <FilterChip pressed={filter.level === "all"} onClick={() => change({ level: "all" })}>
-            All levels
+            {t.tips.allLevels}
           </FilterChip>
           {groups.map(({ group, count }) => (
             <FilterChip key={group} pressed={filter.level === group} count={count} onClick={() => change({ level: group })}>
-              <span lang={group === "final" ? "id" : undefined}>{tipGroupLabel(group)}</span>
+              {tipGroupLabel(t, group)}
             </FilterChip>
           ))}
         </ChipRow>
         {shortcuts.length > 0 && (
-          <ChipRow label="Filter by shortcut">
+          <ChipRow label={t.tips.filterByShortcut}>
             <span aria-hidden="true" className="st-label self-center">
-              Shortcuts
+              {t.common.shortcuts}
             </span>
             {shortcuts.map((shortcut) => {
               const pressed = filter.shortcut === shortcut;
@@ -103,11 +104,11 @@ export function TipsCollectionView({ tips, featured }: { tips: readonly Collecte
         )}
       </div>
       <p aria-live="polite" data-slot="tips-count" className="-mt-2 text-xs leading-[1.4] font-medium text-muted-foreground">
-        {tipCount(found.length)}
+        {t.tips.count(found.length)}
       </p>
       {found.length === 0 ? (
         <EmptyBox
-          message={tipsMessages.noMatch(filter.level === "all" ? null : tipGroupLabel(filter.level), filter.shortcut, filter.query)}
+          message={t.tips.noMatch(filter.level === "all" ? null : tipGroupLabel(t, filter.level), filter.shortcut, filter.query)}
           data-slot="tips-no-match"
         >
           <button
@@ -118,12 +119,12 @@ export function TipsCollectionView({ tips, featured }: { tips: readonly Collecte
             }}
             className="pg-link pg-tap"
           >
-            Clear filters
+            {t.common.clearFilters}
           </button>
         </EmptyBox>
       ) : (
         <>
-          <h2 className="sr-only">All tips</h2>
+          <h2 className="sr-only">{t.tips.all}</h2>
           <ul ref={gridRef} data-slot="tips-grid" className="tp-grid">
             {found.slice(0, limit).map((entry) => (
               <li key={entry.tip.id} className="min-w-0">
@@ -142,7 +143,7 @@ export function TipsCollectionView({ tips, featured }: { tips: readonly Collecte
               className="tp-more"
             >
               <ChevronDown aria-hidden="true" className="size-4" />
-              Show more tips
+              {t.tips.showMore}
             </button>
           )}
         </>

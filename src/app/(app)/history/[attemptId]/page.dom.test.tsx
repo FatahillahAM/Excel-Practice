@@ -45,7 +45,7 @@ vi.mock("@/content/levels", async (importOriginal) => {
 import { markResultsCountUp } from "@/components/results/count-up-marker";
 import { buildResult, PRACTICE_85, TEST_88, V1_NO_TIPS } from "@/core/grading/__fixtures__/results";
 import type { Result } from "@/core/grading";
-import { shellMessages } from "@/messages/id";
+import { en } from "@/messages/en";
 import { surfaceTitle } from "@/components/shell/nav-items";
 import ResultsPage from "../../results/[attemptId]/page";
 import { HistoryList } from "../history-list";
@@ -169,7 +169,7 @@ describe("History detail", () => {
     const before = document.activeElement;
     const { getByRole } = render(await historyDetail());
     expect(getByRole("heading", { level: 1 }).textContent).toBe("History");
-    expect(getByRole("alert").textContent).toBe(shellMessages.firstLoadFailed);
+    expect(getByRole("alert").textContent).toBe(en.common.loadFailed);
     expect(getByRole("link", { name: "Try again" }).getAttribute("href")).toBe(`/history/${ID}`);
     expect(document.activeElement).toBe(before);
     expect((await generateMetadata(params())).title).toBe(surfaceTitle("History"));
@@ -193,7 +193,7 @@ describe("History detail", () => {
   });
 });
 
-describe("History detail — Ujian Akhir (7.5)", () => {
+describe("History detail — Final Exam (7.5)", () => {
   it("shows the verdict and the counter as they were right after that attempt, the same as live Results", async () => {
     mocks.readResult.mockResolvedValue(stored(buildResult(), "UA"));
     const at = (id: string, hour: number, score: number) => {
@@ -212,9 +212,9 @@ describe("History detail — Ujian Akhir (7.5)", () => {
     mocks.listFinalExamAttempts.mockResolvedValue({ ok: true, value: [at("a", 0, 95), at(ID, 1, 100), at("c", 2, 50)] });
     const { container } = render(await historyDetail());
     const text = (slot: string) => container.querySelector(`[data-slot="${slot}"]`)?.textContent;
-    expect(text("final-exam-verdict")).toBe("Lolos! Skor 90 ke atas, tanpa hint, tepat waktu.");
+    expect(text("final-exam-verdict")).toBe("Passed! 90 or more, no hints, on time.");
     expect(text("final-exam-count")).toBe("2/5 passes in a row");
-    expect(text("level-label")).toBe("Ujian Akhir");
+    expect(text("level-label")).toBe("Final Exam");
     expect(container.querySelector('[data-slot="results"]')!.getAttribute("data-variant")).toBe("pass");
     const live = document.createElement("div");
     live.innerHTML = renderToStaticMarkup(await liveResults());

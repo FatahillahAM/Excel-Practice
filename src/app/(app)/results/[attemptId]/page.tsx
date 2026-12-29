@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
+import { getMessages } from "@/messages/server";
 import { loginRedirectPath } from "@/adapters/supabase/auth-rules";
 import { finalExamResults, isFinalExam } from "@/components/results/outcome";
 import { ResultsView } from "@/components/results/results-view";
@@ -13,14 +14,14 @@ import { loadResult, outcomeOf, ResultsLoadFailed, ResultsSkeleton } from "../lo
 type Params = { params: Promise<{ attemptId: string }> };
 
 /**
- * The document title carries the outcome ("Practice 1 — 85/100 · …") once the
- * Result is read; "Results" otherwise (no session, no Result, failed read).
+ * The document title carries the outcome ("Latihan 1 — 85/100 · …") once the
+ * Result is read; the page's name otherwise (no session, no Result, failed read).
  * Shares the page's read (`loadResult` is `cache()`d) and never redirects.
  */
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { attemptId } = await params;
-  const loaded = await loadResult(attemptId);
-  const title = loaded.status === "loaded" ? outcomeOf(loaded).heading : "Results";
+  const [loaded, t] = await Promise.all([loadResult(attemptId), getMessages()]);
+  const title = loaded.status === "loaded" ? outcomeOf(t, loaded).heading : t.results.title;
   return { title: surfaceTitle(title), robots: { index: false } };
 }
 

@@ -20,9 +20,6 @@ export function historyKind(itemId: string): HistoryKind {
   return itemId.endsWith("-T") ? "test" : "practice";
 }
 
-/** "1 hint", "2 hints". */
-export const hintLabel = (hints: number): string => (hints === 1 ? "1 hint" : `${hints} hints`);
-
 /** Whether the attempt passed what it was: a level's Test, or one Ujian Akhir attempt. A practice has nothing to pass. */
 export function isPassedAttempt(attempt: HistoryAttempt, nowMs: number): boolean {
   switch (historyKind(attempt.itemId)) {

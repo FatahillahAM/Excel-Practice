@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
+import { useMessages } from "#messages";
+import { getMessages } from "@/messages/server";
 import { loginRedirectPath } from "@/adapters/supabase/auth-rules";
 import { finalExamResults, isFinalExam } from "@/components/results/outcome";
 import { ResultsView } from "@/components/results/results-view";
@@ -26,11 +28,11 @@ async function loadHistoryResult(attemptId: string): Promise<LoadState> {
   return loaded;
 }
 
-/** The outcome heading like live Results; "History" otherwise. */
+/** The outcome heading like live Results; the page's name otherwise. */
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { attemptId } = await params;
-  const loaded = await loadHistoryResult(attemptId);
-  const title = loaded.status === "loaded" ? outcomeOf(loaded).heading : "History";
+  const [loaded, t] = await Promise.all([loadHistoryResult(attemptId), getMessages()]);
+  const title = loaded.status === "loaded" ? outcomeOf(t, loaded).heading : t.nav.history;
   return { title: surfaceTitle(title), robots: { index: false } };
 }
 
@@ -45,13 +47,20 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 export default function HistoryDetailPage({ params }: Params) {
   return (
     <div className="page-enter flex flex-col gap-6">
-      <Link href="/history" className="self-start text-[14px] font-bold text-primary underline-offset-4 hover:underline">
-        Back to History
-      </Link>
+      <BackToHistory />
       <Suspense fallback={<ResultsSkeleton />}>
         <HistoryDetail params={params} />
       </Suspense>
     </div>
+  );
+}
+
+function BackToHistory() {
+  const t = useMessages();
+  return (
+    <Link href="/history" className="self-start text-[14px] font-bold text-primary underline-offset-4 hover:underline">
+      {t.history.back}
+    </Link>
   );
 }
 
@@ -62,7 +71,7 @@ async function HistoryDetail({ params }: Params) {
   const loaded = await loadHistoryResult(attemptId);
   if (loaded.status === "login") redirect(loginRedirectPath(path, ""));
   if (loaded.status === "missing" || loaded.status === "invalid") notFound();
-  if (loaded.status === "failed") return <ResultsLoadFailed path={path} focus={false} title="History" />;
+  if (loaded.status === "failed") return <ResultsLoadFailed path={path} focus={false} title={(await getMessages()).nav.history} />;
 
   const view = itemView(loaded.itemId);
   const finalExamAt = isFinalExam(loaded.itemId) ? await loadFinalExamAttemptStanding(attemptId) : null;

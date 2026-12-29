@@ -11,9 +11,12 @@ vi.mock("@/adapters/supabase/server", () => ({ createClient: vi.fn() }));
 vi.mock("@/adapters/supabase/auth", () => ({ getSessionUser: vi.fn() }));
 
 import { Kbd } from "@/components/ui/kbd";
+import { en } from "@/messages/en";
 import SetupGuidePage from "./page";
-import { SETUP_FOLDER, SETUP_STEPS, STILL_BLOCKED, TRUST_CENTER_PATH } from "./setup-steps";
+import { SETUP_FOLDER, TRUST_CENTER_PATH } from "./setup-steps";
 
+const SETUP_STEPS = en.setup.steps(SETUP_FOLDER, TRUST_CENTER_PATH);
+const STILL_BLOCKED = en.setup.stillBlocked;
 const ID = "0b9e0d6c-3f1a-4c2e-9d55-8a7b6c5d4e3f";
 const attempt = (status: string) => ({
   id: ID,
@@ -70,7 +73,7 @@ describe("Setup Guide", () => {
     expect(html).not.toContain('role="alert"');
   });
 
-  it("puts the folder path and the Trust Center path in <kbd lang=\"en\">, bodies in lang=\"id\"", async () => {
+  it("puts the folder path and the Trust Center path in <kbd lang=\"en\">", async () => {
     mocks.loadOpenAttempt.mockResolvedValue(null);
     const html = await render();
     expect(SETUP_FOLDER).toBe("C:\\ExcelPractice");
@@ -79,9 +82,7 @@ describe("Setup Guide", () => {
     const kbdTexts = [...html.matchAll(/<kbd ([^>]*)>([^<]*)<\/kbd>/g)];
     expect(kbdTexts.every(([, attrs]) => attrs.includes('lang="en"'))).toBe(true);
     expect(kbdTexts.map(([, , text]) => text)).toContain(escaped(TRUST_CENTER_PATH));
-    expect((html.match(/<p lang="id"/g) ?? []).length).toBe(5);
-    // Titles are chrome (no lang="id" on the headings).
-    expect(html).not.toMatch(/<h2[^>]*lang=/);
+    expect(html).not.toContain('lang="id"');
   });
 
   it.each(["open", "received", "grading_failed"])("%s: the last line with Resume to the exam screen", async (status) => {
@@ -108,7 +109,7 @@ describe("Setup Steps copy", () => {
     mocks.loadOpenAttempt.mockResolvedValue(null);
     const html = await render();
     expect(html).not.toMatch(/<kbd [^>]*>Finish<\/kbd>/);
-    expect(stepItems(html)[3]).toContain("tombol Finish di sheet Instructions");
+    expect(stepItems(html)[3]).toContain("the Finish button on the Instructions sheet");
     expect(stepItems(html)[2]).toMatch(/<kbd [^>]*>Browse…<\/kbd>/);
   });
 });

@@ -1182,6 +1182,7 @@
   @container (min-width: 720px) { .se-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   .se-card { min-width: 0; padding: 18px; border: 1px solid var(--border); border-radius: 16px; background: var(--card); }
   .se-card > h2 { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; font-size: 16px; font-weight: 800; }
+  .se-card[data-wide] { grid-column: 1 / -1; }
   .se-icon { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; background: var(--muted); }
   .se-icon svg { width: 16px; height: 16px; }
   .se-cap { color: var(--muted-foreground); font-size: 12px; font-weight: 500; line-height: 1.4; }
@@ -1192,6 +1193,7 @@
   .se-theme:hover { transform: translateY(-2px); }
   .se-theme[aria-pressed="true"] { border-color: var(--primary); box-shadow: 0 0 0 3px var(--glow-soft); }
   .se-theme-label { display: flex; align-items: center; justify-content: space-between; padding: 0 4px 2px; font-weight: 700; }
+  .se-lang { padding: 13px 10px; }
   .se-check { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--input-border); }
   .se-check svg { width: 12px; height: 12px; opacity: 0; }
   .se-theme[aria-pressed="true"] .se-check { background: var(--primary); color: var(--primary-foreground); box-shadow: none; }

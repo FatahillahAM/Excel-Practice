@@ -12,7 +12,7 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("./abandon-actions", () => ({ abandonAttempt: mocks.abandonAttempt }));
 
-import { attemptMessages } from "@/messages/id";
+import { en } from "@/messages/en";
 import { AbandonButton } from "./abandon-button";
 
 const ID = "0b9e0d6c-3f1a-4c2e-9d55-8a7b6c5d4e3f";
@@ -80,7 +80,7 @@ describe("Abandon dialog in the DOM", () => {
     expect((mocks.abandonAttempt.mock.calls[0][1] as FormData).get("attemptId")).toBe(ID);
 
     await act(async () => resolve({ status: "error" }));
-    expect(slot().textContent).toBe(attemptMessages.abandonFailed);
+    expect(slot().textContent).toBe(en.attempt.abandonFailed);
     expect(confirm().getAttribute("aria-describedby")).toBe(slot().id);
     expect(confirm().textContent).toBe("Abandon");
   });
@@ -91,13 +91,13 @@ describe("Abandon dialog in the DOM", () => {
     render(<Page />);
     await user.click(trigger());
     await user.click(confirm());
-    expect(slot().textContent).toBe(attemptMessages.abandonFailed);
+    expect(slot().textContent).toBe(en.attempt.abandonFailed);
     await user.click(within(dialog()).getByRole("button", { name: "Cancel" }));
 
     await user.click(trigger());
     expect(slot().textContent).toBe("");
     await user.click(confirm());
-    expect(slot().textContent).toBe(attemptMessages.abandonFailed);
+    expect(slot().textContent).toBe(en.attempt.abandonFailed);
   });
 
   it("a thrown transport error is the same message in the slot", async () => {
@@ -106,7 +106,7 @@ describe("Abandon dialog in the DOM", () => {
     render(<Page />);
     await user.click(trigger());
     await user.click(confirm());
-    expect(slot().textContent).toBe(attemptMessages.abandonFailed);
+    expect(slot().textContent).toBe(en.attempt.abandonFailed);
   });
 
   it("done: the dialog closes and focus moves to the page title", async () => {

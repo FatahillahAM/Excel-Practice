@@ -2,6 +2,7 @@
 
 import { LogOut } from "lucide-react";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { useMessages } from "#messages";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -12,7 +13,6 @@ import {
   alertDialogButton,
 } from "@/components/ui/alert-dialog";
 import { cn } from "@/lib/utils";
-import { logoutMessages } from "@/messages/id";
 
 type OpenLogout = (returnFocusTo: HTMLElement | null) => void;
 
@@ -34,6 +34,7 @@ export function useLogout(): OpenLogout {
  * in the dialog can be used; the page is then replaced by Login.
  */
 export function LogoutProvider({ children }: { children: ReactNode }) {
+  const t = useMessages();
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
   const returnFocusTo = useRef<HTMLElement | null>(null);
@@ -71,31 +72,31 @@ export function LogoutProvider({ children }: { children: ReactNode }) {
           <span aria-hidden="true" className="grid size-12 place-items-center rounded-[14px] bg-destructive-soft text-destructive">
             <LogOut className="size-5" />
           </span>
-          <AlertDialogTitle className="mt-3 mb-1.5 text-[22px] font-[850] tracking-[-0.02em]">Log out?</AlertDialogTitle>
-          <AlertDialogDescription lang="id">{logoutMessages.body}</AlertDialogDescription>
+          <AlertDialogTitle className="mt-3 mb-1.5 text-[22px] font-[850] tracking-[-0.02em]">{t.logout.title}</AlertDialogTitle>
+          <AlertDialogDescription>{t.logout.body}</AlertDialogDescription>
           <div className="mt-3.5 flex items-center gap-2.5 rounded-md bg-muted px-3 py-2.5">
             <span aria-hidden="true" className="avatar-tile size-8 rounded-[9px] text-xs">
               EZ
             </span>
             <p className="min-w-0 text-[13px] leading-[1.35] font-bold">
-              El Zavier <span className="block text-xs font-medium text-muted-foreground">Google account</span>
+              El Zavier <span className="block text-xs font-medium text-muted-foreground">{t.common.google}</span>
             </p>
           </div>
           <form action="/auth/signout" method="post" className="mt-5" onSubmit={() => setPending(true)}>
             <AlertDialogFooter>
               <AlertDialogCancel type="button" disabled={pending}>
-                Cancel
+                {t.logout.cancel}
               </AlertDialogCancel>
               <button type="submit" disabled={pending} className={alertDialogButton.destructive}>
                 {pending ? (
                   <>
                     <span aria-hidden="true" className="size-4 animate-spin rounded-full border-2 border-current border-r-transparent" />
-                    Logging out…
+                    {t.logout.pending}
                   </>
                 ) : (
                   <>
                     <LogOut aria-hidden="true" className="size-4" />
-                    Log out
+                    {t.logout.action}
                   </>
                 )}
               </button>
@@ -109,11 +110,12 @@ export function LogoutProvider({ children }: { children: ReactNode }) {
 
 /** Settings' "Log out". */
 export function LogoutButton({ className }: { className?: string }) {
+  const t = useMessages();
   const openLogout = useLogout();
   return (
     <button type="button" aria-haspopup="dialog" onClick={(event) => openLogout(event.currentTarget)} className={cn(alertDialogButton.destructive, className)}>
       <LogOut aria-hidden="true" className="size-4" />
-      Log out
+      {t.logout.action}
     </button>
   );
 }

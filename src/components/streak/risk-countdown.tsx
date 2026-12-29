@@ -2,14 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { useMessages } from "#messages";
 
 const MINUTE = 60_000;
-
-/** "Xh Ym left" for a duration in ms (minutes rounded down). */
-export function timeLeftLabel(ms: number): string {
-  const minutes = Math.max(0, Math.floor(ms / MINUTE));
-  return `${Math.floor(minutes / 60)}h ${minutes % 60}m left`;
-}
 
 /**
  * The time left in the "Not yet today" pill: the server's time left until
@@ -18,6 +13,7 @@ export function timeLeftLabel(ms: number): string {
  * Not a live region: the countdown is never announced.
  */
 export function RiskCountdown({ msLeft }: { msLeft: number }) {
+  const t = useMessages();
   const router = useRouter();
   const [left, setLeft] = useState(msLeft);
   useEffect(() => {
@@ -40,5 +36,5 @@ export function RiskCountdown({ msLeft }: { msLeft: number }) {
       window.clearTimeout(rollover);
     };
   }, [msLeft, router]);
-  return <>{timeLeftLabel(left)}</>;
+  return <>{t.streak.timeLeft(Math.floor(left / MINUTE))}</>;
 }

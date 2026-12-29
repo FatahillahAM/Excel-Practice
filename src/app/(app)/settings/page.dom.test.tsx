@@ -8,10 +8,10 @@ const mocks = vi.hoisted(() => ({ zone: vi.fn(), streak: vi.fn(), summary: vi.fn
 vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
 vi.mock("../progress", () => ({ loadProfileZone: mocks.zone, loadStreak: mocks.streak, loadCurriculumSummary: mocks.summary }));
 // The cards' client controls have their own tests (`settings-preferences.dom.test.tsx`).
-vi.mock("@/components/shell/settings-preferences", () => ({ ThemeCards: () => null, MotionSettings: () => null }));
+vi.mock("@/components/shell/settings-preferences", () => ({ ThemeCards: () => null, LangCards: () => null, MotionSettings: () => null }));
 
 import { LogoutProvider } from "@/components/shell/logout";
-import { settingsMessages, shellMessages } from "@/messages/id";
+import { en } from "@/messages/en";
 import SettingsPage from "./page";
 
 const ZONE = { ok: true, timeZone: "Asia/Jakarta" };
@@ -41,10 +41,11 @@ it("the profile, the streak rows and the account, without an email", async () =>
   await show();
   expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("El Zavier");
   expect(chips()).toEqual(["Google account", "Level 6", "12-day streak"]);
+  expect(card("Language").textContent).toContain(en.settings.languageIntro);
   const streak = within(card("Streak"));
   expect(streak.getByText("Asia/Jakarta").className).toContain("font-mono");
   expect(streak.getByText("1 of 2 left")).toBeTruthy();
-  expect(streak.getByText(settingsMessages.freezesNew).getAttribute("lang")).toBe("id");
+  expect(streak.getByText(en.settings.freezesNew)).toBeTruthy();
   const account = within(card("Account"));
   expect(account.getByText("Signed in as El Zavier")).toBeTruthy();
   expect(account.getByRole("link", { name: "Setup Guide" }).getAttribute("href")).toBe("/setup-guide");
@@ -69,7 +70,7 @@ it.each([
 ])("%s, one alert and Try again, Log out still there", async (_name, zone, streak, rows) => {
   await show({ zone, streak, summary: null });
   const box = within(card("Streak"));
-  expect(box.getByRole("alert").textContent).toBe(shellMessages.firstLoadFailed);
+  expect(box.getByRole("alert").textContent).toBe(en.common.loadFailed);
   expect(box.getByRole("link", { name: "Try again" }).getAttribute("href")).toBe("/settings");
   for (const row of ["Streak time zone", "Freezes"]) expect(box.queryByText(row) !== null).toBe(rows.includes(row));
   expect(chips()).not.toContain("Level 6");

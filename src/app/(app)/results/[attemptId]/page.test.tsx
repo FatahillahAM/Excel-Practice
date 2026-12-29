@@ -38,7 +38,7 @@ vi.mock("@/content/levels", async (importOriginal) => {
 });
 
 import { buildResult, PRACTICE_64, PRACTICE_85, SCORE_80, TEST_72, TEST_88 } from "@/core/grading/__fixtures__/results";
-import { shellMessages } from "@/messages/id";
+import { en } from "@/messages/en";
 import ResultsPage, { generateMetadata } from "./page";
 
 const ID = "0b9e0d6c-3f1a-4c2e-9d55-8a7b6c5d4e3f";
@@ -100,13 +100,13 @@ describe("Results page", () => {
     mocks.readResult.mockResolvedValue(stored(PRACTICE_85));
     const html = await render();
     expect(html).toMatch(/<h1[^>]*id="results-heading"[^>]*tabindex="-1"[^>]*>Practice 1 — 85\/100<\/h1>/);
-    expect(html).toContain('Level 1 — <span lang="id">Fondasi</span>');
+    expect(html).toContain('Level 1 — Foundations');
     expect(html).toMatch(/Hint ×3<\/span> <span[^>]*>−15<\/span>/);
     expect(html).toMatch(/>4<\/span> <span[^>]*>of 4 correct<\/span>/);
     expect(html).toMatch(/>06:48<\/span> <span[^>]*>time<\/span>/);
     expect(html).toContain('data-variant="pass"');
     expect(html).toContain('data-mode="live"');
-    expect(html).toContain(">Semua benar!</p>");
+    expect(html).toContain(">All correct!</p>");
     expect(html.match(/data-slot="tips-card"/g)).toHaveLength(4);
     expect(html).toContain("Tip 1 of 4");
     expect(html).toMatch(/<a [^>]*href="\/dashboard"[^>]*>Back to Dashboard<\/a>/);
@@ -150,7 +150,7 @@ describe("Results page", () => {
     expect(html).toContain('Sel <code lang="en" class="rounded-[4px] bg-muted px-1 py-px font-mono text-[0.9em] [overflow-wrap:anywhere]">I3</code> berisi nilai yang diketik, bukan rumus.');
     expect(html).toMatch(/<a [^>]*href="#tip-2"[^>]*>See tip<\/a>/);
     expect(html).toContain('id="tip-2"');
-    expect(html).not.toContain("Semua benar!");
+    expect(html).not.toContain("All correct!");
     expect(html).toContain("No hints");
   });
 
@@ -168,7 +168,7 @@ describe("Results page", () => {
     mocks.readResult.mockResolvedValue(stored(TEST_88, "L01-T"));
     const passed = await render();
     expect(passed).toMatch(/<h1[^>]*>Test passed — 88\/100<\/h1>/);
-    expect(passed).toContain('Test · Level 1 — <span lang="id">Fondasi</span>');
+    expect(passed).toContain('Test · Level 1 — Foundations');
     expect(passed).toContain('data-kind="test"');
     expect(await title()).toBe("Test passed — 88/100 · WORKING HARD with EXCEL");
 
@@ -181,7 +181,7 @@ describe("Results page", () => {
     mocks.readResult.mockResolvedValue(stored(TEST_88, "L03-T"));
     const passed = await render();
     expect(passed).toMatch(/<h1[^>]*>Test passed — 88\/100<\/h1>/);
-    expect(passed).toContain('Test · Level 3 — <span lang="id">Hitung bersyarat</span>');
+    expect(passed).toContain('Test · Level 3 — Conditional math');
     mocks.readResult.mockResolvedValue(stored(TEST_72, "L03-T"));
     expect(await render()).toMatch(/<h1[^>]*>Test not passed — 72\/100, needs 80<\/h1>/);
   });
@@ -220,7 +220,7 @@ describe("Results page", () => {
     const html = await render();
     expect(html).toContain('role="alert"');
     expect(html).toMatch(/<h1[^>]*id="results-heading"[^>]*tabindex="-1"[^>]*>Results<\/h1>/);
-    expect(html).toContain(shellMessages.firstLoadFailed);
+    expect(html).toContain(en.common.loadFailed.replaceAll("'", "&#x27;"));
     expect(html).toContain(`href="/results/${ID}"`);
     expect(html).not.toContain("/100");
     expect(errors).toHaveBeenCalledWith(JSON.stringify({ event: "results.load_failed", attemptId: ID, code: "result_invalid" }));
@@ -228,7 +228,7 @@ describe("Results page", () => {
 
   it("shows the first-load alert when the read fails", async () => {
     mocks.readResult.mockResolvedValue({ ok: false });
-    expect(await render()).toContain(shellMessages.firstLoadFailed);
+    expect(await render()).toContain(en.common.loadFailed.replaceAll("'", "&#x27;"));
     expect(mocks.notFound).not.toHaveBeenCalled();
   });
 
@@ -268,7 +268,7 @@ describe("Results page", () => {
   });
 });
 
-describe("Results page — Ujian Akhir (7.5)", () => {
+describe("Results page — Final Exam (7.5)", () => {
   const HOUR = 3_600_000;
   /** A graded UA attempt started `hour` hours after STARTED, received after 40 minutes. */
   const ua = (id: string, hour: number, score = 95, hintsUsed = 0) => {
@@ -291,9 +291,9 @@ describe("Results page — Ujian Akhir (7.5)", () => {
     mocks.listFinalExamAttempts.mockResolvedValue({ ok: true, value: [ua("a", -4), ua("b", -3), ua("c", -2), ua("d", -1), ua(ID, 0)] });
     const html = await render();
     expect(mocks.listFinalExamAttempts).toHaveBeenCalledWith(SUPABASE, "user-1");
-    expect(html).toMatch(/<h1[^>]*>Ujian Akhir — 95\/100<\/h1>/);
+    expect(html).toMatch(/<h1[^>]*>Final Exam — 95\/100<\/h1>/);
     expect(html).toContain('data-variant="pass"');
-    expect(html).toMatch(/data-slot="final-exam-verdict"[^>]*>Selamat, kamu Lulus Ujian Akhir! 5 kali lolos berturut-turut.<\/p>/);
+    expect(html).toMatch(/data-slot="final-exam-verdict"[^>]*>Congratulations, you&#x27;ve graduated! 5 Final Exam passes in a row.<\/p>/);
     expect(html).toContain(">5/5 passes in a row</span>");
     expect(html).toContain('data-slot="lulus-tag"');
   });
@@ -303,7 +303,7 @@ describe("Results page — Ujian Akhir (7.5)", () => {
     mocks.listFinalExamAttempts.mockResolvedValue({ ok: true, value: [ua("a", -5), ua("b", -4), ua("c", -3), ua("d", -2), ua("e", -1), ua(ID, 0, 80)] });
     const html = await render();
     expect(html).toContain('data-variant="calm"');
-    expect(html).toContain("Belum lolos — butuh skor 90. Penghitung mulai lagi dari 0. Status Lulus-mu tetap.");
+    expect(html).toContain("Not passed — it needs a score of 90. The counter starts again from 0. You stay graduated.");
     expect(html).toContain(">0/5 passes in a row</span>");
     expect(html).toContain('data-slot="lulus-tag"');
   });
@@ -313,7 +313,7 @@ describe("Results page — Ujian Akhir (7.5)", () => {
     mocks.listFinalExamAttempts.mockResolvedValue({ ok: true, value: [ua("a", -2, 70), ua("b", -1), ua(ID, 0, 100)] });
     const html = await render();
     expect(html).toContain('data-variant="pass"');
-    expect(html).toContain("Lolos! Skor 90 ke atas, tanpa hint, tepat waktu.");
+    expect(html).toContain("Passed! 90 or more, no hints, on time.");
     expect(html).toContain(">2/5 passes in a row</span>");
     expect(html).not.toContain('data-slot="lulus-tag"');
   });
@@ -323,7 +323,7 @@ describe("Results page — Ujian Akhir (7.5)", () => {
     mocks.listFinalExamAttempts.mockResolvedValue({ ok: false });
     const html = await render();
     expect(html).toContain('data-variant="pass"');
-    expect(html).toContain("Lolos! Skor 90 ke atas, tanpa hint, tepat waktu.");
+    expect(html).toContain("Passed! 90 or more, no hints, on time.");
     expect(html).not.toContain('data-slot="final-exam-counter"');
   });
 

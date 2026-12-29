@@ -1,5 +1,6 @@
 import { Play } from "lucide-react";
 import Link from "next/link";
+import { useMessages } from "#messages";
 import { cn } from "@/lib/utils";
 import type { AttemptCardView } from "../open-attempt";
 import { AbandonButton } from "./abandon-button";
@@ -20,6 +21,7 @@ export const DASHBOARD_TITLE_ID = "dashboard-title";
  * confirm dialog). Rendered on the server from the request's read.
  */
 export function AttemptCard({ attemptId, view }: { attemptId: string; view: AttemptCardView }) {
+  const t = useMessages();
   const headingId = `attempt-${attemptId}-heading`;
   return (
     <section
@@ -28,7 +30,7 @@ export function AttemptCard({ attemptId, view }: { attemptId: string; view: Atte
     >
       <p className={cn(LABEL, "flex items-center gap-1.5 text-primary")}>
         <span aria-hidden="true" className="size-2 rounded-full bg-primary shadow-[0_0_0_3px_var(--glow-soft)]" />
-        Attempt in progress
+        {t.attempt.inProgress}
       </p>
       <h2 id={headingId} className="mt-1.5 text-base font-extrabold">
         {view.title}
@@ -50,7 +52,7 @@ export function AttemptCard({ attemptId, view }: { attemptId: string; view: Atte
       <div className="flex gap-2">
         <Link href={view.resumeHref} className={PRIMARY}>
           <Play aria-hidden="true" className="size-4 fill-current stroke-none" />
-          Resume
+          {t.attempt.resume}
         </Link>
         <AbandonButton attemptId={attemptId} attemptTitle={view.title} focusAfterId={DASHBOARD_TITLE_ID} />
       </div>

@@ -1,9 +1,9 @@
 import Link from "next/link";
+import { useMessages } from "#messages";
 import { PageTitle } from "@/components/shell/page-title";
 import type { LevelItemKind } from "@/core/content/level-module";
 import type { Result } from "@/core/grading/result";
 import { formatElapsed } from "@/core/services/attempts/elapsed";
-import { FINAL_EXAM_NAME } from "@/core/progress/level-progress";
 import { FinalExamCounter } from "@/components/final-exam/final-exam-counter";
 import { cn } from "@/lib/utils";
 import { FireEffect, FireTint } from "./fire-effect";
@@ -86,12 +86,13 @@ export function ResultsView({
   finalExamOpen = false,
   finalExam,
 }: ResultsViewProps) {
+  const t = useMessages();
   const known = knownItem(item);
   const finalView = known === null && isFinalExam(itemId) ? (finalExam ?? finalExamResults(result, null)) : null;
-  const { variant, heading } = resultsOutcome({ item, itemId, result, finalExamPassed: finalView?.passed });
-  const deduction = deductionParts(result);
+  const { variant, heading } = resultsOutcome(t, { item, itemId, result, finalExamPassed: finalView?.passed });
+  const deduction = deductionParts(t, result);
   const motion = resultsMotion({ variant, kind: known?.kind ?? null, mode, finalExam: finalView !== null });
-  const v1End = endOfContentLine({ item, level, result, lastLevel, finalExamOpen });
+  const v1End = endOfContentLine(t, { item, level, result, lastLevel, finalExamOpen });
 
   return (
     <div data-slot="results" data-variant={variant} data-mode={mode} data-kind={known?.kind ?? "unknown"} className="mx-auto flex w-full max-w-[880px] flex-col gap-7">
@@ -123,11 +124,11 @@ export function ResultsView({
           <p data-slot="level-label" className="font-mono text-[11px] leading-[1.2] font-bold tracking-[0.1em] text-muted-foreground uppercase">
             {known !== null && level !== null ? (
               <>
-                {levelLabelLead(level.number, known.kind)}
-                <span lang="id">{level.name}</span>
+                {levelLabelLead(t, level.number, known.kind)}
+                {t.item.levelName(level.name)}
               </>
             ) : finalView !== null ? (
-              FINAL_EXAM_NAME
+              t.finalExam.name
             ) : (
               itemId
             )}
@@ -142,8 +143,8 @@ export function ResultsView({
           ) : null}
           {finalView !== null ? (
             <div data-slot="final-exam-standing" data-passed={finalView.passed} className="flex flex-col items-center gap-1.5 sm:items-start">
-              <p data-slot="final-exam-verdict" lang="id" className={finalView.passed ? "font-bold text-primary" : "font-medium text-muted-foreground"}>
-                {finalExamVerdictText(finalView)}
+              <p data-slot="final-exam-verdict" className={finalView.passed ? "font-bold text-primary" : "font-medium text-muted-foreground"}>
+                {finalExamVerdictText(t, finalView)}
               </p>
               {finalView.standing !== null ? <FinalExamCounter standing={finalView.standing} className="text-[13px] font-medium" /> : null}
             </div>
@@ -151,12 +152,12 @@ export function ResultsView({
           <div className="flex flex-wrap items-baseline justify-center gap-x-[18px] gap-y-2.5 sm:justify-start">
             <p data-slot="correct-count">
               <span className="font-mono text-[26px] font-extrabold tracking-[-0.04em] text-success tabular-nums">{result.correctCount}</span>{" "}
-              <span className="text-[13px] text-muted-foreground">{`of ${result.questionCount} correct`}</span>
+              <span className="text-[13px] text-muted-foreground">{t.results.correctOf(result.questionCount)}</span>
             </p>
             {durationSeconds !== null ? (
               <p data-slot="time">
                 <span className="font-mono text-[26px] font-extrabold tracking-[-0.04em] tabular-nums">{formatElapsed(durationSeconds)}</span>{" "}
-                <span className="text-[13px] text-muted-foreground">time</span>
+                <span className="text-[13px] text-muted-foreground">{t.results.time}</span>
                 {newRecord ? (
                   <>
                     {" "}
@@ -164,7 +165,7 @@ export function ResultsView({
                       data-slot="new-record"
                       className="ml-1 inline-flex items-center rounded-full bg-glow-soft px-2 py-0.5 align-middle font-mono text-[11px] leading-[1.2] font-bold tracking-[0.1em] text-primary uppercase"
                     >
-                      New record
+                      {t.results.newRecord}
                     </span>
                   </>
                 ) : null}
@@ -172,7 +173,7 @@ export function ResultsView({
             ) : null}
           </div>
           <Link href="/dashboard" className="font-bold text-primary underline-offset-4 hover:underline">
-            Back to Dashboard
+            {t.common.backToDashboard}
           </Link>
         </div>
       </section>

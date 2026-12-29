@@ -1,5 +1,6 @@
 import { Check, Construction, Flag, Flame, Lock, Trophy } from "lucide-react";
 import type { MouseEvent, PointerEvent, Ref } from "react";
+import { useMessages } from "#messages";
 import type { LevelState } from "@/core/progress";
 import { cn } from "@/lib/utils";
 import { HexNode, type HexState } from "./hex-node";
@@ -8,16 +9,8 @@ import { HexNode, type HexState } from "./hex-node";
  * Level Node (EXPERIENCE.md › Level Node): the Level Map's 3D hex node
  * (`LevelNode`, 9.2: a button named by its visible spans
  * (`aria-labelledby`), `aria-current="step"` when active and the locked
- * reason in `aria-describedby`), and the state names and icons shared with
- * the Dashboard.
+ * reason in `aria-describedby`), and the state icons shared with the Dashboard.
  */
-
-export const STATE_LABEL: Record<LevelState, string> = {
-  passed: "Passed",
-  active: "Active",
-  locked: "Locked",
-  under_construction: "Under Construction",
-};
 
 export const STATE_ICON = { passed: Check, active: Flame, locked: Lock, under_construction: Construction } as const;
 
@@ -32,7 +25,7 @@ export interface LevelNodeData {
   final?: boolean;
   /** A visible caption under the row, part of the node's name (the active node's "x/5 practices done"). */
   detail?: string;
-  /** Replaces the state label (the Ujian Akhir's "Lulus" once reached, 7.5); Indonesian. */
+  /** Replaces the state label (the Ujian Akhir's "Lulus" once reached, 7.5). */
   stateLabel?: string;
 }
 
@@ -73,6 +66,7 @@ const CAP_ICON = "size-3 shrink-0";
 
 /** The status line under the name: icon + state, or the active node's progress. */
 function Caption({ node, id }: { node: HexNodeData; id: (part: string) => string }) {
+  const t = useMessages();
   if (node.caption !== undefined) {
     return (
       <span className="lm-cap">
@@ -80,13 +74,13 @@ function Caption({ node, id }: { node: HexNodeData; id: (part: string) => string
       </span>
     );
   }
-  const label = STATE_LABEL[node.state];
+  const label = t.levels.state[node.state];
   if (node.state === "active") {
     return (
       <>
         {node.stateLabel !== undefined ? (
           <span className="lm-cap">
-            <span id={id("state")} lang="id" className="lm-tag">
+            <span id={id("state")} className="lm-tag">
               {node.stateLabel}
             </span>
           </span>
@@ -165,6 +159,7 @@ export function LevelNode({
   labelSide: LabelSide;
   className?: string;
 }) {
+  const t = useMessages();
   const id = (part: string) => `${idBase}-${part}`;
   const test = node.kind === "test";
   const labelledBy = (
@@ -219,9 +214,9 @@ export function LevelNode({
             Level {node.number}
           </span>
         )}
-        {node.kind === "side" && <span className="lm-eb">Side track</span>}
-        <span id={id("name")} lang={test ? undefined : "id"} className="lm-name">
-          {test ? "Test" : node.name}
+        {node.kind === "side" && <span className="lm-eb">{t.levels.sideTrack}</span>}
+        <span id={id("name")} className="lm-name">
+          {test ? t.item.test : node.name}
         </span>
         {test && (
           <span id={id("number")} className="sr-only">

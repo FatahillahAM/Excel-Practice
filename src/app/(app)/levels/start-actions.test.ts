@@ -63,7 +63,7 @@ import {
   type GeneratedExam,
   type Scenario,
 } from "@/core/content/level-module";
-import { startMessages } from "@/messages/id";
+import { en } from "@/messages/en";
 import { startAttempt, type StartState } from "./start-actions";
 
 const ID = "0b9e0d6c-3f1a-4c2e-9d55-8a7b6c5d4e3f";
@@ -206,7 +206,7 @@ describe("startAttempt", () => {
       expect(await start(form(fields))).toEqual({ status: "error", error: "profileMissing" });
       expect(mocks.ensureProfile).toHaveBeenCalledWith(SUPABASE, "user-1", expectedZone);
       expect(mocks.createAttempt).not.toHaveBeenCalled();
-      expect(startMessages.profileMissing).toBeTruthy();
+      expect(en.start.errors.profileMissing).toBeTruthy();
     });
 
     it("reports a profile insert that fails", async () => {

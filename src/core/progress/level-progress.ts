@@ -58,7 +58,6 @@ export const CURRICULUM: readonly { number: number; name: string }[] = [
   { number: 8, name: "Lintas file" },
   { number: 9, name: "Summary" },
 ];
-export const FINAL_EXAM_NAME = "Ujian Akhir";
 
 export type LevelState = "passed" | "active" | "locked" | "under_construction";
 

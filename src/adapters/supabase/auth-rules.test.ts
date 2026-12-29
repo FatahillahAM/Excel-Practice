@@ -175,7 +175,9 @@ describe("callback result mapping", () => {
   });
 
   it("posts the result to a same-origin opener only, then closes", () => {
-    const html = callbackPageHtml("not_allowed", "/levels");
+    const html = callbackPageHtml("not_allowed", "/levels", { lang: "id", text: "Sedang masuk…" });
+    expect(html).toContain('<html lang="id">');
+    expect(html).toContain("Sedang masuk…");
     expect(html).toContain('"type":"whe-auth"');
     expect(html).toContain('"status":"not_allowed"');
     expect(html).toContain("postMessage(p.message, window.location.origin)");
@@ -184,7 +186,7 @@ describe("callback result mapping", () => {
   });
 
   it("cannot be broken out of the inline script", () => {
-    const html = callbackPageHtml("success", "/</script><script>alert(1)</script>");
+    const html = callbackPageHtml("success", "/</script><script>alert(1)</script>", { lang: "en", text: "Signing in…" });
     expect(html.match(/<\/script>/g)).toHaveLength(1);
     expect(jsonForScript({ a: "</script>\u2028" })).toBe('{"a":"\\u003c/script\\u003e\\u2028"}');
   });

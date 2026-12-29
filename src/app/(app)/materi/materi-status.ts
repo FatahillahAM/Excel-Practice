@@ -2,7 +2,8 @@ import { unstable_rethrow } from "next/navigation";
 import { findLesson, levels } from "@/content/levels";
 import type { LevelModule } from "@/core/content/level-module";
 import { suggestLesson, type LevelProgress, type LevelState } from "@/core/progress";
-import { materiMessages } from "@/messages/id";
+import type { Messages } from "@/messages";
+import { getMessages } from "@/messages/server";
 import { loadProgress, loadToday } from "../progress";
 
 /** The strip above the topics (DESIGN.md › Materi): one lesson to read now. */
@@ -13,7 +14,7 @@ export interface MateriStrip {
   /** With Materi markup. */
   title: string;
   href: string;
-  /** Why this one; Indonesian. */
+  /** Why this one. */
   note: string;
 }
 
@@ -23,26 +24,26 @@ export interface MateriStatus {
   strip: MateriStrip | null;
 }
 
-export function materiStatus(progress: readonly LevelProgress[], today: string, modules: readonly LevelModule[] = levels): MateriStatus {
+export function materiStatus(t: Messages, progress: readonly LevelProgress[], today: string, modules: readonly LevelModule[] = levels): MateriStatus {
   return {
     states: Object.fromEntries(progress.map((level) => [level.number, level.state])),
-    strip: materiStrip(progress, today, modules),
+    strip: materiStrip(t, progress, today, modules),
   };
 }
 
-function materiStrip(progress: readonly LevelProgress[], today: string, modules: readonly LevelModule[]): MateriStrip | null {
+function materiStrip(t: Messages, progress: readonly LevelProgress[], today: string, modules: readonly LevelModule[]): MateriStrip | null {
   const suggestion = suggestLesson(progress, modules, today);
   const found = suggestion && findLesson(suggestion.levelId, suggestion.lessonId);
   if (!suggestion || !found) return null;
   const { lesson, level, href } = found;
-  if (suggestion.kind === "review") return { kind: "review", level: level.number, title: lesson.title, href, note: materiMessages.review };
-  const before = suggestion.before === "test" ? `Test Level ${suggestion.level}` : `Practice ${suggestion.before}`;
+  if (suggestion.kind === "review") return { kind: "review", level: level.number, title: lesson.title, href, note: t.materi.reviewNote };
+  const before = suggestion.before === "test" ? t.item.testOf(suggestion.level) : t.item.practice(suggestion.before);
   return {
     kind: "next",
     level: suggestion.level,
     title: lesson.title,
     href,
-    note: materiMessages.upNext(before, level.number === suggestion.level ? null : level.number),
+    note: t.materi.upNextNote(before, level.number === suggestion.level ? null : level.number),
   };
 }
 
@@ -53,8 +54,8 @@ function materiStrip(progress: readonly LevelProgress[], today: string, modules:
  */
 export async function loadMateriStatus(): Promise<MateriStatus | null> {
   try {
-    const [progress, today] = await Promise.all([loadProgress(), loadToday()]);
-    return progress === "failed" ? null : materiStatus(progress, today);
+    const [progress, today, t] = await Promise.all([loadProgress(), loadToday(), getMessages()]);
+    return progress === "failed" ? null : materiStatus(t, progress, today);
   } catch (error) {
     unstable_rethrow(error);
     console.error(JSON.stringify({ event: "materi.status_failed", name: (error as Error)?.name ?? "unknown" }));

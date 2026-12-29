@@ -1,9 +1,9 @@
 import { redirect } from "next/navigation";
+import { getMessages } from "@/messages/server";
 import { loginRedirectPath } from "@/adapters/supabase/auth-rules";
 import { EmptyBox } from "@/components/pages/empty-box";
 import { historyStats } from "@/core/progress";
 import { requestNow } from "@/lib/request-now";
-import { shellMessages } from "@/messages/id";
 import { SectionFailed } from "../dashboard/section-failed";
 import { loadHistory } from "../progress";
 import { HistoryHeader, HistoryNumbers, HistoryTrend } from "./history-header";
@@ -12,7 +12,7 @@ import { HistoryView } from "./history-view";
 
 /** Server part of `/history`: session, read, the numbers and the chart, and the failed / empty states. */
 export async function HistoryList() {
-  const loaded = await loadHistory();
+  const [loaded, t] = await Promise.all([loadHistory(), getMessages()]);
   if (loaded === null) redirect(loginRedirectPath("/history", ""));
   if (loaded === "failed") {
     return (
@@ -26,15 +26,15 @@ export async function HistoryList() {
     return (
       <>
         <HistoryHeader />
-        <EmptyBox message={shellMessages.historyEmpty} data-slot="history-empty">
+        <EmptyBox message={t.history.empty} data-slot="history-empty">
           <a href="/dashboard" className="pg-link pg-tap">
-            Go to Dashboard
+            {t.common.goToDashboard}
           </a>
         </EmptyBox>
       </>
     );
   }
-  const rows = toHistoryRows(loaded.attempts, { now: requestNow(), timeZone: loaded.timeZone });
+  const rows = toHistoryRows(t, loaded.attempts, { now: requestNow(), timeZone: loaded.timeZone });
   return (
     <>
       <HistoryHeader>

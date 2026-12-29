@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { Fragment, type ReactNode } from "react";
+import { useMessages } from "#messages";
 import { shortcutKeys } from "@/components/results/outcome";
 import { Kbd } from "@/components/ui/kbd";
 import { lessonPath, materiSegments, resolveLessonRef, type MateriCard } from "@/core/content/level-module";
 import { matchRanges } from "@/core/content/search";
-import { materiMessages } from "@/messages/id";
 import { ArrowRight } from "lucide-react";
 
 const CODE = "rounded-[4px] bg-muted px-1 py-px font-mono text-[0.9em] [overflow-wrap:anywhere]";
@@ -80,11 +80,12 @@ export function MateriText({ text, query = "" }: { text: string; query?: string 
 /**
  * The Materi cards of a Practice (5.7), in the Tips Card style (DESIGN.md ›
  * Tips Card): title, concept, an example formula with its note, the click
- * steps and the shortcuts. Indonesian (`lang="id"`); formulas, cells and
+ * steps and the shortcuts. Indonesian (`lang="id"`), the app's own labels in the app's language; formulas, cells and
  * menus are `<code lang="en">`, keys `<kbd lang="en">`. Not a tab stop.
- * With `levelId`, a card with a `lessonId` links "Baca materi lengkap" to its full lesson (5.8).
+ * With `levelId`, a card with a `lessonId` links to its full lesson (5.8).
  */
 export function MateriCards({ cards, levelId }: { cards: readonly MateriCard[]; levelId?: string }) {
+  const t = useMessages();
   return (
     <ol data-slot="materi-cards" className="flex flex-col gap-3">
       {cards.map((card, index) => (
@@ -98,7 +99,9 @@ export function MateriCards({ cards, levelId }: { cards: readonly MateriCard[]; 
               <MateriText text={card.concept} />
             </p>
             <p data-slot="materi-example" className="flex flex-col gap-1 rounded-md bg-muted/60 p-2.5 text-[13px]">
-              <span className="text-[11px] font-bold tracking-[0.08em] text-muted-foreground uppercase">Contoh</span>
+              <span className="text-[11px] font-bold tracking-[0.08em] text-muted-foreground uppercase" lang={t.locale}>
+                {t.materi.example}
+              </span>
               <code lang="en" className="font-mono text-[14px] font-semibold [overflow-wrap:anywhere]">
                 {card.example.formula}
               </code>
@@ -106,15 +109,15 @@ export function MateriCards({ cards, levelId }: { cards: readonly MateriCard[]; 
                 <MateriText text={card.example.note} />
               </span>
             </p>
-            <ol aria-label="Langkah" className="ml-5 list-decimal space-y-1 text-[14px] [overflow-wrap:anywhere]">
+            <ol lang={t.locale} aria-label={t.materi.steps} className="ml-5 list-decimal space-y-1 text-[14px] [overflow-wrap:anywhere]">
               {card.steps.map((step, i) => (
-                <li key={i}>
+                <li key={i} lang="id">
                   <MateriText text={step} />
                 </li>
               ))}
             </ol>
             {card.shortcuts.length > 0 ? (
-              <ul aria-label="Pintasan" className="flex flex-wrap items-center gap-x-3 gap-y-1.5 pt-1">
+              <ul lang={t.locale} aria-label={t.common.shortcuts} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 pt-1">
                 {card.shortcuts.map((shortcut, i) => (
                   <li key={`${i}-${shortcut}`} data-shortcut={shortcut} className="flex items-center gap-1 text-[12px] text-muted-foreground">
                     <Keys shortcut={shortcut} className="px-[7px] text-[15px] leading-[1.5] font-semibold" />
@@ -125,10 +128,11 @@ export function MateriCards({ cards, levelId }: { cards: readonly MateriCard[]; 
             {levelId !== undefined && card.lessonId !== undefined ? (
               <Link
                 href={lessonLinkHref(card.lessonId, levelId)}
+                lang={t.locale}
                 data-slot="materi-lesson-link"
                 className="inline-flex min-h-8 items-center gap-1 self-start text-[13px] font-bold text-primary underline-offset-4 hover:underline"
               >
-                {materiMessages.readLesson}
+                {t.materi.readLesson}
                 <ArrowRight aria-hidden="true" className="size-3.5" />
               </Link>
             ) : null}

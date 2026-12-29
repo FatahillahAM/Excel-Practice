@@ -23,9 +23,9 @@ vi.mock("./hint-actions", () => ({ revealHint: mocks.revealHint }));
 vi.mock("./retry-actions", () => ({ retryGrading: mocks.retryGrading }));
 
 import type { HintState } from "@/core/services/attempts";
-import { hintMessages } from "@/messages/id";
+import { en } from "@/messages/en";
 import { ExamStatus, POLL_MS } from "./exam-status";
-import { HintPanel, RevealedHintList, hintNotices } from "./hint-panel";
+import { HintPanel, RevealedHintList } from "./hint-panel";
 
 const ID = "0b9e0d6c-3f1a-4c2e-9d55-8a7b6c5d4e3f";
 const text = (question: number, index: number) => `Petunjuk ${index + 1} untuk soal ${question}.`;
@@ -101,14 +101,14 @@ const labelledName = (element: Element) =>
     .map((id) => document.getElementById(id)?.textContent ?? "")
     .join(" ");
 
-const hintButton = () => screen.getByRole("button", { name: /^(Hint for Soal|No hints left|All hints for)/ });
+const hintButton = () => screen.getByRole("button", { name: /^(Hint for Question|No hints left|All hints for)/ });
 const trigger = () => screen.getByRole("combobox");
 const notice = () => screen.getByRole("status").textContent;
 const focused = () => document.activeElement;
 
 async function pickSoal(user: ReturnType<typeof userEvent.setup>, n: number) {
   await user.click(trigger());
-  await user.click(await screen.findByRole("option", { name: `Soal ${n}` }));
+  await user.click(await screen.findByRole("option", { name: `Question ${n}` }));
 }
 
 beforeEach(() => {
@@ -125,12 +125,12 @@ afterEach(() => {
 const formOf = (call: number) => Object.fromEntries((mocks.revealHint.mock.calls[call][1] as FormData).entries());
 
 describe("HintPanel", () => {
-  it("(a) Soal 2, press: posts question 2 / hintIndex 0, shows 'Hint 1 · Soal 2' focused, then '2 left'", async () => {
+  it("(a) Soal 2, press: posts question 2 / hintIndex 0, shows 'Hint 1 · Question 2' focused, then '2 left'", async () => {
     const user = userEvent.setup();
     show();
-    expect(nameOf(hintButton())).toBe("Hint for Soal 1, minus 5 points, 3 left");
+    expect(nameOf(hintButton())).toBe("Hint for Question 1, minus 5 points, 3 left");
     await pickSoal(user, 2);
-    expect(nameOf(hintButton())).toBe("Hint for Soal 2, minus 5 points, 3 left");
+    expect(nameOf(hintButton())).toBe("Hint for Question 2, minus 5 points, 3 left");
     await user.click(hintButton());
 
     expect(mocks.revealHint).toHaveBeenCalledTimes(1);
@@ -139,10 +139,10 @@ describe("HintPanel", () => {
     const container = block.closest("[data-hint]") as HTMLElement;
     expect(container.getAttribute("tabindex")).toBe("-1");
     expect(focused()).toBe(container);
-    expect(within(container).getByText(/Hint 1 ·/).textContent).toBe("Hint 1 · Soal 2");
+    expect(within(container).getByText(/Hint 1 ·/).textContent).toBe("Hint 1 · Question 2");
     expect(within(container).getByText("−5")).toBeTruthy();
     expect(block.getAttribute("lang")).toBe("id");
-    expect(nameOf(hintButton())).toBe("Hint for Soal 2, minus 5 points, 2 left");
+    expect(nameOf(hintButton())).toBe("Hint for Question 2, minus 5 points, 2 left");
     expect(hintButton().textContent).toContain("2 left");
     // One combined, polite announcement.
     expect(notice()).toBe("Hint revealed, 2 hints left.");
@@ -154,14 +154,14 @@ describe("HintPanel", () => {
     expect(notice()).toBe("Hint revealed, 1 hint left.");
   });
 
-  it("the Select is named by its visible label and its value ('Hint for Soal 2')", async () => {
+  it("the Select is named by its visible label and its value ('Hint for Question 2')", async () => {
     const user = userEvent.setup();
     show();
     expect(trigger().getAttribute("aria-label")).toBeNull();
     expect(screen.getByText("Hint for", { selector: "span" })).toBeTruthy();
-    expect(labelledName(trigger())).toBe("Hint for Soal 1");
+    expect(labelledName(trigger())).toBe("Hint for Question 1");
     await pickSoal(user, 2);
-    expect(labelledName(trigger())).toBe("Hint for Soal 2");
+    expect(labelledName(trigger())).toBe("Hint for Question 2");
   });
 
   it("(b) three reveals: 'No hints left', aria-disabled, focus stays on the button, more presses post nothing", async () => {
@@ -249,13 +249,13 @@ describe("HintPanel", () => {
       ],
     });
     const items = screen.getAllByRole("listitem");
-    expect(items.map((item) => item.textContent)).toEqual([`Hint 1 · Soal 3−5${text(3, 0)}`, `Hint 1 · Soal 1−5${text(1, 0)}`]);
-    expect(nameOf(hintButton())).toBe("Hint for Soal 1, minus 5 points, 1 left");
+    expect(items.map((item) => item.textContent)).toEqual([`Hint 1 · Question 3−5${text(3, 0)}`, `Hint 1 · Question 1−5${text(1, 0)}`]);
+    expect(nameOf(hintButton())).toBe("Hint for Question 1, minus 5 points, 1 left");
     // Soal 1 already showed hint 1: the next press asks for index 1.
     expect((document.querySelector('input[name="hintIndex"]') as HTMLInputElement).value).toBe("1");
   });
 
-  it("(f) error: the network alert (lang id), the button usable again, focus back on it from elsewhere", async () => {
+  it("(f) error: the network alert, the button usable again, focus back on it from elsewhere", async () => {
     const user = userEvent.setup();
     const answer = deferred<unknown>();
     mocks.revealHint.mockImplementation(() => answer.promise);
@@ -269,8 +269,7 @@ describe("HintPanel", () => {
       answer.resolve({ status: "error" });
     });
     const alert = await screen.findByRole("alert");
-    expect(alert.textContent).toBe(hintMessages.failed);
-    expect(alert.getAttribute("lang")).toBe("id");
+    expect(alert.textContent).toBe(en.hint.failed);
     expect(hintButton().getAttribute("aria-disabled")).toBeNull();
     expect(focused()).toBe(hintButton());
   });
@@ -280,7 +279,7 @@ describe("HintPanel", () => {
     mocks.revealHint.mockRejectedValue(new TypeError("Failed to fetch"));
     show();
     await user.click(hintButton());
-    expect((await screen.findByRole("alert")).textContent).toBe(hintMessages.failed);
+    expect((await screen.findByRole("alert")).textContent).toBe(en.hint.failed);
   });
 
   it("a redirect thrown by the action (no session → Login) is rethrown, not turned into a message", async () => {
@@ -294,7 +293,7 @@ describe("HintPanel", () => {
     );
     await user.click(hintButton());
     expect((await screen.findByTestId("caught")).textContent).toBe("NEXT_REDIRECT");
-    expect(screen.queryByText(hintMessages.failed)).toBeNull();
+    expect(screen.queryByText(en.hint.failed)).toBeNull();
     quiet.mockRestore();
   });
 
@@ -309,7 +308,7 @@ describe("HintPanel", () => {
     await act(async () => {
       answer.resolve({ status: "not_open" });
     });
-    expect((await screen.findByRole("alert")).textContent).toBe(hintMessages.notOpen);
+    expect((await screen.findByRole("alert")).textContent).toBe(en.hint.notOpen);
     expect(focused()).toBe(hintButton());
     expect(mocks.onNotOpen).toHaveBeenCalledTimes(1);
   });
@@ -327,7 +326,7 @@ describe("HintPanel", () => {
     });
     const button = screen.getByRole("button", { name: "No hints left" });
     expect(button.getAttribute("aria-disabled")).toBe("true");
-    expect(notice()).toBe(hintNotices.quotaUsed);
+    expect(notice()).toBe(en.hint.noneLeft);
     expect(focused()).toBe(button);
   });
 
@@ -336,9 +335,9 @@ describe("HintPanel", () => {
     mocks.revealHint.mockResolvedValue({ status: "no_more_hints", used: 0, quota: 3 });
     show();
     await user.click(hintButton());
-    const button = await screen.findByRole("button", { name: "All hints for Soal 1 shown" });
+    const button = await screen.findByRole("button", { name: "All hints for Question 1 shown" });
     expect(button.getAttribute("aria-disabled")).toBe("true");
-    expect(notice()).toBe("All hints for Soal 1 shown.");
+    expect(notice()).toBe("All hints for Question 1 shown");
     expect(focused()).toBe(button);
   });
 
@@ -348,11 +347,11 @@ describe("HintPanel", () => {
     show();
     await user.click(hintButton());
     await vi.waitFor(() => expect(mocks.onResync).toHaveBeenCalledTimes(1));
-    expect(notice()).toBe(hintNotices.refreshed);
+    expect(notice()).toBe(en.hint.refreshedNotice);
     expect(focused()).toBe(hintButton());
   });
 
-  it("a soal whose hints are all shown: aria-disabled 'All hints for Soal N shown', nothing posted", async () => {
+  it("a soal whose hints are all shown: aria-disabled 'All hints for Question N shown', nothing posted", async () => {
     const user = userEvent.setup();
     show({
       ...STATE,
@@ -363,12 +362,12 @@ describe("HintPanel", () => {
       used: 1,
       revealed: [{ question: 1, index: 0, text: text(1, 0) }],
     });
-    expect(nameOf(hintButton())).toBe("All hints for Soal 1 shown");
+    expect(nameOf(hintButton())).toBe("All hints for Question 1 shown");
     expect(hintButton().getAttribute("aria-disabled")).toBe("true");
     await user.click(hintButton());
     expect(mocks.revealHint).not.toHaveBeenCalled();
     await pickSoal(user, 2);
-    expect(nameOf(hintButton())).toBe("Hint for Soal 2, minus 5 points, 2 left");
+    expect(nameOf(hintButton())).toBe("Hint for Question 2, minus 5 points, 2 left");
   });
 
   it("the Select + button row wraps on narrow screens", () => {
@@ -435,7 +434,7 @@ describe("ExamStatus hint state", () => {
   it("open with quota: the hint group beside the Dropzone", () => {
     render(exam(STATE));
     expect(screen.getByRole("combobox")).toBeTruthy();
-    expect(nameOf(hintButton())).toBe("Hint for Soal 1, minus 5 points, 3 left");
+    expect(nameOf(hintButton())).toBe("Hint for Question 1, minus 5 points, 3 left");
     expect(screen.getByText("Upload file (.xlsm)")).toBeTruthy();
   });
 

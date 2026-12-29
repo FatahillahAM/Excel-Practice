@@ -4,6 +4,12 @@
   "engines": {
     "node": "24.x"
   },
+  "imports": {
+    "#messages": {
+      "react-server": "./src/messages/rsc.ts",
+      "default": "./src/messages/client.tsx"
+    }
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hintLabel, historyKind, historyStats, isPassedAttempt, type HistoryAttempt } from "./history";
+import { historyKind, historyStats, isPassedAttempt, type HistoryAttempt } from "./history";
 
 const NOW = Date.parse("2026-12-29T03:00:00Z");
 const attempt = (itemId: string, score: number, minutes: number | null = 10, extra: Partial<HistoryAttempt> = {}): HistoryAttempt => ({
@@ -51,5 +51,3 @@ describe("historyStats", () => {
     expect(historyStats([])).toEqual({ count: 0, average: 0, perfect: 0, seconds: 0 });
   });
 });
-
-it("hintLabel", () => expect([hintLabel(1), hintLabel(2)]).toEqual(["1 hint", "2 hints"]));

@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { HistoryAttempt } from "@/core/progress";
+import type { Messages } from "@/messages";
+import { en } from "@/messages/en";
+import { id } from "@/messages/id";
 import { toHistoryRows } from "./history-rows";
 
 const attempt = (id: string, extra: Partial<HistoryAttempt> = {}): HistoryAttempt => ({
@@ -14,7 +17,7 @@ const attempt = (id: string, extra: Partial<HistoryAttempt> = {}): HistoryAttemp
   ...extra,
 });
 const NOW = new Date("2026-12-29T03:00:00Z"); // 10:00 in Jakarta
-const rowsOf = (attempts: HistoryAttempt[], timeZone = "Asia/Jakarta") => toHistoryRows(attempts, { now: NOW, timeZone });
+const rowsOf = (attempts: HistoryAttempt[], timeZone = "Asia/Jakarta", t: Messages = en) => toHistoryRows(t, attempts, { now: NOW, timeZone });
 
 describe("toHistoryRows", () => {
   it("formats every field", () => {
@@ -26,14 +29,14 @@ describe("toHistoryRows", () => {
         day: "2026-12-29",
         dayLabel: "Today",
         label: "Level 1 · Practice 1",
-        levelName: "Fondasi",
+        levelName: "Foundations",
         clock: "08:06",
         score: 85,
         time: "06:48",
         newRecord: false,
         passed: false,
         hints: 1,
-        accessibleName: "Level 1 · Practice 1, Fondasi, Today 08:06, score 85/100, time 06:48, 1 hint",
+        accessibleName: "Level 1 · Practice 1, Foundations, Today 08:06, score 85/100, time 06:48, 1 hint",
       },
     ]);
   });
@@ -48,8 +51,15 @@ describe("toHistoryRows", () => {
     expect(rows.map((r) => [r.id, r.day, r.dayLabel, r.clock])).toEqual([
       ["late", "2026-12-29", "Today", "00:05"],
       ["eve", "2026-12-28", "Yesterday", "23:55"],
-      ["old", "2026-12-26", "Sabtu, 26 Des 2026", "21:12"],
+      ["old", "2026-12-26", "Saturday, 26 Dec 2026", "21:12"],
     ]);
+  });
+
+  it("in Indonesian", () => {
+    const [today, , old] = rowsOf([attempt("a", { hintsUsed: 1 }), attempt("eve", { receivedAt: "2026-12-28T16:55:00Z" }), attempt("old", { receivedAt: "2026-12-26T14:12:00Z" })], "Asia/Jakarta", id);
+    expect(today).toMatchObject({ label: "Level 1 · Latihan 1", levelName: "Fondasi", dayLabel: "Hari ini" });
+    expect(today.accessibleName).toBe("Level 1 · Latihan 1, Fondasi, Hari ini 08:06, skor 85/100, waktu 06:48, 1 petunjuk");
+    expect(old.dayLabel).toBe("Sabtu, 26 Des 2026");
   });
 
   it("follows the profile's zone; an unknown one falls back to Jakarta", () => {
@@ -64,14 +74,14 @@ describe("toHistoryRows", () => {
     expect(row.accessibleName).toBe("L99-T, Today 08:00, score 85/100, time —");
   });
 
-  it("marks a passed Test and a passed Ujian Akhir", () => {
+  it("marks a passed Test and a passed Final Exam", () => {
     const rows = rowsOf([
       attempt("ua", { itemId: "UA", score: 95, receivedAt: "2026-12-29T01:20:00Z" }),
       attempt("t80", { itemId: "L01-T", score: 80, receivedAt: "2026-12-29T01:15:00Z" }),
       attempt("t79", { itemId: "L02-T", score: 79, receivedAt: "2026-12-29T01:10:00Z" }),
     ]);
     expect(rows.map((r) => [r.label, r.kind, r.passed])).toEqual([
-      ["Ujian Akhir", "final", true],
+      ["Final Exam", "final", true],
       ["Level 1 · Test", "test", true],
       ["Level 2 · Test", "test", false],
     ]);

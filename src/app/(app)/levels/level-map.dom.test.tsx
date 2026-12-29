@@ -8,11 +8,10 @@ vi.mock("./start-actions", () => ({ startAttempt: vi.fn(async () => ({ status: "
 
 import { FIXTURE_LEVELS, fixtureLevel } from "@/core/content/__fixtures__/levels";
 import { bestScores, levelProgress, records, type GradedAttempt } from "@/core/progress";
-import { phoneStartMessage } from "@/messages/id";
+import { en } from "@/messages/en";
 import { INLINE_CLASS, POP_TO_PANEL_MS, SHEET_CLASS, SWAP_OUT_MS, PANEL_OUT_MS } from "./level-map-client";
 import { startAttempt } from "./start-actions";
 import { LevelMapView, SIDE_TRACK_NAME } from "./level-map";
-import { lockedReason, testLockLine } from "./level-panel";
 
 let n = 0;
 const at = (itemId: string, score = 90, seconds = 600): GradedAttempt => {
@@ -34,7 +33,7 @@ function show(attempts: GradedAttempt[]) {
   );
 }
 const path = () => screen.getByRole("navigation", { name: "Level path" });
-// The level, Ujian Akhir and side-track nodes (the Test nodes after each level have their own tests).
+// The level, Final Exam and side-track nodes (the Test nodes after each level have their own tests).
 const allButtons = () => within(path()).getAllByRole("button");
 const nodeButtons = () => allButtons().filter((button) => button.getAttribute("data-kind") !== "test");
 const testButtons = () => allButtons().filter((button) => button.getAttribute("data-kind") === "test");
@@ -75,7 +74,7 @@ afterEach(() => {
 });
 
 describe("Level Map node states (fixture progress)", () => {
-  it("new account: L1 active, L2–4 locked, L5–9 Under Construction, Ujian Akhir locked (Test L09 not passed), the side track Under Construction", () => {
+  it("new account: L1 active, L2–4 locked, L5–9 Under Construction, Final Exam locked (Test L09 not passed), the side track Under construction", () => {
     show([]);
     expect(states()).toEqual([
       "active",
@@ -89,7 +88,7 @@ describe("Level Map node states (fixture progress)", () => {
     const buttons = nodeButtons();
     expect(buttons.filter((button) => button.hasAttribute("aria-current"))).toHaveLength(1);
     expect(buttons[0].getAttribute("aria-current")).toBe("step");
-    expect(buttons[9].textContent).toContain("Ujian Akhir");
+    expect(buttons[9].textContent).toContain("Final Exam");
     // The side track comes last in tab order.
     expect(buttons[10].textContent).toContain(SIDE_TRACK_NAME);
     expect(allButtons().at(-1)).toBe(buttons[10]);
@@ -100,7 +99,7 @@ describe("Level Map node states (fixture progress)", () => {
     show([]);
     expect(screen.getByRole("button", { name: "Level 1 Fixture 1 Active 0/5 practices done" })).toBeTruthy();
     const l3 = nodeButtons()[2];
-    expect(document.getElementById(l3.getAttribute("aria-describedby")!)?.textContent).toBe("Pass Test Level 2 to unlock.");
+    expect(document.getElementById(l3.getAttribute("aria-describedby")!)?.textContent).toBe("Pass the Level 2 Test to unlock.");
     expect(l3.getAttribute("aria-current")).toBeNull();
   });
 
@@ -145,8 +144,8 @@ describe("Level Map panel", () => {
     const [sheet] = openSheet();
     expect(sheet.getAttribute("data-inline")).toBe("3");
     expect(sheet.querySelector('[data-slot="panel-eyebrow"]')?.textContent).toBe("Level 3 · Locked");
-    expect(within(sheet).getByText(lockedReason(3))).toBeTruthy();
-    expect(lockedReason(3)).toBe("Pass Test Level 2 to unlock.");
+    expect(within(sheet).getByText(en.levels.locked(2))).toBeTruthy();
+    expect(en.levels.locked(2)).toBe("Pass the Level 2 Test to unlock.");
     expect(within(sheet).queryByRole("button", { name: /Start|Practice again/ })).toBeNull();
     expect(document.activeElement).toBe(within(sheet).getByRole("heading", { level: 2 }));
   });
@@ -157,7 +156,7 @@ describe("Level Map panel", () => {
     for (const index of [4, 10]) {
       await user.click(nodeButtons()[index]);
       const [sheet] = openSheet();
-      expect(sheet.querySelector('[data-slot="under-construction-tag"]')?.textContent).toBe("Under Construction");
+      expect(sheet.querySelector('[data-slot="under-construction-tag"]')?.textContent).toBe("Under construction");
       expect(within(sheet).queryByRole("button", { name: /Start|Practice again/ })).toBeNull();
     }
   });
@@ -256,9 +255,9 @@ describe("Level Map hex nodes (9.2)", () => {
     const [t1, t2, t3] = testButtons();
     expect(t1).toBe(screen.getByRole("button", { name: "Test Level 1 Passed · 90" }));
     expect(t2).toBe(screen.getByRole("button", { name: "Test Level 2 3 to go" }));
-    expect(document.getElementById(t2.getAttribute("aria-describedby")!)?.textContent).toBe(testLockLine(3));
+    expect(document.getElementById(t2.getAttribute("aria-describedby")!)?.textContent).toBe(en.levels.testLocked(5, 3));
     expect(t3).toBe(screen.getByRole("button", { name: "Test Level 3 Locked" }));
-    expect(document.getElementById(t3.getAttribute("aria-describedby")!)?.textContent).toBe(lockedReason(3));
+    expect(document.getElementById(t3.getAttribute("aria-describedby")!)?.textContent).toBe(en.levels.locked(2));
     expect(testButtons().every((button) => !button.hasAttribute("aria-current"))).toBe(true);
   });
 
@@ -382,7 +381,7 @@ describe("Level Map on a phone (360 px, coarse pointer)", () => {
       .getAllByRole("button", { name: "Start Practice 3" })
       .find((button) => button.closest('[data-slot="phone-start"]'))!;
     await user.click(phoneStart);
-    expect(within(sheet).getByText(phoneStartMessage)).toBeTruthy();
+    expect(within(sheet).getByText(en.start.phone)).toBeTruthy();
     expect(startAttempt).not.toHaveBeenCalled();
   });
 
@@ -397,8 +396,8 @@ describe("Level Map on a phone (360 px, coarse pointer)", () => {
   });
 });
 
-// The Ujian Akhir node (7.4): locked until Test L09 is passed, then active with "Start Ujian Akhir".
-describe("Level Map: the Ujian Akhir node", () => {
+// The Final Exam node (7.4): locked until Test L09 is passed, then active with "Start Final Exam".
+describe("Level Map: the Final Exam node", () => {
   const NINE = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((number) => fixtureLevel(number));
   const pass = (level: number) => [...Array.from({ length: 5 }, (_, i) => at(`L0${level}-P${i + 1}`)), at(`L0${level}-T`, 90)];
   const showNine = (attempts: GradedAttempt[], finalExamUnderConstruction = false) =>
@@ -409,21 +408,21 @@ describe("Level Map: the Ujian Akhir node", () => {
     const user = userEvent.setup();
     showNine([1, 2, 3, 4, 5, 6, 7, 8].flatMap(pass));
     expect(finalNode().getAttribute("data-state")).toBe("locked");
-    expect(document.getElementById(finalNode().getAttribute("aria-describedby")!)?.textContent).toBe("Pass Test Level 9 to unlock.");
+    expect(document.getElementById(finalNode().getAttribute("aria-describedby")!)?.textContent).toBe("Pass the Level 9 Test to unlock.");
     await user.click(finalNode());
     const [sheet] = openSheet();
     expect(sheet.getAttribute("data-inline")).toBe("final");
     expect(sheet.querySelector('[data-slot="panel-eyebrow"]')?.textContent).toBe("Locked");
-    expect(within(sheet).getByText("Pass Test Level 9 to unlock.")).toBeTruthy();
+    expect(within(sheet).getByText("Pass the Level 9 Test to unlock.")).toBeTruthy();
     expect(within(sheet).queryByRole("button", { name: /Start/ })).toBeNull();
   });
 
-  it("Test L09 passed: active, its panel open on arrival with Start Ujian Akhir and what to expect", () => {
+  it("Test L09 passed: active, its panel open on arrival with Start Final Exam and what to expect", () => {
     showNine([1, 2, 3, 4, 5, 6, 7, 8, 9].flatMap(pass));
     expect(finalNode().getAttribute("data-state")).toBe("active");
     const [sheet] = openSheet();
     expect(sheet.getAttribute("data-inline")).toBe("final");
-    expect(within(sheet).getAllByRole("button", { name: "Start Ujian Akhir" }).length).toBeGreaterThan(0);
+    expect(within(sheet).getAllByRole("button", { name: "Start Final Exam" }).length).toBeGreaterThan(0);
     expect(sheet.textContent).toContain("60 minutes");
     expect(sheet.textContent).toContain("No hints. 100 points.");
   });
@@ -434,13 +433,13 @@ describe("Level Map: the Ujian Akhir node", () => {
     expect(finalNode().getAttribute("data-state")).toBe("under_construction");
     await user.click(finalNode());
     const [sheet] = openSheet();
-    expect(sheet.querySelector('[data-slot="under-construction-tag"]')?.textContent).toBe("Under Construction");
+    expect(sheet.querySelector('[data-slot="under-construction-tag"]')?.textContent).toBe("Under construction");
     expect(within(sheet).queryByRole("button", { name: /Start/ })).toBeNull();
   });
 });
 
-// The Ujian Akhir's pass counter and Lulus (7.5).
-describe("Level Map: the Ujian Akhir counter, Lulus, best and record", () => {
+// The Final Exam's pass counter and Lulus (7.5).
+describe("Level Map: the Final Exam counter, Lulus, best and record", () => {
   const NINE = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((number) => fixtureLevel(number));
   const pass = (level: number) => [...Array.from({ length: 5 }, (_, i) => at(`L0${level}-P${i + 1}`)), at(`L0${level}-T`, 90)];
   type Standing = { streak: number; lulus: boolean; lulusAttemptId: string | null };
@@ -466,26 +465,25 @@ describe("Level Map: the Ujian Akhir counter, Lulus, best and record", () => {
 
   it("open: the counter is the node's caption (part of its name) and in the panel with the rule", () => {
     showNine([1, 2, 3, 4, 5, 6, 7, 8, 9].flatMap(pass), { streak: 2, lulus: false, lulusAttemptId: null });
-    expect(nameOf(finalNode())).toBe("Ujian Akhir Active 2/5 passes in a row");
-    expect(finalNode().querySelector('[lang="id"]')).not.toBeNull();
+    expect(nameOf(finalNode())).toBe("Final Exam Active 2/5 passes in a row");
     expect(finalPanel().querySelector('[data-slot="final-exam-count"]')!.textContent).toBe("2/5 passes in a row");
-    expect(finalPanel().textContent).toContain("Lolos = skor 90 ke atas, tanpa hint, dalam 60 menit. Lulus setelah 5 kali lolos berturut-turut.");
+    expect(finalPanel().textContent).toContain("Pass = a score of 90 or more, no hints, within 60 minutes. You graduate after 5 passes in a row.");
     expect(finalPanel().querySelector('[data-slot="lulus-tag"]')).toBeNull();
     expect(finalPanel().querySelector('[data-slot="final-exam-lulus"]')).toBeNull();
   });
 
   it("Lulus: the node says Lulus, the panel shows the tag and that it can be taken again, Start stays", () => {
     showNine([1, 2, 3, 4, 5, 6, 7, 8, 9].flatMap(pass), { streak: 1, lulus: true, lulusAttemptId: "x" });
-    expect(nameOf(finalNode())).toBe("Ujian Akhir Lulus 1/5 passes in a row");
+    expect(nameOf(finalNode())).toBe("Final Exam Graduated 1/5 passes in a row");
     expect(finalNode().getAttribute("data-state")).toBe("active");
-    expect(finalPanel().querySelector('[data-slot="lulus-tag"]')!.textContent).toBe("Lulus");
+    expect(finalPanel().querySelector('[data-slot="lulus-tag"]')!.textContent).toBe("Graduated");
     expect(finalPanel().querySelector('[data-slot="final-exam-lulus"]')!.textContent).toBe(
-      "Kamu sudah Lulus. Ujian Akhir tetap bisa diulang; tiap percobaan tetap masuk streak dan rekor.",
+      "You've graduated. You can still retake the Final Exam; every attempt still counts for your streak and records.",
     );
-    expect(within(finalPanel()).getAllByRole("button", { name: "Start Ujian Akhir" }).length).toBeGreaterThan(0);
+    expect(within(finalPanel()).getAllByRole("button", { name: "Start Final Exam" }).length).toBeGreaterThan(0);
   });
 
-  it("the Ujian Akhir's best score and record time come from its graded attempts (CAP-11)", () => {
+  it("the Final Exam's best score and record time come from its graded attempts (CAP-11)", () => {
     const attempts = [...[1, 2, 3, 4, 5, 6, 7, 8, 9].flatMap(pass), at("UA", 85, 3000), at("UA", 95, 2400), at("UA", 60, 2700)];
     showNine(attempts, { streak: 0, lulus: false, lulusAttemptId: null });
     const best = finalPanel().querySelector('[data-slot="final-exam-best"]')!;
@@ -494,25 +492,25 @@ describe("Level Map: the Ujian Akhir counter, Lulus, best and record", () => {
 
   it("no counter without a read, or while locked; the dashes without a UA attempt", () => {
     showNine([1, 2, 3, 4, 5, 6, 7, 8, 9].flatMap(pass), null);
-    expect(nameOf(finalNode())).toBe("Ujian Akhir Active");
+    expect(nameOf(finalNode())).toBe("Final Exam Active");
     expect(finalPanel().querySelector('[data-slot="final-exam-standing"]')).toBeNull();
     expect(finalPanel().querySelector('[data-slot="final-exam-best"]')!.textContent).toBe("Best — · Record —");
   });
 
-  it("open: the Ujian Akhir is the current node with its pass dots; Lulus changes the callout (9.2)", () => {
+  it("open: the Final Exam is the current node with its pass dots; Lulus changes the callout (9.2)", () => {
     showNine([1, 2, 3, 4, 5, 6, 7, 8, 9].flatMap(pass), { streak: 2, lulus: false, lulusAttemptId: null });
     expect(hexOf(finalNode()).hasAttribute("data-current")).toBe(true);
-    expect(finalNode().querySelector(".lm-callout")?.textContent).toBe("Start Ujian Akhir");
+    expect(finalNode().querySelector(".lm-callout")?.textContent).toBe("Start Final Exam");
     expect(finalNode().querySelectorAll(".lm-counter i[data-on]")).toHaveLength(2);
     cleanup();
     showNine([1, 2, 3, 4, 5, 6, 7, 8, 9].flatMap(pass), { streak: 5, lulus: true, lulusAttemptId: "x" });
-    expect(finalNode().querySelector(".lm-callout")?.textContent).toBe("Lulus · try again");
+    expect(finalNode().querySelector(".lm-callout")?.textContent).toBe("Graduated · try again");
   });
 
   it("while locked the counter is not shown even if given", () => {
     showNine([1, 2, 3, 4, 5, 6, 7, 8].flatMap(pass), { streak: 3, lulus: true, lulusAttemptId: "x" });
     expect(finalNode().getAttribute("data-state")).toBe("locked");
-    expect(nameOf(finalNode())).toBe("Ujian Akhir Locked");
+    expect(nameOf(finalNode())).toBe("Final Exam Locked");
   });
 });
 
@@ -538,8 +536,7 @@ describe("Level Detail Panel placement and motion (9.3)", () => {
     expect(dialog()).toBeNull();
     expect(openSheet()).toHaveLength(0);
     expect(empty().hidden).toBe(false);
-    expect(empty().textContent).toBe("No level selectedPilih satu level di peta untuk lihat latihan, skor terbaik, dan rekor waktunya.");
-    expect(empty().querySelector('[lang="id"]')).not.toBeNull();
+    expect(empty().textContent).toBe("No level selectedPick a level on the map to see its practices, best scores and record times.");
     expect(document.activeElement).toBe(nodeButtons()[0]);
   });
 

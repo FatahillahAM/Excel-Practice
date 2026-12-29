@@ -31,7 +31,7 @@ import { closeIfExpired } from "@/app/api/attempts/lazy-close";
 import { canStart, canStartFinalExam, levelProgress, toGradedAttempts, type StartRefusal } from "@/core/progress";
 import { findItem, levels } from "@/content/levels";
 import { FINAL_EXAM, finalExam } from "@/content/final-exam";
-import type { StartError } from "@/messages/id";
+import type { StartError } from "@/messages";
 
 export type StartState =
   | { status: "idle" }

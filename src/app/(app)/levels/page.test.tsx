@@ -15,11 +15,10 @@ vi.mock("../progress", () => ({
 
 import { levels } from "@/content/levels";
 import { levelProgress } from "@/core/progress";
-import { shellMessages } from "@/messages/id";
+import { en } from "@/messages/en";
 import { LevelDetailPanel } from "./level-detail-panel";
 import Page from "./page";
 import { StartControl } from "./start-control";
-import { BLOCKED_MESSAGE } from "./start-lock";
 
 const ID = "0b9e0d6c-3f1a-4c2e-9d55-8a7b6c5d4e3f";
 const OPEN = {
@@ -56,7 +55,7 @@ describe("/levels — Level Detail Panel Level 1", () => {
   it("titles the page and the panel", () => {
     expect(html).toContain("Level Map</h1>");
     expect(html).toContain("Level 1 · Active");
-    expect(html).toMatch(/<h2 id="([^"]+)" lang="id"[^>]*>Fondasi<\/h2>/);
+    expect(html).toMatch(/<h2 id="([^"]+)"[^>]*>Foundations<\/h2>/);
     const headingId = html.match(/<h2 id="([^"]+)"/)![1];
     expect(html).toContain(`<section aria-labelledby="${headingId}"`);
     expect(html).toContain("$ references · Excel Table (Ctrl+T) · Sort &amp; Filter");
@@ -66,7 +65,7 @@ describe("/levels — Level Detail Panel Level 1", () => {
     expect(body.match(/<li\b/g)).toHaveLength(6);
     expect(body).not.toContain("Not available yet");
     expect(body).toContain("Next");
-    expect(body).toContain("Test opens after 5 practices — 5 to go.");
+    expect(body).toContain("Test opens after 5 practices, 5 to go.");
     expect(body).not.toContain("The Test for this level isn&#x27;t ready yet.");
     for (const label of ["Best", "Record"]) expect(body.match(new RegExp(`<dt>${label}</dt>`, "g"))).toHaveLength(6);
   });
@@ -88,7 +87,7 @@ describe("/levels — Level Detail Panel Level 1", () => {
 
 describe("StartControl", () => {
   it("is enabled and describes itself by the message slot without a lock", () => {
-    const markup = renderToStaticMarkup(<StartControl itemId="L01-P1" label="Practice 1" />);
+    const markup = renderToStaticMarkup(<StartControl itemId="L01-P1" text="Start Practice 1" />);
     expect(markup).not.toMatch(/<button[^>]*\sdisabled=""/);
     expect(markup).not.toContain("aria-disabled");
     expect(markup).toContain('aria-describedby="start-L01-P1-message"');
@@ -96,13 +95,13 @@ describe("StartControl", () => {
 
   it("with a lock: disabled, the reason under it, and the reason in aria-describedby", () => {
     const markup = renderToStaticMarkup(
-      <StartControl itemId="L01-P1" label="Practice 1" lock={{ reason: BLOCKED_MESSAGE }} fullWidth />,
+      <StartControl itemId="L01-P1" text="Start Practice 1" lock={{ reason: en.start.blocked }} fullWidth />,
     );
     expect(markup).toMatch(/<button type="submit" aria-disabled="true"/);
     expect(markup).not.toMatch(/<button[^>]*\sdisabled=""/);
     expect(markup).toContain('aria-describedby="start-L01-P1-lock start-L01-P1-message"');
     expect(markup).toContain(`<p id="start-L01-P1-lock"`);
-    expect(markup).toContain(BLOCKED_MESSAGE);
+    expect(markup).toContain(en.start.blocked);
     expect(markup).toContain("bg-muted");
     expect(markup).not.toContain("--primary-edge");
   });
@@ -110,13 +109,13 @@ describe("StartControl", () => {
 
 describe("LevelDetailPanel with startLock", () => {
   it("passes the lock to the foot Start: aria-disabled, focusable, reason read", () => {
-    const markup = renderToStaticMarkup(<LevelDetailPanel level={levels[0]} startLock={{ reason: BLOCKED_MESSAGE }} />);
+    const markup = renderToStaticMarkup(<LevelDetailPanel level={levels[0]} startLock={{ reason: en.start.blocked }} />);
     const button = (markup.match(/<button[^>]*>/g) ?? []).find((tag) => !tag.includes("materi-trigger")) ?? "";
     expect(button).toContain('aria-disabled="true"');
     expect(button).not.toMatch(/\sdisabled=""/);
     expect(button).toContain('aria-describedby="start-L01-P1-lock start-L01-P1-message"');
-    expect(markup).toMatch(new RegExp(`<p id="start-L01-P1-lock"[^>]*>${BLOCKED_MESSAGE}</p>`));
-    expect(markup.match(new RegExp(BLOCKED_MESSAGE, "g"))).toHaveLength(1);
+    expect(markup).toMatch(new RegExp(`<p id="start-L01-P1-lock"[^>]*>${en.start.blocked}</p>`));
+    expect(markup.match(new RegExp(en.start.blocked, "g"))).toHaveLength(1);
   });
 });
 
@@ -132,9 +131,9 @@ describe("/levels — Start lock from the attempt in progress", () => {
     expect(button).not.toMatch(/\sdisabled=""/);
     expect(button).toContain('aria-describedby="start-L01-P1-lock start-L01-P1-message"');
     expect(markup).toMatch(
-      new RegExp(`<p id="start-L01-P1-lock"[^>]*>${BLOCKED_MESSAGE} <a href="/exam/${ID}"[^>]*>Go to the attempt</a></p>`),
+      new RegExp(`<p id="start-L01-P1-lock"[^>]*>${en.start.blocked} <a href="/exam/${ID}"[^>]*>Go to the attempt</a></p>`),
     );
-    expect(markup.match(new RegExp(BLOCKED_MESSAGE, "g"))).toHaveLength(1);
+    expect(markup.match(new RegExp(en.start.blocked, "g"))).toHaveLength(1);
   });
 
   it.each([
@@ -144,7 +143,7 @@ describe("/levels — Start lock from the attempt in progress", () => {
     mocks.loadOpenAttempt.mockResolvedValue(loaded);
     const markup = await renderPage();
     expect(markup).not.toContain("aria-disabled");
-    expect(markup).not.toContain(BLOCKED_MESSAGE);
+    expect(markup).not.toContain(en.start.blocked);
     expect(markup).not.toContain("Go to the attempt");
     expect(markup).toContain('aria-describedby="start-L01-P1-message"');
   });
@@ -152,8 +151,8 @@ describe("/levels — Start lock from the attempt in progress", () => {
 
 describe("StartControl lock without attemptId (the { reason } shape)", () => {
   it("shows the reason only", () => {
-    const markup = renderToStaticMarkup(<StartControl itemId="L01-P1" label="Practice 1" lock={{ reason: BLOCKED_MESSAGE }} />);
-    expect(markup).toMatch(new RegExp(`<p id="start-L01-P1-lock"[^>]*>${BLOCKED_MESSAGE}</p>`));
+    const markup = renderToStaticMarkup(<StartControl itemId="L01-P1" text="Start Practice 1" lock={{ reason: en.start.blocked }} />);
+    expect(markup).toMatch(new RegExp(`<p id="start-L01-P1-lock"[^>]*>${en.start.blocked}</p>`));
     expect(markup).not.toContain("Go to the attempt");
   });
 });
@@ -187,7 +186,7 @@ describe("/levels — progress (the Dashboard's read)", () => {
   it("a failed read: the first-load message with Try again, no panel, counts or Start", async () => {
     mocks.loadProgress.mockResolvedValue("failed");
     const markup = await renderPage();
-    expect(markup).toMatch(new RegExp(`<p role="alert" lang="id">${shellMessages.firstLoadFailed}</p>`));
+    expect(markup).toMatch(new RegExp(`<p role="alert">${en.common.loadFailed.replace("'", "&#x27;")}</p>`));
     expect(markup).toMatch(/<a href="\/levels"[^>]*>Try again<\/a>/);
     expect(markup).not.toContain("practices done");
     expect(markup).not.toContain('type="submit"');
@@ -223,11 +222,10 @@ describe("/levels — Level Map, Skip intro and the Scroll Scene", () => {
   });
 
   it("the title's line and the summary chip: the level in play and how many of the 9 are passed", () => {
-    expect(html).toContain('<p lang="id" class="text-muted-foreground">Naik dari Level 1 sampai Ujian Akhir. Klik level untuk lihat latihannya.</p>');
+    expect(html).toContain('<p class="text-muted-foreground">Climb from Level 1 to the Final Exam. Click a level to see its practices.</p>');
     const summary = html.match(/<div data-slot="map-summary"[\s\S]*?levels passed/)?.[0] ?? "";
     expect(summary).toContain('data-hex="active"');
-    expect(summary).toContain("Level 1 · <span");
-    expect(summary).toContain("Fondasi");
+    expect(summary).toContain("Level 1 · Foundations");
     expect(summary).toContain("0 of 9 levels passed");
   });
 

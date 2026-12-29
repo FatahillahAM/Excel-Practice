@@ -1,7 +1,7 @@
 import type { LevelItemKind } from "@/core/content/level-module";
 import { PASS_SCORE, isPassingScore, type Result } from "@/core/grading/result";
 import { FINAL_EXAM_ITEM_ID } from "@/core/content/final-exam-module";
-import { CURRICULUM, FINAL_EXAM_NAME } from "@/core/progress/level-progress";
+import { CURRICULUM } from "@/core/progress/level-progress";
 import {
   finalExamCounterValue,
   FINAL_EXAM_PASSES_FOR_LULUS,
@@ -10,7 +10,7 @@ import {
   type FinalExamFailure,
   type FinalExamStanding,
 } from "@/core/progress/final-exam-standing";
-import { finalExamMessages } from "@/messages/id";
+import type { Messages } from "@/messages";
 
 /**
  * What the Results screen says about a stored `Result`, as plain text (CAP-5):
@@ -45,7 +45,7 @@ export function isFinalExam(itemId: string): boolean {
  * `finalExamPassed` when the counter read gave the verdict, else the Result
  * alone (`isFinalExamPassingResult`; a stored Result was accepted in time).
  */
-export function resultsOutcome({
+export function resultsOutcome(t: Messages, {
   item,
   itemId,
   result,
@@ -60,13 +60,13 @@ export function resultsOutcome({
   const score = `${result.score}/100`;
   if (isFinalExam(itemId) && knownItem(item) === null) {
     const finalPassed = finalExamPassed ?? isFinalExamPassingResult(result);
-    return { variant: finalPassed ? "pass" : "calm", heading: `${FINAL_EXAM_NAME} — ${score}` };
+    return { variant: finalPassed ? "pass" : "calm", heading: `${t.finalExam.name} — ${score}` };
   }
   const variant: ResultsVariant = passed ? "pass" : "calm";
   const known = knownItem(item);
   if (known === null) return { variant, heading: `${itemId} — ${score}` };
-  if (known.kind === "practice") return { variant, heading: `Practice ${known.number} — ${score}` };
-  return { variant, heading: passed ? `Test passed — ${score}` : `Test not passed — ${score}, needs ${PASS_SCORE}` };
+  if (known.kind === "practice") return { variant, heading: t.results.practice(known.number, score) };
+  return { variant, heading: passed ? t.results.testPassed(score) : t.results.testFailed(score, PASS_SCORE) };
 }
 
 /** What Results shows of the final exam's pass counter for one attempt (7.5). */
@@ -95,8 +95,8 @@ export function finalExamResults(result: Pick<Result, "score" | "hintsUsed">, at
 }
 
 /** The counter, a UI label (English, like "x/5 practices done"): "3/5 passes in a row" (capped at 5). */
-export function finalExamCounterText(streak: number): string {
-  return `${finalExamCounterValue(streak)}/${FINAL_EXAM_PASSES_FOR_LULUS} passes in a row`;
+export function finalExamCounterText(t: Messages, streak: number): string {
+  return t.finalExam.counter(finalExamCounterValue(streak), FINAL_EXAM_PASSES_FOR_LULUS);
 }
 
 /**
@@ -104,11 +104,11 @@ export function finalExamCounterText(streak: number): string {
  * it, "Lolos!" for a pass, else why not, that the counter starts again at 0,
  * and, once Lulus, that the status stays.
  */
-export function finalExamVerdictText(view: FinalExamResults): string {
-  if (view.lulusNow) return finalExamMessages.lulusNow;
-  if (view.passed) return finalExamMessages.passed;
-  const why = finalExamMessages.notPassed[view.reason ?? "score"];
-  return [why, finalExamMessages.reset, view.standing?.lulus ? finalExamMessages.lulusKept : null].filter(Boolean).join(" ");
+export function finalExamVerdictText(t: Messages, view: FinalExamResults): string {
+  if (view.lulusNow) return t.finalExam.lulusNow;
+  if (view.passed) return t.finalExam.passed;
+  const why = t.finalExam.notPassed[view.reason ?? "score"];
+  return [why, t.finalExam.reset, view.standing?.lulus ? t.finalExam.lulusKept : null].filter(Boolean).join(" ");
 }
 
 /**
@@ -118,10 +118,9 @@ export function finalExamVerdictText(view: FinalExamResults): string {
  * open" once it is out (`finalExamOpen`, 7.4: passing Test L09 opens it),
  * "is coming soon" before.
  */
-export function comingSoonLine(lastLevel: number, finalExamOpen = false): string {
+export function comingSoonLine(t: Messages, lastLevel: number, finalExamOpen = false): string {
   const next = CURRICULUM.find((entry) => entry.number === lastLevel + 1);
-  if (next) return `Level ${lastLevel} complete — Level ${next.number} is coming soon`;
-  return `Level ${lastLevel} complete — ${FINAL_EXAM_NAME} is ${finalExamOpen ? "open" : "coming soon"}`;
+  return next ? t.results.levelComplete(lastLevel, next.number, false) : t.results.levelComplete(lastLevel, null, finalExamOpen);
 }
 
 /**
@@ -131,7 +130,7 @@ export function comingSoonLine(lastLevel: number, finalExamOpen = false): string
  * Nothing opens: the next level stays Under Construction (after Level 9 the
  * Ujian Akhir opens when it is out: `finalExamOpen`).
  */
-export function endOfContentLine({
+export function endOfContentLine(t: Messages, {
   item,
   level,
   result,
@@ -146,7 +145,7 @@ export function endOfContentLine({
   finalExamOpen?: boolean;
 }): string | null {
   const known = knownItem(item);
-  return known?.kind === "test" && lastLevel !== undefined && level?.number === lastLevel && isPassingScore(result.score) ? comingSoonLine(lastLevel, finalExamOpen) : null;
+  return known?.kind === "test" && lastLevel !== undefined && level?.number === lastLevel && isPassingScore(result.score) ? comingSoonLine(t, lastLevel, finalExamOpen) : null;
 }
 
 type Deducted = Pick<Result, "hintsUsed" | "pointsEarned" | "score">;
@@ -156,25 +155,14 @@ type Deducted = Pick<Result, "hintsUsed" | "pointsEarned" | "score">;
  * points actually taken (shown in `warning`): `pointsEarned − score`, which is
  * 5 × hints unless the floor at 0 took less (10 earned, 3 hints → −10).
  */
-export function deductionParts(result: Deducted): { label: string; penalty: string | null } {
-  if (result.hintsUsed <= 0) return { label: "No hints", penalty: null };
-  return { label: `Hint ×${result.hintsUsed}`, penalty: `−${Math.max(0, result.pointsEarned - result.score)}` };
+export function deductionParts(t: Messages, result: Deducted): { label: string; penalty: string | null } {
+  if (result.hintsUsed <= 0) return { label: t.results.noHints, penalty: null };
+  return { label: t.results.hints(result.hintsUsed), penalty: `−${Math.max(0, result.pointsEarned - result.score)}` };
 }
 
-/** "No hints", or "Hint ×3 −15". */
-export function deductionText(result: Deducted): string {
-  const { label, penalty } = deductionParts(result);
-  return penalty === null ? label : `${label} ${penalty}`;
-}
-
-/** The label before the level's (Indonesian) name: "Level 1 — " or "Test · Level 1 — ". */
-export function levelLabelLead(levelNumber: number, kind: LevelItemKind): string {
-  return `${kind === "test" ? "Test · " : ""}Level ${levelNumber} — `;
-}
-
-/** "Level 1 — Fondasi" / "Test · Level 1 — Fondasi". */
-export function levelLabel(level: { number: number; name: string }, kind: LevelItemKind): string {
-  return `${levelLabelLead(level.number, kind)}${level.name}`;
+/** The label before the level's name: "Level 1 — " or "Test · Level 1 — ". */
+export function levelLabelLead(t: Messages, levelNumber: number, kind: LevelItemKind): string {
+  return `${kind === "test" ? `${t.item.test} · ` : ""}Level ${levelNumber} — `;
 }
 
 /** The keys of one shortcut: "Ctrl+Shift+%" → ["Ctrl", "Shift", "%"] (`SHORTCUT_RE` never has `+` as a key). */

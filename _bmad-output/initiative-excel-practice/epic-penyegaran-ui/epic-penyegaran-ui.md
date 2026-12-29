@@ -26,7 +26,7 @@ El Zavier betah membuka aplikasi tiap hari: Dashboard langsung menunjukkan apa y
 - R4: halaman Materi, History, Records, Tips & Trick dan Settings diperbarui mengikuti mockup yang disetujui user.
 - R5: klik Logout membuka dialog konfirmasi sebelum keluar.
 - R6: semua halaman nyaman di HP (lebar 360 px ke atas) dan menghormati prefers-reduced-motion.
-- R7: aturan bahasa UI (SPEC) tetap berlaku: judul, tombol, label Inggris; penjelasan dan pesan Indonesia santai.
+- R7: teks aplikasi ada dalam dua bahasa, Indonesia (awal) dan English, dipilih di Settings per perangkat (9.9); isi belajar (Materi, soal, petunjuk, Tips, alasan jawaban salah) dan isi file Excel masih Indonesia; nama menu, fungsi, dan shortcut Excel tetap persis seperti Excel berbahasa Inggris.
 
 ## Done when
 
@@ -50,4 +50,6 @@ Tampilan dan interaksi saja. Bukan: aturan penilaian, konten level, skema databa
 - Decision: 9.5 selesai — Materi, Records, dan Tips & Tricks baru; PR #58, perbaikan `/tips` yang gagal di server PR #59. Fastest dan bintang per level hanya skor ≥ 80; Review today setelah semua level lulus; Tips 24 per klik. Mulai 9.6, semua halaman dibuka lewat `next start` dengan Supabase tiruan sebelum PR. User menandai selesai (2026-12-29).
 - Decision: 9.6 selesai — History baru, PR #60. Garis grafik dan lingkaran hijau mulai 80 (bukan 90 seperti mockup); semua percobaan tampil, 20 per klik; hari dan jam memakai waktu file diterima; New record di History dan Results hanya untuk nilai ≥ 80 dan harus mengalahkan semua percobaan sebelumnya. User mengecek Production dan menandai selesai (2026-12-29).
 - Decision: Settings mendapat pilihan bahasa English / Indonesia untuk teks aplikasi dan isi belajar. Teks aplikasi = tiket 9, dikerjakan setelah 9.7 dan sebelum 9.8; terjemahan isi belajar (sampai sekitar 70.000 kata, termasuk rumus dan data contoh) = epic sendiri, diperiksa user per level. Aturan bahasa R7 dan SPEC disesuaikan di tiket 9 (user, 2026-12-29).
+- Decision: 9.7 selesai — Settings baru (tanpa alamat email) dan satu dialog konfirmasi Logout untuk sidebar, drawer, menu avatar, dan Settings, PR #61. Teks dialog sesuai mockup, tidak menyebut latihan yang sedang berjalan; keterangan kecil berbahasa Indonesia sampai pilihan bahasa ada. User mengecek Production dan menandai selesai (2026-12-29).
+- Decision: pilihan bahasa (9.9): awalnya Indonesia; pilihan Indonesia menerjemahkan semua kata termasuk menu, tombol, dan istilah (Beranda, Latihan, Tes, Hari beruntun, Jeda, Petunjuk); pilihan English ikut menerjemahkan nama (Final Exam, Graduated, Lessons). Isi belajar, alasan jawaban salah, dan isi file Excel tetap Indonesia sampai epic isi belajar (user, 2026-12-29).
 - Perapian dokumen yang tertunda dari 7.6 (SPEC, content-generation, catatan parked) ikut di tiket terakhir.

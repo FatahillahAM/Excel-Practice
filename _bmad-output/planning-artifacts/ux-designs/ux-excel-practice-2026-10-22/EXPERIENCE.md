@@ -23,7 +23,7 @@ Behavior and flow. Visual identity, tokens and component visuals live in `DESIGN
 | Motion | Full motion by default; off when the OS asks (`prefers-reduced-motion`) **or** the Settings "Reduce motion" switch is on (default follows OS). |
 | User | Single account, protagonist **El Zavier** (CAP-17): one allowlisted Google account via "Sign in with Google". No sign-up, no password. |
 | Notifications | None (no push, no email). Streak status is visible only when the web is opened, phone included. |
-| Language | `<html lang="en">` (English chrome); every Indonesian container carries `lang="id"` (see Voice and Tone). |
+| Language | `<html lang>` = the language chosen in Settings, `id` by default (9.9); learning content always carries `lang="id"` (see Voice and Tone). |
 
 ## Information Architecture
 
@@ -52,18 +52,22 @@ Key-screen mocks: Foundation › Visual reference. Composition references: Dashb
 
 ## Voice and Tone
 
-Santai and encouraging (Duolingo-like), addresses the user as *kamu*. Language split:
+Santai and encouraging (Duolingo-like), addresses the user as *kamu*.
+
+**Two languages (9.9).** Every app text exists in Indonesian (default) and English; Settings › Language picks one per device, Login included. The texts are in `src/messages/id.ts` and `en.ts`, the approved list in `epic-penyegaran-ui/story-pilihan-bahasa-teks.md`. Where this document quotes a label or a message, it is the wording from before 9.9 and names the text; the dictionaries hold the words shown. Names follow the language: Beranda / Dashboard, Latihan / Practice, Tes / Test, Ujian Akhir / Final Exam, Lulus / Graduated, Hari beruntun / Streak, Jeda / Freeze, Petunjuk / Hint, Materi / Lessons, and the level names.
+
+Language split:
 
 | Text type | Language | Example |
 |---|---|---|
-| UI chrome: page titles, nav, buttons, labels, tags, short reason lines, Results heading | English | "Start Practice 5", "Practice again", "Resume", "Abandon", "Use freeze", "1 of 2 freezes left", "Hint (−5)", "Test opens after 5 practices — 1 to go.", "Level 4 unlocked!" |
-| Proper names | Kept verbatim inside English chrome | "Ujian Akhir" (the one label for the final exam, never "Final Exam"); level names from `level-curriculum.md` ("Level 3 — Hitung bersyarat") |
-| Perintah soal, wrong-answer reasons (keterangan), hint text, Tips card body | Casual Indonesian + English Excel terms | "Hasilnya sudah benar, tapi sel D5 diketik manual. Pakai SUMIFS biar ikut berubah kalau datanya ganti." *(illustrative)* |
-| Full-sentence system messages (empty states, streak messages, errors, rejections, macro messages) | Casual Indonesian | See message set below |
+| UI chrome: page titles, nav, buttons, labels, tags, short reason lines, Results heading | Chosen language | "Start Practice 5", "Practice again", "Resume", "Abandon", "Use freeze", "1 of 2 freezes left", "Hint (−5)", "Test opens after 5 practices — 1 to go.", "Level 4 unlocked!" |
+| Proper names | Chosen language | "Ujian Akhir" / "Final Exam"; "Level 3 — Hitung bersyarat" / "Level 3 — Conditional math" |
+| Materi, perintah soal, wrong-answer reasons (keterangan), hint text, Tips card title and body | Casual Indonesian in both (until the learning content is translated) + English Excel terms | "Hasilnya sudah benar, tapi sel D5 diketik manual. Pakai SUMIFS biar ikut berubah kalau datanya ganti." *(illustrative)* |
+| Full-sentence system messages (empty states, streak messages, errors, rejections) | Chosen language, casual; macro messages in the `.xlsm` stay Indonesian | See message set below |
 | Excel menus, tabs, functions, keys | Exactly as English Excel shows them | `Data > Remove Duplicates`, `XLOOKUP`, `Ctrl + T` — marked up as `<code lang="en">` / `<kbd lang="en">` |
 | In-file submit button | English | **Finish** (the `.xlsm` counterpart of web **Start**) |
 
-**System message set** (casual Indonesian, `lang="id"`; *decided* = verbatim from decisions, others illustrative):
+**System message set** (the Indonesian of before 9.9; *decided* = verbatim from decisions, others illustrative):
 
 | Situation | Path | Message |
 |---|---|---|
@@ -246,7 +250,7 @@ Behavioral. Visual specs: `DESIGN.md` → Components (same names).
 - Every surface has its own `<title>`; Results sets it on auto-navigation and focuses the `<h1>`, which always states the outcome in text (pass/fail never depends on fire or glow).
 - Decorative and duplicate content is `aria-hidden` (+ `inert` where it copies controls): 3D laptop, Excel logo, scene board and list copies, Orbit rings/dots/logo, Fire Effect, glows and pulse rings, grid background, A–J column strip, glyphs (🔥 ✗ ✓ ❄ ↗) — each glyph is paired with text.
 - Status is never color- or shape-only: Wrong Answer "✗ Soal N", Tips "✓/✗" with text, "x/5 practices done" with every Practice Pips, Week Strip day names, Under Construction tag text, freeze snowflake + text, Theme Toggle `aria-pressed`, Activity Chart sr-only table.
-- Language: `<html lang="en">`; `lang="id"` on perintah soal, hint text, keterangan, Tips bodies, system messages, the Exam Status Line instruction, toasts, level names and every live region carrying Indonesian. English Excel terms inside Indonesian text use `<code lang="en">` / `<kbd lang="en">`. Days and times use English (Mon–Sun, "4h 30m left").
+- Language: `<html lang>` is the chosen language; `lang="id"` stays on learning content only (Materi, perintah soal, hint text, keterangan, Tips), so a screen reader keeps the right voice while the app is in English. English Excel terms use `<code lang="en">` / `<kbd lang="en">`. Days, dates and durations follow the chosen language ("9j 28m" / "9h 28m"). Changing the language keeps the focus on the clicked choice and announces "saved" in the new language.
 
 **Live regions** (nothing else announces):
 

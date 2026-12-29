@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { getMessages } from "@/messages/server";
 import { surfaceTitle } from "@/components/shell/nav-items";
 import { HistoryList, HistorySkeleton } from "./history-list";
 
-export const metadata: Metadata = { title: surfaceTitle("History") };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: surfaceTitle((await getMessages()).nav.history) };
+}
 
 /**
  * History (CAP-21, 9.6): all the user's graded attempts, newest first, with

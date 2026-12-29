@@ -5,4 +5,5 @@ export default defineConfig({
   resolve: {
     alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
   },
+  test: { setupFiles: ["./src/test/messages.ts"] },
 });

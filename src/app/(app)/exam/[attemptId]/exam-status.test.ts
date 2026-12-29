@@ -1,22 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { examMessages, loginMessages } from "@/messages/id";
+import { en } from "@/messages/en";
 import { POLL_MS, TICK_MS, isEnded, isFinalPollFailure, resultPath, statusLine } from "./exam-status";
 
 describe("Exam Status Line", () => {
   it("says Excel is open while the attempt is open", () => {
-    expect(statusLine("open", "Practice 1")).toBe("Excel is open — Practice 1");
-    expect(examMessages.finishHint).toBe("Klik Finish di file kalau sudah selesai, ya.");
+    expect(statusLine(en, "open", "Practice 1")).toBe("Excel is open — Practice 1");
   });
 
   it("says the file arrived once it is received", () => {
-    expect(statusLine("received", "Practice 1")).toBe("File received — grading…");
+    expect(statusLine(en, "received", "Practice 1")).toBe("File received — grading…");
   });
 
-  it("says grading failed once it did, and has the slow-grading and failure messages verbatim", () => {
-    expect(statusLine("grading_failed", "Practice 1")).toBe("File received — grading failed.");
-    expect(examMessages.gradingSlow).toBe("Penilaian agak lama, tunggu sebentar ya.");
-    expect(examMessages.gradingFailed).toBe("Penilaian gagal. Coba lagi, ya — file kamu aman.");
-    expect(examMessages.retryFailed).toBe(loginMessages.network);
+  it("says grading failed once it did", () => {
+    expect(statusLine(en, "grading_failed", "Practice 1")).toBe("File received — grading failed.");
   });
 
   it("polls every 2 s (AD-11) and steps the time every second", () => {
@@ -31,12 +27,12 @@ describe("Exam Status Line", () => {
   });
 
   it("says a graded attempt without a valid Result (graded by SQL) was graded without detailed results", () => {
-    expect(statusLine("graded", "Practice 1")).toBe("This attempt was graded without detailed results.");
+    expect(statusLine(en, "graded", "Practice 1")).toBe("This attempt was graded without detailed results.");
   });
 
   it("says an abandoned attempt was abandoned, and any other end is closed", () => {
-    expect(statusLine("abandoned", "Practice 1")).toBe("This attempt was abandoned.");
-    expect(statusLine("closed", "Practice 1")).toBe("This attempt is closed.");
+    expect(statusLine(en, "abandoned", "Practice 1")).toBe("This attempt was abandoned.");
+    expect(statusLine(en, "closed", "Practice 1")).toBe("This attempt is closed.");
   });
 
   it("offers the way back to Dashboard only once the attempt ended (abandoned, closed, or graded without a Result)", () => {

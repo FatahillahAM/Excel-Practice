@@ -56,7 +56,7 @@ describe("SidebarContent Materi item (5.8)", () => {
     render(<SidebarContent idPrefix="t" />);
     const menu = screen.getByRole("navigation", { name: "Menu" });
     const labels = [...menu.querySelectorAll("a")].map((a) => a.textContent);
-    expect(labels.indexOf("Materi")).toBe(labels.indexOf("Level Map") + 1);
-    expect(screen.getByRole("link", { name: "Materi" }).getAttribute("href")).toBe("/materi");
+    expect(labels.indexOf("Lessons")).toBe(labels.indexOf("Level Map") + 1);
+    expect(screen.getByRole("link", { name: "Lessons" }).getAttribute("href")).toBe("/materi");
   });
 });

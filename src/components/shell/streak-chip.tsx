@@ -5,11 +5,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Popover } from "radix-ui";
 import { useEffect, useId, useRef, useState } from "react";
-import { FreezePill, MilestoneBar, StreakFacts, StreakStatusPill, WeekRow, daysLabel } from "@/components/streak/streak-parts";
-import { nextMilestone, streakState, type StreakOverview, type StreakState } from "@/core/progress/streak";
-import { streakMessages } from "@/messages/id";
-
-const TODAY: Record<StreakState, string> = { safe: "done today", frozen: "frozen today", at_risk: "not yet today", zero: "not yet today" };
+import { useMessages } from "#messages";
+import { FreezePill, MilestoneBar, StreakFacts, StreakStatusPill, WeekRow } from "@/components/streak/streak-parts";
+import { nextMilestone, streakState, type StreakOverview } from "@/core/progress/streak";
 
 /**
  * Streak Chip (Header Bar, every signed-in page): the flame and the count,
@@ -21,6 +19,7 @@ const TODAY: Record<StreakState, string> = { safe: "done today", frozen: "frozen
  * (a sleeping laptop stops the timer), so the chip never shows yesterday.
  */
 export function StreakChip({ view }: { view: StreakOverview }) {
+  const t = useMessages();
   const [open, setOpen] = useState(false);
   // The time left when the popover opened; for that `view` only (a refresh while it is open brings a new one).
   const [opened, setOpened] = useState({ view, msLeft: view.msLeft });
@@ -62,7 +61,7 @@ export function StreakChip({ view }: { view: StreakOverview }) {
     >
       <Popover.Trigger
         data-slot="streak-chip"
-        aria-label={`Streak: ${daysLabel(view.count)}, ${TODAY[state]}. Open streak details`}
+        aria-label={t.streak.openDetails(view.count, t.streak.today[state])}
         className="st-chip"
       >
         {(state === "at_risk" || state === "zero") && <span aria-hidden="true" className="st-chip-dot" />}
@@ -87,11 +86,11 @@ export function StreakChip({ view }: { view: StreakOverview }) {
               <Flame className="st-flame size-[30px]" />
             </span>
             <p id={titleId} className="min-w-0 flex-1 font-extrabold">
-              <span className="st-num st-num-pop">{view.count}</span> <span className="block">day streak</span>
+              <span className="st-num st-num-pop">{view.count}</span> <span className="block">{t.streak.unit}</span>
             </p>
             <Popover.Close
               ref={closeRef}
-              aria-label="Close streak details"
+              aria-label={t.streak.closeDetails}
               className="grid size-9 cursor-pointer place-items-center self-start rounded-md border border-border bg-card max-sm:size-11"
             >
               <X aria-hidden="true" className="size-[18px]" />
@@ -100,15 +99,15 @@ export function StreakChip({ view }: { view: StreakOverview }) {
           <div className="mt-3 mb-3.5">
             <StreakStatusPill view={{ ...view, msLeft }} />
           </div>
-          <p className="st-label mb-2">This week</p>
+          <p className="st-label mb-2">{t.streak.thisWeek}</p>
           <WeekRow week={view.week} today={view.today} />
           <div className="mt-3.5">
             <StreakFacts view={view} />
           </div>
           <div className="mt-3.5">
             <MilestoneBar count={view.count} />
-            <p lang="id" className="mt-2 text-xs leading-[1.4] font-medium text-muted-foreground">
-              {state === "zero" ? streakMessages.noStreak : streakMessages.milestone(milestone.toGo, milestone.target)}
+            <p className="mt-2 text-xs leading-[1.4] font-medium text-muted-foreground">
+              {state === "zero" ? t.streak.noStreak : t.streak.milestone(milestone.toGo, milestone.target)}
             </p>
           </div>
           <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2">
@@ -118,7 +117,7 @@ export function StreakChip({ view }: { view: StreakOverview }) {
               onClick={() => setOpen(false)}
               className="inline-flex min-h-8 items-center gap-1 font-bold text-primary underline-offset-4 hover:underline"
             >
-              Open Dashboard
+              {t.streak.openDashboard}
               <ArrowRight aria-hidden="true" className="size-3.5" />
             </Link>
           </div>

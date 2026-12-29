@@ -10,9 +10,8 @@ vi.mock("next/navigation", () => ({ unstable_rethrow: () => {}, useRouter: () =>
 vi.mock("../progress", () => ({ loadStreak: mocks.loadStreak }));
 vi.mock("./freeze-actions", () => ({ freezeToday: mocks.freezeToday }));
 
-import { timeLeftLabel } from "@/components/streak/risk-countdown";
 import type { DayState } from "@/core/progress";
-import { shellMessages, streakMessages } from "@/messages/id";
+import { en } from "@/messages/en";
 import type { StreakView } from "../progress";
 import { StreakCard, StreakCardView } from "./streak-card";
 
@@ -66,7 +65,7 @@ describe("Streak card", () => {
     render(<StreakCardView view={view({ todaySafe: true, week: WEEK.map((d, i) => (i === 3 ? { ...d, status: "done" } : d)) })} />);
     expect(hero().getAttribute("data-state")).toBe("safe");
     expect(numeral().textContent).toContain("3");
-    expect(within(hero()).queryByText(streakMessages.atRisk)).toBeNull();
+    expect(within(hero()).queryByText(en.streak.atRisk)).toBeNull();
     expect(within(hero()).getByText("Done today")).toBeTruthy();
     expect(within(hero()).getByText("1 of 2 freezes left")).toBeTruthy();
     expect(useFreeze()).toBeNull();
@@ -76,7 +75,7 @@ describe("Streak card", () => {
   it("at risk: the reason, \"Xh Ym left\" (not a live region), Use freeze", () => {
     render(<StreakCardView view={view()} />);
     expect(hero().getAttribute("data-state")).toBe("at_risk");
-    expect(within(hero()).getByText(streakMessages.atRisk).getAttribute("lang")).toBe("id");
+    expect(within(hero()).getByText(en.streak.atRisk)).toBeTruthy();
     const risk = hero().querySelector('[data-slot="risk-pill"]')!;
     expect(risk.textContent).toBe("Not yet today · 4h 30m left");
     expect(risk.closest("[aria-live],[role=status]")).toBeNull();
@@ -104,7 +103,7 @@ describe("Streak card", () => {
     const fact = (slot: string) => hero().querySelector(`[data-slot="${slot}"]`)!.textContent;
     expect(fact("longest-streak")).toBe("21 days");
     expect(fact("days-this-week")).toBe("2/7");
-    expect(fact("milestone")).toBe("Next milestone · 14 days2 to go");
+    expect(fact("milestone")).toBe("Next milestone · 14 days2 days to go");
     // 25 days up to today (3 weeks + Monday → Thursday): 19 + 2 practised, 1 frozen.
     expect(screen.getByRole("img").getAttribute("aria-label")).toBe("Last 4 weeks: practised on 21 of 25 days, 1 frozen");
     expect(screen.getByRole("img").children).toHaveLength(28);
@@ -122,11 +121,11 @@ describe("Streak card", () => {
   it("restarted: the one-line message at zero the day after a reset, not otherwise", () => {
     const { unmount } = render(<StreakCardView view={view({ count: 0, restarted: true })} />);
     expect(hero().getAttribute("data-state")).toBe("zero");
-    expect(within(hero()).getByText(streakMessages.restarted).getAttribute("lang")).toBe("id");
+    expect(within(hero()).getByText(en.streak.restarted)).toBeTruthy();
     unmount();
     render(<StreakCardView view={view({ count: 0 })} />);
-    expect(screen.queryByText(streakMessages.restarted)).toBeNull();
-    expect(within(hero()).getByText(streakMessages.noStreak)).toBeTruthy();
+    expect(screen.queryByText(en.streak.restarted)).toBeNull();
+    expect(within(hero()).getByText(en.streak.noStreak)).toBeTruthy();
   });
 
   it("zero: 0, no risk pill, Use freeze still offered but de-emphasised", () => {
@@ -144,7 +143,7 @@ describe("Streak card", () => {
     expect((button as HTMLButtonElement).disabled).toBe(false);
     expect(button.getAttribute("type")).toBe("button");
     const reason = document.getElementById(button.getAttribute("aria-describedby")!)!;
-    expect(reason.textContent).toContain(streakMessages.quotaUsed);
+    expect(reason.textContent).toContain(en.streak.quotaUsed);
     button.click();
     expect(mocks.freezeToday).not.toHaveBeenCalled();
   });
@@ -156,15 +155,15 @@ describe("Streak card", () => {
     unmount();
     mocks.loadStreak.mockResolvedValue("failed");
     render((await StreakCard()) as ReactElement);
-    expect(screen.getByRole("alert").textContent).toContain(shellMessages.firstLoadFailed);
+    expect(screen.getByRole("alert").textContent).toContain(en.common.loadFailed);
     mocks.loadStreak.mockResolvedValue(null);
     expect(await StreakCard()).toBeNull();
   });
 
   it.each([
-    ["safe", streakMessages.alreadySafe],
-    ["quota_used", streakMessages.quotaUsed],
-    ["day_changed", streakMessages.dayChanged],
+    ["safe", en.streak.alreadySafe],
+    ["quota_used", en.streak.quotaUsed],
+    ["day_changed", en.streak.dayChanged],
   ] as const)("refused %s: the reason in an alert tied to the button", async (reason, text) => {
     mocks.freezeToday.mockResolvedValue({ status: "refused", reason });
     render(<StreakCardView view={view()} />);
@@ -180,7 +179,7 @@ describe("Streak card", () => {
     mocks.freezeToday.mockResolvedValue({ status: "error" });
     render(<StreakCardView view={view()} />);
     await userEvent.setup().click(useFreeze()!);
-    expect((await screen.findByRole("alert")).textContent).toBe(streakMessages.freezeFailed);
+    expect((await screen.findByRole("alert")).textContent).toBe(en.streak.freezeFailed);
   });
 
   it("pending: \"Freezing…\", disabled", async () => {
@@ -210,9 +209,4 @@ describe("Streak card", () => {
     expect(mocks.router.refresh).toHaveBeenCalledTimes(1);
   });
 
-  it("timeLeftLabel rounds down to the minute", () => {
-    expect(timeLeftLabel(0)).toBe("0h 0m left");
-    expect(timeLeftLabel(59_999)).toBe("0h 0m left");
-    expect(timeLeftLabel(25 * 3_600_000)).toBe("25h 0m left");
-  });
 });

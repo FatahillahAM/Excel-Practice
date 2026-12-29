@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { getMessages } from "@/messages/server";
 import { surfaceTitle } from "@/components/shell/nav-items";
 import { ContinueSection, ContinueSkeleton } from "./continue-card";
 import { FinalExamCard, FinalExamSkeleton } from "./final-exam-card";
@@ -9,7 +10,9 @@ import { StatsSkeleton, StatsTiles } from "./stats-tiles";
 import { StreakCard, StreakCardSkeleton } from "./streak-card";
 import { TipSection, TipSkeleton } from "./tip-section";
 
-export const metadata: Metadata = { title: surfaceTitle("Dashboard") };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: surfaceTitle((await getMessages()).nav.dashboard) };
+}
 
 /**
  * Dashboard (9.4; DESIGN.md › Penyegaran UI › Dashboard): greeting and clock,

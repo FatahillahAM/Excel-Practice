@@ -1,7 +1,8 @@
 import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import type { CSSProperties } from "react";
-import { STATE_LABEL } from "@/components/levels/level-node";
+import { useMessages } from "#messages";
+import type { Messages } from "@/messages";
 import { LevelMiniHex } from "@/components/levels/mini-hex";
 import { FINAL_EXAM } from "@/content/levels";
 import { curriculumSummary, finalExamState, type LevelProgress } from "@/core/progress";
@@ -9,26 +10,28 @@ import { PRACTICE_COUNT } from "../levels/level-panel";
 import { loadProgress } from "../progress";
 import { SectionFailed } from "./section-failed";
 
-function rowState(level: LevelProgress): { caption: string; name: string } {
-  if (level.state === "passed") return { caption: "Test ✓", name: "passed" };
+function rowState(t: Messages, level: LevelProgress): { caption: string; name: string } {
+  if (level.state === "passed") return { caption: t.dashboard.testDone, name: t.levels.state.passed.toLowerCase() };
   if (level.state === "active") {
     const done = level.practicesDone.size;
-    return { caption: `${done}/${PRACTICE_COUNT}`, name: `${done} of ${PRACTICE_COUNT} practices done` };
+    return { caption: `${done}/${PRACTICE_COUNT}`, name: t.levels.practicesDoneOf(done, PRACTICE_COUNT) };
   }
-  return { caption: STATE_LABEL[level.state], name: STATE_LABEL[level.state].toLowerCase() };
+  return { caption: t.levels.state[level.state], name: t.levels.state[level.state].toLowerCase() };
 }
 
 function LevelRow({ level }: { level: LevelProgress }) {
-  const { caption, name } = rowState(level);
+  const t = useMessages();
+  const { caption, name } = rowState(t, level);
+  const title = t.item.levelName(level.name);
   const passed = level.state === "passed";
   return (
     <li>
-      <Link href="/levels" data-state={level.state} aria-current={level.state === "active" ? "step" : undefined} aria-label={`Level ${level.number} ${level.name}: ${name}`} className="db-lvl">
+      <Link href="/levels" data-state={level.state} aria-current={level.state === "active" ? "step" : undefined} aria-label={`Level ${level.number} ${title}: ${name}`} className="db-lvl">
         <LevelMiniHex level={level} />
         <span className="flex min-w-0 flex-col gap-1.5">
           <span className="db-lvl-name">
             <span>
-              {level.number} · <span lang="id">{level.name}</span>
+              {level.number} · {title}
             </span>
             <small>{caption}</small>
           </span>
@@ -57,12 +60,13 @@ export function LevelProgressView({
   progress: readonly LevelProgress[];
   finalExamUnderConstruction?: boolean;
 }) {
+  const t = useMessages();
   const { passed, total } = curriculumSummary(progress);
   const active = progress.find((level) => level.state === "active");
   const note = active
-    ? ` · Level ${active.number} in progress`
+    ? ` · ${t.dashboard.inProgress(active.number)}`
     : finalExamState(progress, finalExamUnderConstruction) === "active"
-      ? " · Ujian Akhir open"
+      ? ` · ${t.dashboard.finalExamOpen}`
       : "";
   return (
     <section aria-labelledby="levels-title" className="db-card p-[18px]">
@@ -75,10 +79,11 @@ export function LevelProgressView({
           </div>
           <div className="min-w-0">
             <h2 id="levels-title" className="text-base leading-[1.3] font-extrabold">
-              Progress per level
+              {t.dashboard.progress}
             </h2>
             <p className="text-xs leading-[1.4] font-medium text-muted-foreground">
-              {passed} of {total} levels passed{note}
+              {t.nav.levelsPassedOf(passed, total)}
+              {note}
             </p>
           </div>
         </div>
@@ -86,11 +91,11 @@ export function LevelProgressView({
           href="/levels"
           className="inline-flex shrink-0 items-center gap-1 font-bold text-primary underline-offset-4 hover:underline max-sm:hidden"
         >
-          Level Map
+          {t.nav.levels}
           <ArrowUpRight aria-hidden="true" className="size-3.5" />
         </Link>
       </div>
-      <ol aria-label="Levels" className="db-lvls">
+      <ol aria-label={t.dashboard.levelsLabel} className="db-lvls">
         {progress.map((level) => (
           <LevelRow key={level.number} level={level} />
         ))}

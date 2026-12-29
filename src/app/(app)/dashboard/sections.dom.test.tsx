@@ -29,10 +29,9 @@ vi.mock("@/adapters/supabase/attempts", async (importOriginal) => ({
 import { FIXTURE_LEVELS, fixtureLevel } from "@/core/content/__fixtures__/levels";
 import type { LevelModule } from "@/core/content/level-module";
 import { PRACTICE_85, RESULT_TIPS, SCORE_79, TEST_72, TEST_88 } from "@/core/grading/__fixtures__/results";
-import { levelProgress, practiceStats, practiceTimeLabel, streakOverview, toGradedAttempts, type StatAttempt } from "@/core/progress";
-import { dashboardMessages, finalExamMessages, shellMessages } from "@/messages/id";
-import { comingSoonLine } from "../levels/level-panel";
-import { BLOCKED_MESSAGE } from "../levels/start-lock";
+import { levelProgress, practiceStats, practiceMinutes, streakOverview, toGradedAttempts, type StatAttempt } from "@/core/progress";
+import { en } from "@/messages/en";
+import { comingSoonLine } from "@/components/results/outcome";
 import { ContinueCardView } from "./continue-card";
 import { continueView, dashboardLine, type ContinueView } from "./dashboard-view";
 import { FinalExamCard, FinalExamCardView } from "./final-exam-card";
@@ -78,59 +77,59 @@ describe("Continue card", () => {
     show([]);
     expect(card().getAttribute("aria-labelledby")).toBe("continue-title");
     expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("Level 1 · Level Fixture 1".replace("Level Fixture 1", NINE[0].name));
-    expect(card().textContent).toContain(dashboardMessages.practicesAhead(5, 1));
+    expect(card().textContent).toContain(en.dashboard.practicesAhead(5, 1));
     expect(card().textContent).toContain("0/5 practices done");
     expect(starts("Start Practice 1")).toHaveLength(1);
-    expect(within(card()).getByRole("button", { name: /Materi/ })).toBeTruthy();
+    expect(within(card()).getByRole("button", { name: /Lessons/ })).toBeTruthy();
     expect(within(card()).getByRole("link", { name: "Open Level Map" }).getAttribute("href")).toBe("/levels");
   });
 
   it("mid-level: what is left, the pips, the next practice", () => {
     show([...upTo(5), ...practices(6, 3)]);
-    expect(card().textContent).toContain("Tinggal 2 latihan lagi, lalu Test Level 6 terbuka.");
+    expect(card().textContent).toContain("2 more practices to go, then the Level 6 Test opens.");
     expect([...card().querySelectorAll("[data-pip]")].map((pip) => pip.getAttribute("data-pip"))).toEqual(["done", "done", "done", "next", "pending"]);
     expect(starts("Start Practice 4")).toHaveLength(1);
   });
 
   it("practices done: Start Test, no Materi; a failed Test: Try the Test again", () => {
     const { unmount } = show(practices(1));
-    expect(card().textContent).toContain(dashboardMessages.testReady(1, "Level 2"));
+    expect(card().textContent).toContain(en.dashboard.testReady(1, 2));
     expect(starts("Start Test")).toHaveLength(1);
-    expect(within(card()).queryByRole("button", { name: /Materi/ })).toBeNull();
+    expect(within(card()).queryByRole("button", { name: /Lessons/ })).toBeNull();
     unmount();
     show([...practices(1), row("t", "L01-T", SCORE_79)]);
-    expect(card().textContent).toContain(dashboardMessages.testFailed(1, 80));
+    expect(card().textContent).toContain(en.dashboard.testFailed(1, 80));
     expect(starts("Try the Test again")).toHaveLength(1);
   });
 
-  it("the last level's Test opens the Ujian Akhir", () => {
+  it("the last level's Test opens the Final Exam", () => {
     show([...upTo(8), ...practices(9)]);
-    expect(card().textContent).toContain("untuk buka Ujian Akhir.");
+    expect(card().textContent).toContain("to open the Final Exam.");
   });
 
-  it("every level passed: the Ujian Akhir with its rule and passes in a row; without a readable counter, neither", () => {
+  it("every level passed: the Final Exam with its rule and passes in a row; without a readable counter, neither", () => {
     const { unmount } = show(upTo(9), NINE, { standing: { streak: 2, lulus: false, lulusAttemptId: null } });
-    expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("Ujian Akhir");
-    expect(card().textContent).toContain("Lolos = skor 90 ke atas, tanpa hint, dalam 60 menit. Sudah 2 kali lolos berturut-turut.");
+    expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("Final Exam");
+    expect(card().textContent).toContain("Pass = a score of 90 or more, no hints, within 60 minutes. 2 passes in a row so far.");
     expect(card().textContent).toContain("2/5 passes in a row");
-    expect(starts("Start Ujian Akhir")).toHaveLength(1);
+    expect(starts("Start Final Exam")).toHaveLength(1);
     unmount();
     show(upTo(9), NINE, { standing: null });
     expect(card().textContent).not.toContain("Sudah");
-    expect(card().textContent).not.toContain("passes in a row");
-    expect(starts("Start Ujian Akhir")).toHaveLength(1);
+    expect(card().textContent).not.toContain("/5 passes in a row");
+    expect(starts("Start Final Exam")).toHaveLength(1);
   });
 
   it("Lulus: says so, with the tag, and Start stays", () => {
     show(upTo(9), NINE, { standing: { streak: 0, lulus: true, lulusAttemptId: "x" } });
-    expect(card().textContent).toContain(finalExamMessages.lulusPanel);
+    expect(card().textContent).toContain(en.finalExam.lulusPanel);
     expect(card().querySelector('[data-slot="lulus-tag"]')).toBeTruthy();
-    expect(starts("Start Ujian Akhir")).toHaveLength(1);
+    expect(starts("Start Final Exam")).toHaveLength(1);
   });
 
   it("every available level passed while the next is not out: the coming-soon line and Practice again", () => {
     show(upTo(4), FIXTURE_LEVELS);
-    expect(card().textContent).toContain(comingSoonLine(4));
+    expect(card().textContent).toContain(comingSoonLine(en, 4));
     expect(screen.getByRole("link", { name: "Practice again" }).getAttribute("href")).toBe("/levels");
     expect(starts(/^Start/)).toHaveLength(0);
   });
@@ -159,9 +158,9 @@ describe("dashboardLine", () => {
     expect(line({ streak: streak(["2026-11-18"], ["2026-11-19"]) })).toEqual({ kind: "frozen" });
   });
 
-  it("done today: the next practice, the Test, or nothing to name; the Ujian Akhir until Lulus", () => {
-    expect(line({ streak: today, next: next(practices(1, 3)) })).toEqual({ kind: "done", next: "Practice 4" });
-    expect(line({ streak: today, next: next(practices(1)) })).toEqual({ kind: "done", next: "Test" });
+  it("done today: the next practice, the Test, or nothing to name; the Final Exam until Lulus", () => {
+    expect(line({ streak: today, next: next(practices(1, 3)) })).toMatchObject({ kind: "done", next: { kind: "practice", number: 4 } });
+    expect(line({ streak: today, next: next(practices(1)) })).toMatchObject({ kind: "done", next: { kind: "test" } });
     expect(line({ streak: today, next: null })).toEqual({ kind: "done", next: null });
     expect(line({ streak: today, next: next(upTo(9)) })).toEqual({ kind: "finalExam" });
     expect(line({ streak: today, next: next(upTo(9)), lulus: true })).toEqual({ kind: "done", next: null });
@@ -186,12 +185,12 @@ describe("Progress per level", () => {
     expect(list()[6].querySelectorAll("[data-on]")).toHaveLength(0);
   });
 
-  it("Under Construction levels are named so; every level passed: Ujian Akhir open", () => {
+  it("Under Construction levels are named so; every level passed: Final Exam open", () => {
     const { unmount } = render(<LevelProgressView progress={progressOf([], FIXTURE_LEVELS)} />);
     expect(list()[4].getAttribute("aria-label")).toMatch(/: (under construction|locked)$/);
     unmount();
     render(<LevelProgressView progress={progressOf(upTo(9))} finalExamUnderConstruction={false} />);
-    expect(screen.getByText("9 of 9 levels passed · Ujian Akhir open")).toBeTruthy();
+    expect(screen.getByText("9 of 9 levels passed · Final Exam open")).toBeTruthy();
   });
 
   it("server part: repeated practices count once, a failed Test keeps the level active, an invalid Result is left out and logged", async () => {
@@ -201,14 +200,14 @@ describe("Progress per level", () => {
     });
     render((await LevelProgressCard()) as ReactElement);
     expect(mocks.listProgressAttempts).toHaveBeenCalledWith({ session: true }, "user-1");
-    expect(list()[0].getAttribute("aria-label")).toBe("Level 1 Fondasi: 1 of 5 practices done");
+    expect(list()[0].getAttribute("aria-label")).toBe("Level 1 Foundations: 1 of 5 practices done");
     expect(logged()).toEqual([{ event: "progress.result_invalid", attemptId: "bad" }]);
   });
 
   it("a failed read, or a throw: the first-load message with Try again, no numbers", async () => {
     mocks.listProgressAttempts.mockResolvedValue({ ok: false });
     const { unmount } = render((await LevelProgressCard()) as ReactElement);
-    expect(screen.getByRole("alert").textContent).toBe(shellMessages.firstLoadFailed);
+    expect(screen.getByRole("alert").textContent).toBe(en.common.loadFailed);
     expect(screen.getByRole("link", { name: "Try again" }).getAttribute("href")).toBe("/dashboard");
     expect(screen.queryByRole("list")).toBeNull();
     unmount();
@@ -219,39 +218,39 @@ describe("Progress per level", () => {
   });
 });
 
-describe("Ujian Akhir card", () => {
-  const card = () => screen.getByRole("region", { name: "Ujian Akhir" });
+describe("Final Exam card", () => {
+  const card = () => screen.getByRole("region", { name: "Final Exam" });
   const dots = () => card().querySelectorAll(".db-dots [data-on]").length;
 
   it("locked: why, 0/5, no Start", () => {
     render(<FinalExamCardView state="locked" standing={{ streak: 0, lulus: false, lulusAttemptId: null }} />);
-    expect(card().textContent).toContain("Pass Test Level 9 to unlock.");
+    expect(card().textContent).toContain("Pass the Level 9 Test to unlock.");
     expect(card().textContent).toContain("0/5 passes in a row");
-    expect(card().textContent).toContain(dashboardMessages.finalExamGoal);
+    expect(card().textContent).toContain(en.dashboard.finalExamGoal);
     expect(starts(/Start/)).toHaveLength(0);
   });
 
   it("Under Construction: says so, no Start", () => {
     render(<FinalExamCardView state="under_construction" standing={{ streak: 0, lulus: false, lulusAttemptId: null }} />);
-    expect(card().textContent).toContain("Under Construction");
+    expect(card().textContent).toContain("Under construction");
     expect(starts(/Start/)).toHaveLength(0);
   });
 
   it("open: dots and counter, what is left, Start; the lock reason of an attempt in progress", () => {
-    render(<FinalExamCardView state="active" standing={{ streak: 2, lulus: false, lulusAttemptId: null }} startLock={{ reason: BLOCKED_MESSAGE }} />);
+    render(<FinalExamCardView state="active" standing={{ streak: 2, lulus: false, lulusAttemptId: null }} startLock={{ reason: en.start.blocked }} />);
     expect(dots()).toBe(2);
     expect(card().textContent).toContain("2/5 passes in a row");
-    expect(card().textContent).toContain("3 kali lolos lagi berturut-turut untuk Lulus.");
-    expect(starts("Start Ujian Akhir")[0].getAttribute("aria-disabled")).toBe("true");
-    expect(card().textContent).toContain(BLOCKED_MESSAGE);
+    expect(card().textContent).toContain("3 more passes in a row to graduate.");
+    expect(starts("Start Final Exam")[0].getAttribute("aria-disabled")).toBe("true");
+    expect(card().textContent).toContain(en.start.blocked);
   });
 
   it("Lulus: the tag and the Lulus text; the counter goes on and Start stays", () => {
     render(<FinalExamCardView state="active" standing={{ streak: 0, lulus: true, lulusAttemptId: "x" }} />);
     expect(card().querySelector('[data-slot="lulus-tag"]')).toBeTruthy();
-    expect(card().textContent).toContain(finalExamMessages.lulusPanel);
+    expect(card().textContent).toContain(en.finalExam.lulusPanel);
     expect(card().textContent).toContain("0/5 passes in a row");
-    expect(starts("Start Ujian Akhir")).toHaveLength(1);
+    expect(starts("Start Final Exam")).toHaveLength(1);
   });
 
   it("server part: reads the counter only once open; a failed counter read hides only the counter", async () => {
@@ -280,9 +279,9 @@ describe("Ujian Akhir card", () => {
     second.unmount();
     mocks.listFinalExamAttempts.mockResolvedValue({ ok: false });
     render((await FinalExamCard()) as ReactElement);
-    expect(card().textContent).not.toContain("passes in a row");
+    expect(card().textContent).not.toContain("/5 passes in a row");
     expect(dots()).toBe(0);
-    expect(starts("Start Ujian Akhir")).toHaveLength(1);
+    expect(starts("Start Final Exam")).toHaveLength(1);
   });
 });
 
@@ -321,8 +320,8 @@ describe("Stat tiles", () => {
     expect(days.at(-3)!.textContent).toBe("TTuesday: frozen");
   });
 
-  it("practiceTimeLabel: whole minutes, never 0m for a short practice", () => {
-    expect([0, 20, 60, 2400, 3600, 4320].map(practiceTimeLabel)).toEqual(["0m", "1m", "1m", "40m", "1h 0m", "1h 12m"]);
+  it("practice time: whole minutes, never 0m for a short practice", () => {
+    expect([0, 20, 60, 2400, 3600, 4320].map((seconds) => en.common.duration(practiceMinutes(seconds)))).toEqual(["0m", "1m", "1m", "40m", "1h 0m", "1h 12m"]);
   });
 });
 
@@ -341,7 +340,7 @@ describe("Tip of the day", () => {
     await user.click(screen.getByRole("button", { name: "Another tip" }));
     expect(shown()).toBe(first);
     expect(document.querySelector('[data-slot="daily-tip"]')!.getAttribute("aria-live")).toBe("polite");
-    expect(screen.getByRole("link", { name: "All Tips" }).getAttribute("href")).toBe("/tips");
+    expect(screen.getByRole("link", { name: "All tips" }).getAttribute("href")).toBe("/tips");
   });
 
   it("one Tip: no Another tip; none: says so", () => {
@@ -349,6 +348,6 @@ describe("Tip of the day", () => {
     expect(screen.queryByRole("button")).toBeNull();
     unmount();
     render(<TipOfTheDay tips={[]} />);
-    expect(screen.getByText(dashboardMessages.noTips).getAttribute("lang")).toBe("id");
+    expect(screen.getByText(en.dashboard.noTips)).toBeTruthy();
   });
 });

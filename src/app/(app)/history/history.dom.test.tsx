@@ -15,7 +15,7 @@ vi.mock("../progress", () => ({ loadHistory: mocks.loadHistory }));
 vi.mock("@/lib/request-now", () => ({ requestNow: () => new Date("2026-12-29T03:00:00Z") }));
 
 import type { HistoryAttempt } from "@/core/progress";
-import { historyMessages, shellMessages } from "@/messages/id";
+import { en } from "@/messages/en";
 import { HistoryList, HistorySkeleton } from "./history-list";
 
 /** An attempt of 10 minutes received `hours` before 10:00 on 29 Dec in Jakarta. */
@@ -59,7 +59,7 @@ describe("History", () => {
     ]);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("History");
     expect(container.querySelector('[data-slot="history-stats"]')!.textContent).toBe("4 Graded attempts65 Average score1 Score of 10040m Time practised");
-    expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["Last 4 attempts", "Today", "Yesterday", "Sabtu, 26 Des 2026"]);
+    expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["Last 4 attempts", "Today", "Yesterday", "Saturday, 26 Dec 2026"]);
 
     const chart = screen.getByRole("img", { name: "Scores of the last 4 attempts, between 0 and 100" });
     // Oldest on the left.
@@ -73,14 +73,14 @@ describe("History", () => {
     expect(within(rows()[0]).getByText("Passed")).toBeTruthy();
     expect(within(rows()[1]).getByText("2 hints")).toBeTruthy();
     expect(rows()[2].querySelector(".hy-pills")).toBeNull();
-    expect(screen.getByRole("link", { name: "Level 1 · Practice 1, Fondasi, Today 08:00, score 72/100, time 10:00, 2 hints" })).toBe(rows()[1]);
+    expect(screen.getByRole("link", { name: "Level 1 · Practice 1, Foundations, Today 08:00, score 72/100, time 10:00, 2 hints" })).toBe(rows()[1]);
   });
 
-  it("the chart takes the newest 14 and names an Ujian Akhir in it", async () => {
+  it("the chart takes the newest 14 and names an Final Exam in it", async () => {
     await show([...Array.from({ length: 15 }, (_, i) => attempt(i + 2)), attempt(1, { itemId: "UA", score: 40 })]);
     const chart = screen.getByRole("img", { name: "Scores of the last 14 attempts, between 40 and 100" });
     expect(chart.querySelectorAll("i")).toHaveLength(14);
-    expect(screen.getByText("Test and Ujian Akhir")).toBeTruthy();
+    expect(screen.getByText("Test and Final Exam")).toBeTruthy();
   });
 
   it.each([
@@ -97,9 +97,9 @@ describe("History", () => {
     fireEvent.click(chip("Test 1"));
     expect(rows().map((a) => a.getAttribute("href"))).toEqual(["/history/a1"]);
     expect(count()).toBe("Showing 1 of 1");
-    fireEvent.click(chip("Ujian Akhir 0"));
+    fireEvent.click(chip("Final Exam 0"));
     expect(rows()).toHaveLength(0);
-    expect(screen.getByText(historyMessages.noneInFilter)).toBeTruthy();
+    expect(screen.getByText(en.history.noneInFilter)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Show all attempts" }));
     expect(rows()).toHaveLength(3);
   });
@@ -120,7 +120,7 @@ describe("History", () => {
 
   it("empty: one line and the Dashboard link", async () => {
     await show([]);
-    expect(screen.getByText(shellMessages.historyEmpty)).toBeTruthy();
+    expect(screen.getByText(en.history.empty)).toBeTruthy();
     expect(screen.getByRole("link").getAttribute("href")).toBe("/dashboard");
     expect(screen.queryByRole("img")).toBeNull();
   });
@@ -129,7 +129,7 @@ describe("History", () => {
     mocks.loadHistory.mockResolvedValue("failed");
     render((await HistoryList()) as ReactElement);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("History");
-    expect(screen.getByRole("alert").textContent).toBe(shellMessages.firstLoadFailed);
+    expect(screen.getByRole("alert").textContent).toBe(en.common.loadFailed);
     expect(screen.getByRole("link", { name: "Try again" }).getAttribute("href")).toBe("/history");
   });
 

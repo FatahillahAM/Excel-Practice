@@ -1,18 +1,19 @@
 import { describe, expect, it } from "vitest";
+import { en } from "@/messages/en";
 import { GENERAL_ITEMS, MENU_ITEMS, activeNavItem, surfaceTitle } from "./nav-items";
 
 describe("menu", () => {
   it("lists the EXPERIENCE.md groups in order", () => {
-    expect(MENU_ITEMS.map((i) => i.label)).toEqual([
+    expect(MENU_ITEMS.map((i) => en.nav[i.name])).toEqual([
       "Dashboard",
       "Level Map",
-      "Materi",
+      "Lessons",
       "History",
       "Records",
       "Tips & Tricks",
       "Setup Guide",
     ]);
-    expect(GENERAL_ITEMS.map((i) => i.label)).toEqual(["Settings"]);
+    expect(GENERAL_ITEMS.map((i) => en.nav[i.name])).toEqual(["Settings"]);
   });
 
   it("uses kebab-case routes", () => {
@@ -36,14 +37,14 @@ describe("activeNavItem", () => {
     ["/history", "History"],
     ["/history/", "History"],
     ["/history/abc-123", "History"],
-    ["/materi", "Materi"],
-    ["/materi/01-fondasi/isi-cepat", "Materi"],
+    ["/materi", "Lessons"],
+    ["/materi/01-fondasi/isi-cepat", "Lessons"],
     ["/records", "Records"],
     ["/tips", "Tips & Tricks"],
     ["/setup-guide", "Setup Guide"],
     ["/settings", "Settings"],
   ])("%s → %s", (path, label) => {
-    expect(activeNavItem(path)?.label).toBe(label);
+    expect(en.nav[activeNavItem(path)!.name]).toBe(label);
   });
 
   it.each(["/", "/exam/abc", "/results/abc", "/historyx", "/tipsy", "/dash", "", null, undefined])(

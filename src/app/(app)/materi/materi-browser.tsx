@@ -3,8 +3,8 @@
 import { ArrowRight, BookOpen, Check, ChevronRight, GraduationCap, Notebook } from "lucide-react";
 import Link from "next/link";
 import { Suspense, use, useMemo, useRef, useState } from "react";
+import { useMessages } from "#messages";
 import { HexNode } from "@/components/levels/hex-node";
-import { STATE_LABEL } from "@/components/levels/level-node";
 import { MINI_HEX_ICON } from "@/components/levels/mini-hex";
 import { MateriText } from "@/components/materi/materi-cards";
 import { EmptyBox } from "@/components/pages/empty-box";
@@ -12,14 +12,11 @@ import { ChipRow, FilterChip } from "@/components/pages/filter-chips";
 import { PageHeader } from "@/components/pages/page-header";
 import { SearchField } from "@/components/pages/search-field";
 import type { LevelState } from "@/core/progress";
-import { materiMessages } from "@/messages/id";
 import { filterMateri, type MateriLevel, type ShownLevel } from "./materi-filter";
 import type { MateriStatus } from "./materi-status";
 
 /** Function names on a card before "+n". */
 const FUNCTIONS_SHOWN = 5;
-
-const topicCount = (count: number) => (count === 1 ? "1 topic" : `${count} topics`);
 
 type StatusPromise = Promise<MateriStatus | null>;
 
@@ -27,11 +24,12 @@ type StatusPromise = Promise<MateriStatus | null>;
  * The Materi page (9.5; DESIGN.md › Page patterns › Materi): search, level
  * chips and one card per level with all its topics, open at any time (no
  * level gating). The topics come with the page; what depends on the user
- * (`status`: the strip, "Passed" / "Active") streams into its own places, so
+ * (`status`: the strip and the level states) streams into its own places, so
  * the list never waits for it, remounts or loses the search. Without it
  * (`null`, a failed read) the list stays as it is.
  */
 export function MateriBrowser({ levels, status }: { levels: readonly MateriLevel[]; status: StatusPromise }) {
+  const t = useMessages();
   const [level, setLevel] = useState<number | "all">("all");
   const [query, setQuery] = useState("");
   const searchRef = useRef<HTMLInputElement>(null);
@@ -41,8 +39,8 @@ export function MateriBrowser({ levels, status }: { levels: readonly MateriLevel
   return (
     <>
       <PageHeader
-        title={materiMessages.pageTitle}
-        intro={materiMessages.intro}
+        title={t.nav.materi}
+        intro={t.materi.intro}
         art={
           <>
             <HexNode state="passed">
@@ -57,18 +55,18 @@ export function MateriBrowser({ levels, status }: { levels: readonly MateriLevel
           </>
         }
       >
-        <div className="pg-tools" lang="en">
-          <SearchField label="Search topics" value={query} onChange={setQuery} inputRef={searchRef} />
-          <span className="pg-pill">{`${topicCount(total)} · ${levels.length} levels`}</span>
+        <div className="pg-tools">
+          <SearchField label={t.materi.search} value={query} onChange={setQuery} inputRef={searchRef} />
+          <span className="pg-pill">{`${t.materi.topics(total)} · ${t.materi.levels(levels.length)}`}</span>
         </div>
       </PageHeader>
       <Suspense fallback={<div aria-hidden="true" data-slot="materi-strip-skeleton" className="mt-up mt-up-wait" />}>
         <Strip status={status} />
       </Suspense>
-      <div lang="en">
-        <ChipRow label="Filter by level">
+      <div>
+        <ChipRow label={t.common.filterByLevel}>
           <FilterChip pressed={level === "all"} onClick={() => setLevel("all")}>
-            All
+            {t.common.all}
           </FilterChip>
           {levels.map((entry) => (
             <FilterChip key={entry.id} pressed={level === entry.number} count={entry.topics.length} onClick={() => setLevel(entry.number)}>
@@ -77,14 +75,13 @@ export function MateriBrowser({ levels, status }: { levels: readonly MateriLevel
           ))}
         </ChipRow>
         <p aria-live="polite" data-slot="materi-count" className="sr-only">
-          {topicCount(shown.reduce((sum, entry) => sum + entry.topics.length, 0))}
+          {t.materi.topics(shown.reduce((sum, entry) => sum + entry.topics.length, 0))}
         </p>
       </div>
       {shown.length === 0 ? (
-        <EmptyBox message={materiMessages.noMatch} data-slot="materi-no-match">
+        <EmptyBox message={t.materi.noMatch} data-slot="materi-no-match">
           <button
             type="button"
-            lang="en"
             onClick={() => {
               setLevel("all");
               setQuery("");
@@ -92,7 +89,7 @@ export function MateriBrowser({ levels, status }: { levels: readonly MateriLevel
             }}
             className="pg-link pg-tap"
           >
-            Clear filters
+            {t.common.clearFilters}
           </button>
         </EmptyBox>
       ) : (
@@ -107,6 +104,7 @@ export function MateriBrowser({ levels, status }: { levels: readonly MateriLevel
 }
 
 function Strip({ status }: { status: StatusPromise }) {
+  const t = useMessages();
   const strip = use(status)?.strip;
   if (!strip) return null;
   return (
@@ -115,16 +113,16 @@ function Strip({ status }: { status: StatusPromise }) {
         {strip.kind === "next" ? <span className="hx-num">{strip.level}</span> : <Check className="size-[18px] stroke-3" />}
       </HexNode>
       <span className="min-w-0">
-        <span lang="en" className="st-label block text-primary">
-          {`${strip.kind === "next" ? "Up next" : "Review today"} · Level ${strip.level}`}
+        <span className="st-label block text-primary">
+          {`${strip.kind === "next" ? t.materi.upNext : t.materi.reviewToday} · Level ${strip.level}`}
         </span>
-        <b className="mt-0.5 block text-base leading-[1.4]">
+        <b lang="id" className="mt-0.5 block text-base leading-[1.4]">
           <MateriText text={strip.title} />
         </b>
         <span className="block text-xs leading-[1.4] font-medium text-muted-foreground">{strip.note}</span>
       </span>
-      <span lang="en" className="mt-read">
-        Read
+      <span className="mt-read">
+        {t.materi.read}
         <ArrowRight aria-hidden="true" className="size-4" />
       </span>
     </Link>
@@ -132,6 +130,7 @@ function Strip({ status }: { status: StatusPromise }) {
 }
 
 function LevelCard({ shown: { level, topics, byFunction }, query, status }: { shown: ShownLevel; query: string; status: StatusPromise }) {
+  const t = useMessages();
   const id = `materi-level-${level.number}`;
   const functions = byFunction ? level.functions : level.functions.slice(0, FUNCTIONS_SHOWN);
   const more = level.functions.length - functions.length;
@@ -142,7 +141,7 @@ function LevelCard({ shown: { level, topics, byFunction }, query, status }: { sh
           <LiveLevelHex number={level.number} status={status} />
         </Suspense>
         <div className="min-w-0 flex-1">
-          <p lang="en" className="st-label">
+          <p className="st-label">
             <span id={`${id}-number`}>{`Level ${level.number}`}</span>
             <Suspense fallback={null}>
               <LevelStateText number={level.number} status={status} />
@@ -160,8 +159,8 @@ function LevelCard({ shown: { level, topics, byFunction }, query, status }: { sh
             {more > 0 && <code>{`+${more}`}</code>}
           </p>
         </div>
-        <span lang="en" className="text-xs leading-[1.4] font-medium whitespace-nowrap text-muted-foreground max-sm:hidden">
-          {topicCount(level.topics.length)}
+        <span className="text-xs leading-[1.4] font-medium whitespace-nowrap text-muted-foreground max-sm:hidden">
+          {t.materi.topics(level.topics.length)}
         </span>
       </header>
       <ol className="p-1.5">
@@ -169,7 +168,7 @@ function LevelCard({ shown: { level, topics, byFunction }, query, status }: { sh
           <li key={topic.id}>
             <Link href={topic.href} data-slot="materi-topic" className="mt-topic">
               <span className="mt-no">{topic.number}</span>
-              <span className="min-w-0 font-[650]">
+              <span lang="id" className="min-w-0 font-[650]">
                 <MateriText text={topic.title} query={query} />
               </span>
               <ChevronRight aria-hidden="true" className="size-4 text-muted-foreground" />
@@ -195,12 +194,13 @@ function LiveLevelHex({ number, status }: { number: number; status: StatusPromis
 }
 
 function LevelStateText({ number, status }: { number: number; status: StatusPromise }) {
+  const t = useMessages();
   const state = use(status)?.states[number];
   if (state !== "passed" && state !== "active") return null;
   return (
     <>
       {" · "}
-      <span className={state === "active" ? "text-primary" : undefined}>{STATE_LABEL[state]}</span>
+      <span className={state === "active" ? "text-primary" : undefined}>{t.levels.state[state]}</span>
     </>
   );
 }

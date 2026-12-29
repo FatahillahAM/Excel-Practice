@@ -1,10 +1,10 @@
 "use client";
 
 import { BookOpen } from "lucide-react";
+import { useMessages } from "#messages";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import type { MateriCard } from "@/core/content/level-module";
 import { cn } from "@/lib/utils";
-import { materiMessages } from "@/messages/id";
 import { MateriCards } from "./materi-cards";
 
 /**
@@ -20,7 +20,7 @@ export function MateriSheet({
   levelId,
   className,
 }: {
-  /** "Practice 1": the sheet's title is "Materi Practice 1". */
+  /** "Latihan 1": the sheet's title is "Materi Latihan 1". */
   itemLabel: string;
   cards: readonly MateriCard[];
   /** The next Practice's row above Start: a full-width outlined row instead of a link-style button. */
@@ -29,12 +29,13 @@ export function MateriSheet({
   levelId?: string;
   className?: string;
 }) {
+  const t = useMessages();
   if (cards.length === 0) return null;
   return (
     <Sheet>
       <SheetTrigger
         data-slot="materi-trigger"
-        aria-label={`${materiMessages.row(cards.length)}, ${itemLabel}`}
+        aria-label={`${t.materi.row(cards.length)}, ${itemLabel}`}
         className={cn(
           "inline-flex items-center gap-1.5 font-bold text-primary underline-offset-4",
           prominent
@@ -44,16 +45,14 @@ export function MateriSheet({
         )}
       >
         <BookOpen aria-hidden="true" className="size-4 shrink-0" />
-        <span lang="id">{materiMessages.row(cards.length)}</span>
+        <span>{t.materi.row(cards.length)}</span>
       </SheetTrigger>
-      <SheetContent side="right" closeLabel="Tutup">
+      <SheetContent side="right" closeLabel={t.materi.close}>
         <SheetHeader className="border-b border-border p-4 pr-14">
           <SheetTitle className="text-[20px] leading-[1.2] font-extrabold">
-            <span lang="id">Materi</span> {itemLabel}
+            {t.materi.sheetTitle(itemLabel)}
           </SheetTitle>
-          <SheetDescription lang="id">
-            {materiMessages.helper}
-          </SheetDescription>
+          <SheetDescription>{t.materi.helper}</SheetDescription>
         </SheetHeader>
         <div data-slot="materi-sheet-body" className="min-h-0 flex-1 overflow-y-auto p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:pb-4">
           <MateriCards cards={cards} levelId={levelId} />

@@ -34,7 +34,7 @@ vi.mock("@/adapters/supabase/auth", () => ({ getSessionUser: vi.fn() }));
 
 import { PRACTICE_85, RESULT_TIPS, TEST_88 } from "@/core/grading/__fixtures__/results";
 import { levelProgress, practiceStats, streakOverview, toGradedAttempts } from "@/core/progress";
-import { shellMessages, streakMessages } from "@/messages/id";
+import { en } from "@/messages/en";
 import { levels } from "@/content/levels";
 import DashboardPage from "./page";
 
@@ -63,7 +63,7 @@ async function render(): Promise<string> {
   const { prelude } = await prerender(<DashboardPage />);
   return (await new Response(prelude).text()).replaceAll("<!-- -->", "");
 }
-const alerts = (html: string) => html.match(new RegExp(`<p role="alert" lang="id">${shellMessages.firstLoadFailed}</p>`, "g"))?.length ?? 0;
+const alerts = (html: string) => html.match(new RegExp(`<p role="alert">${en.common.loadFailed.replace("'", "&#x27;")}</p>`, "g"))?.length ?? 0;
 
 beforeEach(() => {
   mocks.loadOpenAttempt.mockResolvedValue(null);
@@ -87,20 +87,20 @@ describe("Dashboard", () => {
     for (const slot of ["continue", "stats", "levels", "streak-card", "final-exam", "tip"]) expect(html).toContain(`data-slot="${slot}-skeleton"`);
   });
 
-  it("mid-progress: Continue with the next practice, streak, stats, levels, Ujian Akhir and the Tip; no alert", async () => {
+  it("mid-progress: Continue with the next practice, streak, stats, levels, Final Exam and the Tip; no alert", async () => {
     const html = await render();
     expect(html).toMatch(/<h1 id="dashboard-title" tabindex="-1"[^>]*>Dashboard<\/h1>/);
     expect(html).not.toContain("Attempt in progress");
     expect(html).toContain("Start Practice 3");
     expect(html).toContain("2/5 practices done");
     expect(html).toMatch(/data-slot="streak-numeral"[^>]*>2<\/span>/);
-    expect(html).toContain("jaga streak 2 hari.");
+    expect(html).toContain("keeps your 2-day streak going.");
     expect(html).toContain("Practice time");
-    expect(html).toContain("Pass Test Level 9 to unlock.");
+    expect(html).toContain("Pass the Level 9 Test to unlock.");
     expect(html).toContain("From Level 1 · Practice 2");
     expect(html).toContain("WIB · Jakarta");
     expect(alerts(html)).toBe(0);
-    // A locked Ujian Akhir has no attempts: its counter is not read.
+    // A locked Final Exam has no attempts: its counter is not read.
     expect(mocks.loadFinalExamStanding).not.toHaveBeenCalled();
   });
 
@@ -142,7 +142,7 @@ describe("Dashboard", () => {
     expect(html).not.toContain('aria-disabled="true"');
   });
 
-  it("a failed progress read with an attempt in progress keeps the Attempt Card; levels and Ujian Akhir show the message", async () => {
+  it("a failed progress read with an attempt in progress keeps the Attempt Card; levels and Final Exam show the message", async () => {
     mocks.loadOpenAttempt.mockResolvedValue({ attempt: attempt("open"), elapsed: 754 });
     mocks.loadProgress.mockResolvedValue("failed");
     const html = await render();
@@ -172,14 +172,14 @@ describe("Dashboard", () => {
     expect(html).not.toContain("El Zavier");
   });
 
-  it("every level passed: the open Ujian Akhir with its counter in both cards, element ids unique", async () => {
+  it("every level passed: the open Final Exam with its counter in both cards, element ids unique", async () => {
     mocks.loadProgress.mockResolvedValue(
       progress(levels.flatMap((mod) => mod.items.map((item) => row(item.id, item.kind === "test" ? TEST_88 : PRACTICE_85)))),
     );
     mocks.loadStreak.mockResolvedValue(streakOverview({ gradedDays: ["2026-11-19"], freezes: [], now, zone }));
     const html = await render();
-    expect(html).toContain("9 of 9 levels passed · Ujian Akhir open");
-    expect(html).toContain("Semua level sudah lulus. Tinggal kejar 5 kali lolos Ujian Akhir berturut-turut.");
+    expect(html).toContain("9 of 9 levels passed · Final Exam open");
+    expect(html).toContain("All levels passed. Now go for 5 Final Exam passes in a row.");
     expect(html.match(/2\/5 passes in a row/g)).toHaveLength(2);
     const ids = [...html.matchAll(/ id="([^"]+)"/g)].map((match) => match[1]).filter((id) => !/^[BSP]:/.test(id));
     expect(ids).toHaveLength(new Set(ids).size);
@@ -190,9 +190,9 @@ describe("Dashboard", () => {
     mocks.loadStreak.mockResolvedValue(streakOverview({ gradedDays: [], freezes: [], now, zone }));
     mocks.loadTips.mockResolvedValue({ status: "loaded", tips: [] });
     const html = await render();
-    expect(html).toContain("Selamat datang!");
-    expect(html).toContain(streakMessages.noStreak);
-    expect(html).toContain("Belum ada Tips.");
+    expect(html).toContain("Welcome!");
+    expect(html).toContain(en.streak.noStreak);
+    expect(html).toContain("No tips yet.");
     expect(html).not.toContain("Another tip");
     expect(html).toContain("No graded attempts yet");
   });

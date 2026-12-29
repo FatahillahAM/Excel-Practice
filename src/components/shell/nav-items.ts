@@ -13,21 +13,22 @@ import {
 /**
  * Sidebar groups (EXPERIENCE.md › Information Architecture). Menu: Dashboard,
  * Level Map, Materi (5.8), History, Records, Tips & Tricks, Setup Guide. General: Settings
- * (Log out is a form, not a route). URL segments are kebab-case.
+ * (Log out is a form, not a route). `name` is the label's key in `Messages.nav`.
+ * URL segments are kebab-case.
  */
-export type NavItem = { href: string; label: string; icon: LucideIcon };
+export type NavItem = { href: string; name: "dashboard" | "levels" | "materi" | "history" | "records" | "tips" | "setup" | "settings"; icon: LucideIcon };
 
 export const MENU_ITEMS: readonly NavItem[] = [
-  { href: "/dashboard", label: "Dashboard", icon: LayoutGrid },
-  { href: "/levels", label: "Level Map", icon: MapIcon },
-  { href: "/materi", label: "Materi", icon: GraduationCap },
-  { href: "/history", label: "History", icon: History },
-  { href: "/records", label: "Records", icon: Trophy },
-  { href: "/tips", label: "Tips & Tricks", icon: Lightbulb },
-  { href: "/setup-guide", label: "Setup Guide", icon: BookOpen },
+  { href: "/dashboard", name: "dashboard", icon: LayoutGrid },
+  { href: "/levels", name: "levels", icon: MapIcon },
+  { href: "/materi", name: "materi", icon: GraduationCap },
+  { href: "/history", name: "history", icon: History },
+  { href: "/records", name: "records", icon: Trophy },
+  { href: "/tips", name: "tips", icon: Lightbulb },
+  { href: "/setup-guide", name: "setup", icon: BookOpen },
 ];
 
-export const GENERAL_ITEMS: readonly NavItem[] = [{ href: "/settings", label: "Settings", icon: Settings }];
+export const GENERAL_ITEMS: readonly NavItem[] = [{ href: "/settings", name: "settings", icon: Settings }];
 
 export const NAV_ITEMS: readonly NavItem[] = [...MENU_ITEMS, ...GENERAL_ITEMS];
 

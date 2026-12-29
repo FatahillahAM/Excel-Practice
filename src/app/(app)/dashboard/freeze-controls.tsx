@@ -3,17 +3,13 @@
 import { Snowflake } from "lucide-react";
 import { unstable_rethrow } from "next/navigation";
 import { useActionState, useId } from "react";
+import { useMessages } from "#messages";
 import { cn } from "@/lib/utils";
-import { streakMessages } from "@/messages/id";
 import { freezeToday, type FreezeState } from "./freeze-actions";
 
 const INITIAL: FreezeState = { status: "idle" };
 
-const REFUSED: Record<"safe" | "quota_used" | "day_changed", string> = {
-  safe: streakMessages.alreadySafe,
-  quota_used: streakMessages.quotaUsed,
-  day_changed: streakMessages.dayChanged,
-};
+const REFUSED = { safe: "alreadySafe", quota_used: "quotaUsed", day_changed: "dayChanged" } as const;
 
 /**
  * Use freeze: posts to `freezeToday` with the day this page showed as today
@@ -23,6 +19,7 @@ const REFUSED: Record<"safe" | "quota_used" | "day_changed", string> = {
  * `quiet` de-emphasises it (streak 0).
  */
 export function UseFreezeButton({ left, today, quiet = false }: { left: number; today: string; quiet?: boolean }) {
+  const t = useMessages();
   const [state, formAction, pending] = useActionState(async (_previous: FreezeState, formData: FormData): Promise<FreezeState> => {
     try {
       return await freezeToday(formData);
@@ -36,11 +33,11 @@ export function UseFreezeButton({ left, today, quiet = false }: { left: number; 
   const reasonId = useId();
   const message =
     state.status === "refused"
-      ? REFUSED[state.reason]
+      ? t.streak[REFUSED[state.reason]]
       : exhausted
-        ? streakMessages.quotaUsed
+        ? t.streak.quotaUsed
         : state.status === "error"
-          ? streakMessages.freezeFailed
+          ? t.streak.freezeFailed
           : null;
 
   return (
@@ -58,9 +55,9 @@ export function UseFreezeButton({ left, today, quiet = false }: { left: number; 
         )}
       >
         <Snowflake aria-hidden="true" className="size-4" />
-        {pending ? "Freezing…" : "Use freeze"}
+        {pending ? t.streak.freezing : t.streak.useFreeze}
       </button>
-      <p id={reasonId} role={exhausted && state.status === "idle" ? undefined : "alert"} lang="id" className="text-xs leading-[1.4] font-medium">
+      <p id={reasonId} role={exhausted && state.status === "idle" ? undefined : "alert"} className="text-xs leading-[1.4] font-medium">
         {message}
       </p>
     </form>

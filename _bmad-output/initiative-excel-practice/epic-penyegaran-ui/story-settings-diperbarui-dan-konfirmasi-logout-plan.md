@@ -1,7 +1,7 @@
 ---
 title: "Settings diperbarui dan konfirmasi Logout"
 ticket: 7
-status: built
+status: done
 ---
 
 ## Rencana 9.7 (2026-12-29)

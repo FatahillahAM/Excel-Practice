@@ -2,6 +2,7 @@
 
 import { useRef } from "react";
 import Link from "next/link";
+import { useMessages } from "#messages";
 import { LogOut, Settings } from "lucide-react";
 import {
   DropdownMenu,
@@ -19,13 +20,14 @@ import { useLogout } from "./logout";
  * The user is always shown as El Zavier.
  */
 export function AvatarMenu() {
+  const t = useMessages();
   const triggerRef = useRef<HTMLButtonElement>(null);
   const openLogout = useLogout();
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
         ref={triggerRef}
-        aria-label="Account menu, El Zavier"
+        aria-label={t.nav.account}
         className="avatar-tile relative size-10 cursor-pointer rounded-md text-sm after:absolute after:-inset-0.5 after:content-[''] sm:after:hidden"
       >
         <span aria-hidden="true">EZ</span>
@@ -36,12 +38,12 @@ export function AvatarMenu() {
         <DropdownMenuItem asChild>
           <Link href="/settings">
             <Settings aria-hidden="true" />
-            Settings
+            {t.nav.settings}
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem onSelect={() => openLogout(triggerRef.current)}>
           <LogOut aria-hidden="true" />
-          Log out
+          {t.logout.action}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

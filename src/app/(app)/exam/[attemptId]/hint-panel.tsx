@@ -3,11 +3,11 @@
 import { Lightbulb } from "lucide-react";
 import { unstable_rethrow } from "next/navigation";
 import { useActionState, useEffect, useId, useRef, useState, type FormEvent, type ReactNode, type Ref } from "react";
+import { useMessages } from "#messages";
 import { RichText } from "@/components/ui/rich-text";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 // The hints module alone (not the barrel): keeps the lifecycle schemas out of the client bundle.
 import { hintsLeft, nextHintIndex, questionExhausted, type HintReveal, type HintState } from "@/core/services/attempts/hints";
-import { hintMessages } from "@/messages/id";
 import { revealHint, type HintActionState } from "./hint-actions";
 
 const IDLE: HintActionState = { status: "idle" };
@@ -19,23 +19,6 @@ const HINT_OFF = "cursor-not-allowed bg-muted text-muted-foreground";
 
 const revealKey = (reveal: { question: number; index: number }) => `${reveal.question}:${reveal.index}`;
 
-/** "2 hints left" / "1 hint left". */
-export function hintsLeftText(left: number): string {
-  return `${left} ${left === 1 ? "hint" : "hints"} left`;
-}
-
-/**
- * The polite status line (English chrome, EXPERIENCE.md › live regions): one
- * combined message after a reveal, and the outcome of a press that revealed
- * nothing.
- */
-export const hintNotices = {
-  revealed: (left: number) => `Hint revealed, ${hintsLeftText(left)}.`,
-  quotaUsed: "No hints left.",
-  noMoreHints: (question: number) => `All hints for Soal ${question} shown.`,
-  refreshed: "Hints were out of date; refreshed.",
-} as const;
-
 /** Adds `reveal` to `state` unless it is listed already, with the server's `used` and `quota`. */
 export function withReveal(state: HintState, reveal: HintReveal, used: number, quota: number): HintState {
   const known = state.revealed.some((r) => revealKey(r) === revealKey(reveal));
@@ -44,7 +27,7 @@ export function withReveal(state: HintState, reveal: HintReveal, used: number, q
 
 /**
  * The revealed hints in reveal order: a block each with a 3px warning left
- * border, "Hint k · Soal N" and "−5", the text in Indonesian. `blockRef`
+ * border, its heading and "−5", the hint's own text in Indonesian. `blockRef`
  * (the live panel) lets focus move to a new block (`tabindex="-1"`); the
  * read-only list after `open` (`ExamStatus`) passes none.
  */
@@ -55,9 +38,10 @@ export function RevealedHintList({
   revealed: readonly HintReveal[];
   blockRef?: (key: string) => Ref<HTMLDivElement>;
 }) {
+  const t = useMessages();
   if (revealed.length === 0) return null;
   return (
-    <ul aria-label="Revealed hints" className="mt-3.5 flex w-full flex-col gap-2.5">
+    <ul aria-label={t.hint.listLabel} className="mt-3.5 flex w-full flex-col gap-2.5">
       {revealed.map((reveal) => {
         const key = revealKey(reveal);
         return (
@@ -69,10 +53,7 @@ export function RevealedHintList({
               className="w-full rounded-md border border-l-[3px] border-border border-l-warning bg-card px-3.5 py-3 text-left"
             >
               <div className="flex items-center justify-between font-mono text-[11px] font-bold tracking-[0.1em] text-warning uppercase">
-                <span>
-                  {`Hint ${reveal.index + 1} · `}
-                  <span lang="id">{`Soal ${reveal.question}`}</span>
-                </span>
+                <span>{t.hint.heading(reveal.index + 1, reveal.question)}</span>
                 <span>−5</span>
               </div>
               <p lang="id" className="mt-1.5 text-foreground">
@@ -100,10 +81,9 @@ export function RevealedHintList({
  * The button posts the selected soal and its next hint index to
  * `revealHint`. While pending it is `aria-disabled` and a second submit is
  * ignored (no `disabled`, so focus is not dropped to `<body>`), then focus
- * moves to the new hint (`tabindex="-1"`) and the status line says "Hint
- * revealed, K hints left." Quota 0: "No hints left", `aria-disabled`, focus
- * kept; a soal whose hints are all shown: `aria-disabled`, "All hints for Soal
- * N shown". `quota_used`, `no_more_hints` and `out_of_order` say so in the
+ * moves to the new hint (`tabindex="-1"`) and the status line says so with
+ * the hints left. Quota 0, or a soal whose hints are all shown:
+ * `aria-disabled`, the button says which, focus kept. `quota_used`, `no_more_hints` and `out_of_order` say so in the
  * status line, focus on the button; `out_of_order` (the posted index is past
  * the server's next one: this screen's state is out of step with the
  * database) also asks for the server state again (`onResync`). `not_open` /
@@ -125,10 +105,11 @@ export function HintPanel({
   onNotOpen: () => void;
   beside: ReactNode;
 }) {
+  const t = useMessages();
   const labelId = useId();
   const triggerId = useId();
   const [selected, setSelected] = useState<number>(state.questions[0]?.number ?? 1);
-  const [message, setMessage] = useState<keyof typeof hintMessages | null>(null);
+  const [message, setMessage] = useState<"notOpen" | "failed" | null>(null);
   const [notice, setNotice] = useState("");
   /** What to focus once the update is on screen: a revealed hint, or the button; `n` makes each request new. */
   const [focusRequest, setFocusRequest] = useState<{ target: string; n: number } | null>(null);
@@ -148,13 +129,13 @@ export function HintPanel({
       case "already": {
         const reveal = next.reveal;
         onChange((current) => withReveal(current, reveal, next.used, next.quota));
-        if (next.status === "revealed") setNotice(hintNotices.revealed(Math.max(0, next.quota - next.used)));
+        if (next.status === "revealed") setNotice(t.hint.revealedNotice(Math.max(0, next.quota - next.used)));
         focus(revealKey(reveal));
         return;
       }
       case "quota_used":
         onChange((current) => ({ ...current, quota: next.quota, used: Math.max(next.used, next.quota, current.used) }));
-        setNotice(hintNotices.quotaUsed);
+        setNotice(t.hint.noneLeft);
         focus("button");
         return;
       case "no_more_hints":
@@ -165,11 +146,11 @@ export function HintPanel({
             q.number === question ? { ...q, hintCount: Math.min(q.hintCount, nextHintIndex(current, question)) } : q,
           ),
         }));
-        setNotice(hintNotices.noMoreHints(question));
+        setNotice(t.hint.allShown(question));
         focus("button");
         return;
       case "out_of_order":
-        setNotice(hintNotices.refreshed);
+        setNotice(t.hint.refreshedNotice);
         focus("button");
         onResync();
         return;
@@ -228,10 +209,10 @@ export function HintPanel({
 
   const name =
     left === 0
-      ? "No hints left"
+      ? t.hint.noneLeft
       : exhausted
-        ? `All hints for Soal ${selected} shown`
-        : `Hint for Soal ${selected}, minus 5 points, ${left} left`;
+        ? t.hint.allShown(selected)
+        : t.hint.buttonFor(selected, left);
 
   const blockRef = (key: string) => (element: HTMLDivElement | null) => {
     if (element) blocks.current.set(key, element);
@@ -243,17 +224,17 @@ export function HintPanel({
       <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-stretch">
         <div className="flex min-w-0 flex-wrap items-center gap-2 sm:flex-none">
           <span id={labelId} className="text-[13px] font-semibold text-muted-foreground">
-            Hint for
+            {t.hint.for}
           </span>
           <Select value={String(selected)} onValueChange={(value) => setSelected(Number(value))}>
-            {/* Named by the visible label and its own value: "Hint for Soal 2". */}
+            {/* Named by the visible label and its own value: "Petunjuk untuk Soal 2". */}
             <SelectTrigger id={triggerId} aria-labelledby={`${labelId} ${triggerId}`}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
               {state.questions.map((question) => (
                 <SelectItem key={question.number} value={String(question.number)}>
-                  <span lang="id">{`Soal ${question.number}`}</span>
+                  {t.results.question(question.number)}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -273,14 +254,12 @@ export function HintPanel({
               {left === 0 ? (
                 <>
                   <Lightbulb aria-hidden="true" className="size-4 shrink-0" />
-                  No hints left
+                  {t.hint.noneLeft}
                 </>
               ) : exhausted ? (
                 <>
                   <Lightbulb aria-hidden="true" className="size-4 shrink-0" />
-                  <span>
-                    All hints for <span lang="id">{`Soal ${selected}`}</span> shown
-                  </span>
+                  <span>{t.hint.allShown(selected)}</span>
                 </>
               ) : (
                 <>
@@ -292,8 +271,8 @@ export function HintPanel({
                   ) : (
                     <Lightbulb aria-hidden="true" className="size-4 shrink-0" />
                   )}
-                  <span className="whitespace-nowrap">Hint (−5)</span>
-                  <small className="border-l border-warning/40 pl-2 font-mono text-xs font-bold whitespace-nowrap opacity-90">{`${left} left`}</small>
+                  <span className="whitespace-nowrap">{t.hint.button}</span>
+                  <small className="border-l border-warning/40 pl-2 font-mono text-xs font-bold whitespace-nowrap opacity-90">{t.hint.left(left)}</small>
                 </>
               )}
             </button>
@@ -302,8 +281,8 @@ export function HintPanel({
         <div className="min-w-0 flex-1">{beside}</div>
       </div>
       {message !== null && (
-        <p role="alert" lang="id" className="mt-2 text-sm font-medium text-destructive">
-          {hintMessages[message]}
+        <p role="alert" className="mt-2 text-sm font-medium text-destructive">
+          {t.hint[message]}
         </p>
       )}
       <p role="status" className="text-[13px] text-muted-foreground [&:not(:empty)]:mt-2">

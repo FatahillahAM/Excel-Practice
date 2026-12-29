@@ -1,15 +1,15 @@
 import type { ReactNode } from "react";
+import { useMessages } from "#messages";
+import type { Messages } from "@/messages";
 import type { LevelModule } from "@/core/content/level-module";
-import { FINAL_EXAM_NAME, finalExamState, lastAvailableLevel, type FinalExamStanding, type ItemRecord, type LevelProgress, type LevelState } from "@/core/progress";
+import { finalExamState, lastAvailableLevel, type FinalExamStanding, type ItemRecord, type LevelProgress, type LevelState } from "@/core/progress";
 import { finalExamCounterValue } from "@/core/progress/final-exam-standing";
 import type { HexState } from "@/components/levels/hex-node";
 import { finalExamCounterText } from "@/components/results/outcome";
 import { FINAL_EXAM, finalExam, levels } from "@/content/levels";
-import { finalExamMessages } from "@/messages/id";
-import { STATE_LABEL } from "@/components/levels/level-node";
-import { FINAL_EXAM_LOCKED_REASON, FinalExamPanel, LevelDetailPanel, ReadOnlyLevelPanel } from "./level-detail-panel";
+import { FinalExamPanel, LAST_LEVEL, LevelDetailPanel, ReadOnlyLevelPanel } from "./level-detail-panel";
 import { LevelMapClient, type MapNode } from "./level-map-client";
-import { completedItemIds, levelPanel, lockedReason, PRACTICE_COUNT, testLockLine, testResult, type LevelPanel } from "./level-panel";
+import { completedItemIds, levelPanel, PRACTICE_COUNT, testResult, type LevelPanel } from "./level-panel";
 import type { StartLock } from "./start-lock";
 
 /** The CAP-15 side track (Next): an Under Construction node beside Level 8 (`key-level-map.html`). */
@@ -25,6 +25,7 @@ const LEVEL_HEX: Record<LevelState, HexState> = { passed: "passed", active: "act
  * its level). It opens the level's panel; locked, its reason is described.
  */
 function testNode(
+  t: Messages,
   level: LevelProgress,
   key: string,
   headingId: string,
@@ -35,16 +36,16 @@ function testNode(
   const testId = mod?.items.find((item) => item.kind === "test")?.id;
   const best = level.state === "passed" && testId ? bestScores?.get(testId) : undefined;
   const open = view !== null && (view.test.status === "open" || view.test.status === "failed");
-  const base = { key: `test-${key}`, panel: key, kind: "test" as const, number: level.number, name: `Test Level ${level.number}`, headingId };
-  if (level.state === "passed") return { ...base, state: "passed", hex: "passed", caption: best === undefined ? "Passed" : `Passed · ${best}` };
-  if (open) return { ...base, state: "active", hex: "open", current: true, caption: "Ready", callout: view.test.status === "failed" ? "Try the Test again" : "Start Test" };
-  if (level.state === "under_construction") return { ...base, state: "under_construction", hex: "uc", caption: STATE_LABEL.under_construction };
-  const reason = view ? testLockLine(view.test.toGo) : level.number > 1 ? lockedReason(level.number) : undefined;
+  const base = { key: `test-${key}`, panel: key, kind: "test" as const, number: level.number, name: t.item.testOf(level.number), headingId };
+  if (level.state === "passed") return { ...base, state: "passed", hex: "passed", caption: best === undefined ? t.levels.state.passed : `${t.levels.state.passed} · ${best}` };
+  if (open) return { ...base, state: "active", hex: "open", current: true, caption: t.levels.ready, callout: view.test.status === "failed" ? t.start.testAgain : t.start.test };
+  if (level.state === "under_construction") return { ...base, state: "under_construction", hex: "uc", caption: t.levels.state.under_construction };
+  const reason = view ? t.levels.testLocked(PRACTICE_COUNT, view.test.toGo) : level.number > 1 ? t.levels.locked(level.number - 1) : undefined;
   return {
     ...base,
     state: "locked",
     hex: "locked",
-    caption: view ? `${view.test.toGo} to go` : STATE_LABEL.locked,
+    caption: view ? t.levels.toGo(view.test.toGo) : t.levels.state.locked,
     reasonId: reason ? `level-node-test-${key}-reason` : undefined,
     reason,
   };
@@ -89,6 +90,7 @@ export function LevelMapView({
   /** The Ujian Akhir's pass counter and Lulus (`finalExamStanding`); `null`/absent hides them. */
   finalExamStanding?: FinalExamStanding | null;
 }) {
+  const t = useMessages();
   const nodes: MapNode[] = [];
   const panels: Record<string, ReactNode> = {};
   for (const level of progress) {
@@ -104,17 +106,17 @@ export function LevelMapView({
       panel: key,
       kind: "level",
       number: level.number,
-      name: level.name,
+      name: t.item.levelName(level.name),
       state: level.state,
       hex: LEVEL_HEX[level.state],
       current: view !== null && !testOpen,
-      callout: view && !testOpen && view.next ? `Next · ${view.next.label}` : undefined,
+      callout: view && !testOpen && view.next ? t.levels.nextIs(t.item.practice(view.next.number)) : undefined,
       headingId,
-      detail: level.state === "active" ? `${level.practicesDone.size}/${PRACTICE_COUNT} practices done` : undefined,
+      detail: level.state === "active" ? t.levels.practicesDone(level.practicesDone.size, PRACTICE_COUNT) : undefined,
       reasonId: locked ? `level-node-${key}-reason` : undefined,
-      reason: locked ? lockedReason(level.number) : undefined,
+      reason: locked ? t.levels.locked(level.number - 1) : undefined,
     });
-    nodes.push(testNode(level, key, headingId, view, mod, bestScores));
+    nodes.push(testNode(t, level, key, headingId, view, mod, bestScores));
     panels[key] = mod ? (
       <LevelDetailPanel
         level={mod}
@@ -130,7 +132,7 @@ export function LevelMapView({
       <ReadOnlyLevelPanel
         idBase={`level-${key}`}
         number={level.number}
-        name={level.name}
+        name={t.item.levelName(level.name)}
         state={level.state === "locked" ? "locked" : "under_construction"}
       />
     );
@@ -142,18 +144,18 @@ export function LevelMapView({
     panel: "final",
     kind: "final",
     number: null,
-    name: FINAL_EXAM_NAME,
+    name: t.finalExam.name,
     state: final,
     hex: LEVEL_HEX[final],
     final: true,
     current: final === "active",
-    callout: final === "active" ? (standing?.lulus ? "Lulus · try again" : "Start Ujian Akhir") : undefined,
+    callout: final === "active" ? (standing?.lulus ? t.levels.lulusAgain : t.start.finalExam) : undefined,
     counter: standing ? finalExamCounterValue(standing.streak) : undefined,
-    detail: standing ? finalExamCounterText(standing.streak) : undefined,
-    stateLabel: standing?.lulus ? finalExamMessages.lulusTag : undefined,
+    detail: standing ? finalExamCounterText(t, standing.streak) : undefined,
+    stateLabel: standing?.lulus ? t.finalExam.lulusTag : undefined,
     headingId: "level-final-heading",
     reasonId: final === "locked" ? "level-node-final-reason" : undefined,
-    reason: final === "locked" ? FINAL_EXAM_LOCKED_REASON : undefined,
+    reason: final === "locked" ? t.levels.locked(LAST_LEVEL) : undefined,
   });
   panels.final =
     final === "active" ? (
@@ -165,7 +167,7 @@ export function LevelMapView({
         bestScore={bestScores?.get(FINAL_EXAM.itemId)}
       />
     ) : (
-      <ReadOnlyLevelPanel idBase="level-final" number={null} name={FINAL_EXAM_NAME} state={final} reason={FINAL_EXAM_LOCKED_REASON} functions={finalExam.functions} final />
+      <ReadOnlyLevelPanel idBase="level-final" number={null} name={t.finalExam.name} state={final} reason={t.levels.locked(LAST_LEVEL)} functions={finalExam.functions} final />
     );
   nodes.push({
     key: "side",

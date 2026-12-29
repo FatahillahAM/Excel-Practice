@@ -4,7 +4,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MAX_SUBMISSION_BYTES } from "@/core/submission";
-import { uploadMessages } from "@/messages/id";
+import { en } from "@/messages/en";
 import { UPLOAD_ENDPOINT } from "./upload";
 import { UploadDropzone } from "./upload-dropzone";
 
@@ -69,8 +69,7 @@ describe("Upload Dropzone in the DOM", () => {
     show();
     await user.upload(input(), file());
     const alert = await screen.findByRole("alert");
-    expect(alert.textContent).toContain(uploadMessages.NOT_THIS_ATTEMPT);
-    expect(alert.getAttribute("lang")).toBe("id");
+    expect(alert.textContent).toContain(en.upload.errors.NOT_THIS_ATTEMPT);
     await waitFor(() => expect(document.activeElement).toBe(input()));
     expect(input().disabled).toBe(false);
     expect(onReceived).not.toHaveBeenCalled();
@@ -81,7 +80,7 @@ describe("Upload Dropzone in the DOM", () => {
     const user = userEvent.setup();
     show();
     await user.upload(input(), file());
-    expect((await screen.findByRole("alert")).textContent).toContain(uploadMessages.failed);
+    expect((await screen.findByRole("alert")).textContent).toContain(en.upload.errors.failed);
     await waitFor(() => expect(document.activeElement).toBe(input()));
   });
 
@@ -89,7 +88,7 @@ describe("Upload Dropzone in the DOM", () => {
     const user = userEvent.setup();
     show();
     await user.upload(input(), file("big.xlsm", MAX_SUBMISSION_BYTES + 1));
-    expect(screen.getByRole("alert").textContent).toContain(uploadMessages.FILE_TOO_LARGE);
+    expect(screen.getByRole("alert").textContent).toContain(en.upload.errors.FILE_TOO_LARGE);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 

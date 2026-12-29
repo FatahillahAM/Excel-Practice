@@ -2,8 +2,8 @@
 
 import { Globe, Moon, Sun } from "lucide-react";
 import { useSyncExternalStore } from "react";
+import { useMessages } from "#messages";
 import { localTime } from "@/core/progress/streak";
-import { dashboardMessages } from "@/messages/id";
 import type { DashboardLine } from "./dashboard-view";
 
 const MINUTE = 60_000;
@@ -50,22 +50,6 @@ function usableZone(zone: string | null): string {
   return Intl.DateTimeFormat().resolvedOptions().timeZone;
 }
 
-/** DESIGN.md › Greeting row: before 04 "Still up", before 11 morning, before 18 afternoon, else evening. */
-export function greetingFor(hour: number): { text: string; day: boolean } {
-  if (hour < 4) return { text: "Still up", day: false };
-  if (hour < 11) return { text: "Good morning", day: true };
-  if (hour < 18) return { text: "Good afternoon", day: true };
-  return { text: "Good evening", day: false };
-}
-
-/** The part of the day in the Indonesian line. */
-export function dayPart(hour: number): string {
-  if (hour < 11) return "pagi ini";
-  if (hour < 15) return "siang ini";
-  if (hour < 18) return "sore ini";
-  return "malam ini";
-}
-
 export interface ClockProps {
   /** The profile's (streak) time zone; `null` when there is none or it could not be read: the device's time. */
   zone: string | null;
@@ -73,38 +57,40 @@ export interface ClockProps {
   serverNow: number | null;
 }
 
-/** "Good evening, El Zavier", by the hour in the streak's zone. */
+/** "Selamat malam, El Zavier", by the hour in the streak's zone (DESIGN.md › Greeting row); a sun from 4 to 18, else a moon. */
 export function Greeting({ zone, serverNow }: ClockProps) {
+  const t = useMessages();
   const now = useMinute(serverNow);
   if (now === null) return <p className="db-greet" />;
-  const { text, day } = greetingFor(localTime(new Date(now), usableZone(zone)).hour);
-  const Icon = day ? Sun : Moon;
+  const { hour } = localTime(new Date(now), usableZone(zone));
+  const Icon = hour >= 4 && hour < 18 ? Sun : Moon;
   return (
     <p className="db-greet">
       <Icon aria-hidden="true" className="size-4 text-warning" />
-      {text}, {NAME}
+      {t.dashboard.greeting(hour)}, {NAME}
     </p>
   );
 }
 
 /** The live clock (minute tick), the date, and the streak's time zone. */
 export function ClockCard({ zone, serverNow, zoneLabel }: ClockProps & { zoneLabel: string | null }) {
+  const t = useMessages();
   const now = useMinute(serverNow);
   const instant = now === null ? null : new Date(now);
   const timeZone = instant === null ? undefined : usableZone(zone);
   const time = instant === null ? null : localTime(instant, timeZone!);
   const pad = (value: number) => String(value).padStart(2, "0");
   return (
-    <div role="group" aria-label="Local time" className="db-clock">
+    <div role="group" aria-label={t.dashboard.localTime} className="db-clock">
       <time className="db-clock-t">{time === null ? "--:--" : `${pad(time.hour)}:${pad(time.minute)}`}</time>
       <div className="flex min-w-0 flex-col items-start gap-[5px]">
-        <b lang="id" className="text-[13px]">
+        <b className="text-[13px]">
           {instant === null
             ? "\u00a0"
-            : new Intl.DateTimeFormat("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone }).format(instant)}
+            : new Intl.DateTimeFormat(t.locale, { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone }).format(instant)}
         </b>
         {zoneLabel !== null && (
-          <span title="Streak time zone (Settings)" className="db-tag">
+          <span title={t.dashboard.zoneTitle} className="db-tag">
             <Globe aria-hidden="true" className="size-3" />
             {zoneLabel}
           </span>
@@ -114,10 +100,11 @@ export function ClockCard({ zone, serverNow, zoneLabel }: ClockProps & { zoneLab
   );
 }
 
-/** The Indonesian line under the title (`dashboardLine`), with the part of the day. */
+/** The line under the title (`dashboardLine`), with the part of the day. */
 export function StatusLine({ line, zone, serverNow }: ClockProps & { line: DashboardLine }) {
+  const t = useMessages();
+  const { line: text, dayPart } = t.dashboard;
   const now = useMinute(serverNow);
-  const { line: text } = dashboardMessages;
   if (now === null) return <>{"\u00a0"}</>;
   const part = dayPart(localTime(new Date(now), usableZone(zone)).hour);
   switch (line.kind) {
@@ -130,7 +117,7 @@ export function StatusLine({ line, zone, serverNow }: ClockProps & { line: Dashb
     case "frozen":
       return <>{text.frozen}</>;
     case "done":
-      return <>{text.done(line.next)}</>;
+      return <>{text.done(line.next && t.item.of(line.next))}</>;
     case "finalExam":
       return <>{text.finalExam}</>;
   }

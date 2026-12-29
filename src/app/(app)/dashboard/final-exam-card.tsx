@@ -1,14 +1,15 @@
 import { Check, Construction, Flag, Lock } from "lucide-react";
+import { useMessages } from "#messages";
+import { getMessages } from "@/messages/server";
+import type { Messages } from "@/messages";
 import { FinalExamCounter } from "@/components/final-exam/final-exam-counter";
 import { HexNode } from "@/components/levels/hex-node";
-import { STATE_LABEL } from "@/components/levels/level-node";
 import { FINAL_EXAM } from "@/content/levels";
-import { FINAL_EXAM_NAME, finalExamState, type FinalExamStanding, type FinalExamState } from "@/core/progress";
+import { finalExamState, type FinalExamStanding, type FinalExamState } from "@/core/progress";
 import { finalExamCounterValue, FINAL_EXAM_PASSES_FOR_LULUS } from "@/core/progress/final-exam-standing";
-import { dashboardMessages, finalExamMessages } from "@/messages/id";
-import { FINAL_EXAM_LOCKED_REASON } from "../levels/level-detail-panel";
+import { LAST_LEVEL } from "../levels/level-detail-panel";
 import { StartControl } from "../levels/start-control";
-import { BLOCKED_MESSAGE, type StartLock } from "../levels/start-lock";
+import type { StartLock } from "../levels/start-lock";
 import { loadOpenAttempt } from "../open-attempt";
 import { loadFinalExamStanding, loadProgress } from "../progress";
 import { SectionFailed } from "./section-failed";
@@ -18,10 +19,10 @@ const NOT_STARTED: FinalExamStanding = { streak: 0, lulus: false, lulusAttemptId
 
 const HEX = { active: "active", locked: "locked", under_construction: "uc" } as const;
 
-function explain(state: FinalExamState, standing: FinalExamStanding | null): string {
-  if (standing?.lulus) return finalExamMessages.lulusPanel;
+function explain(t: Messages, state: FinalExamState, standing: FinalExamStanding | null): string {
+  if (standing?.lulus) return t.finalExam.lulusPanel;
   const passes = standing === null ? 0 : finalExamCounterValue(standing.streak);
-  return state === "active" && passes > 0 ? dashboardMessages.finalExamToGo(FINAL_EXAM_PASSES_FOR_LULUS - passes) : dashboardMessages.finalExamGoal;
+  return state === "active" && passes > 0 ? t.dashboard.finalExamToGo(FINAL_EXAM_PASSES_FOR_LULUS - passes) : t.dashboard.finalExamGoal;
 }
 
 /**
@@ -39,15 +40,16 @@ export function FinalExamCardView({
   standing: FinalExamStanding | null;
   startLock?: StartLock;
 }) {
+  const t = useMessages();
   const passes = standing === null ? 0 : finalExamCounterValue(standing.streak);
   return (
     <section aria-labelledby="final-exam-title" data-state={state} className="db-card db-ua">
       <HexNode state={HEX[state]} final className="db-ua-hex">
         <Flag className="size-[calc(var(--s)*0.34)] stroke-[2.6]" />
       </HexNode>
-      <p className="st-label mb-1">Final exam</p>
-      <h2 id="final-exam-title" lang="id" className="text-[22px] leading-[1.15] font-[850]">
-        {FINAL_EXAM_NAME}
+      <p className="st-label mb-1">{t.records.finalExamLabel}</p>
+      <h2 id="final-exam-title" className="text-[22px] leading-[1.15] font-[850]">
+        {t.finalExam.name}
       </h2>
       {standing !== null && (
         <>
@@ -66,23 +68,23 @@ export function FinalExamCardView({
           {state === "locked" ? (
             <>
               <Lock aria-hidden="true" className="size-[15px] shrink-0 text-warning" />
-              {FINAL_EXAM_LOCKED_REASON}
+              {t.levels.locked(LAST_LEVEL)}
             </>
           ) : (
             <>
               <Construction aria-hidden="true" className="size-[15px] shrink-0 text-warning" />
-              {STATE_LABEL.under_construction}
+              {t.levels.state.under_construction}
             </>
           )}
         </p>
       )}
-      <p lang="id" className="mt-1.5 text-[13px] text-muted-foreground">
-        {explain(state, standing)}
+      <p className="mt-1.5 text-[13px] text-muted-foreground">
+        {explain(t, state, standing)}
       </p>
       {state === "active" && (
         <div className="mt-3">
           {/* Its own ids: the Continue card offers the same Start on this page. */}
-          <StartControl itemId={FINAL_EXAM.itemId} text={`Start ${FINAL_EXAM_NAME}`} lock={startLock} idBase="final-exam-card-start" />
+          <StartControl itemId={FINAL_EXAM.itemId} text={t.start.finalExam} lock={startLock} idBase="final-exam-card-start" />
         </div>
       )}
     </section>
@@ -91,11 +93,11 @@ export function FinalExamCardView({
 
 /** Server part: the counter is read only once the exam is open; an attempt in progress locks Start with its reason. */
 export async function FinalExamCard() {
-  const [progress, open] = await Promise.all([loadProgress(), loadOpenAttempt()]);
+  const [progress, open, t] = await Promise.all([loadProgress(), loadOpenAttempt(), getMessages()]);
   if (progress === "failed") return <SectionFailed />;
   const state = finalExamState(progress, FINAL_EXAM.underConstruction);
   const standing = state === "active" ? await loadFinalExamStanding() : NOT_STARTED;
-  const startLock = open !== null && open !== "failed" ? { reason: BLOCKED_MESSAGE, attemptId: open.attempt.id } : undefined;
+  const startLock = open !== null && open !== "failed" ? { reason: t.start.blocked, attemptId: open.attempt.id } : undefined;
   return <FinalExamCardView state={state} standing={standing} startLock={startLock} />;
 }
 

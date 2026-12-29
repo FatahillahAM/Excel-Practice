@@ -4,7 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { MAX_SUBMISSION_BYTES, REJECTION_CODES } from "@/core/submission";
-import { macroMessages } from "@/messages/id";
+import { macroMessages } from "@/messages/macro";
 
 // The Finish macro's source as the repo keeps it for import into the current
 // template, v2 (assets/templates/README.md); v1's frozen source is
