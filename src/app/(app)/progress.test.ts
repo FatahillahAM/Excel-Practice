@@ -28,15 +28,16 @@ vi.mock("@/adapters/supabase/server", () => ({ createClient: async () => ({ sess
 vi.mock("@/adapters/supabase/attempts", () => ({
   listProgressAttempts: vi.fn(),
   listRecordAttempts: vi.fn(),
+  listHistoryAttempts: vi.fn(),
   listItemDurations: vi.fn(),
   listFinalExamAttempts: vi.fn(),
 }));
 vi.mock("@/adapters/supabase/freezes", () => ({ listFreezes: mocks.listFreezes, listStreakDays: mocks.listStreakDays }));
 vi.mock("@/adapters/supabase/profiles", () => ({ readTimeZone: mocks.readTimeZone }));
 
-import { listFinalExamAttempts, listItemDurations, listProgressAttempts, listRecordAttempts, type FinalExamAttemptRow } from "@/adapters/supabase/attempts";
+import { listFinalExamAttempts, listHistoryAttempts, listItemDurations, listProgressAttempts, listRecordAttempts, type FinalExamAttemptRow } from "@/adapters/supabase/attempts";
 import { PRACTICE_85, SCORE_79 } from "@/core/grading/__fixtures__/results";
-import { loadCurriculumSummary, loadFinalExamAttemptStanding, loadFinalExamStanding, loadLevelMap, loadNewRecord, loadRecords, loadStats, loadStreak, loadTimeZone, loadToday } from "./progress";
+import { loadCurriculumSummary, loadFinalExamAttemptStanding, loadFinalExamStanding, loadHistory, loadLevelMap, loadNewRecord, loadRecords, loadStats, loadStreak, loadTimeZone, loadToday } from "./progress";
 
 const NOW = new Date("2026-11-19T13:00:00Z"); // 20:00 in Jakarta, Thursday
 const logged = () => vi.mocked(console.error).mock.calls.map((c) => JSON.parse(c[0] as string));
@@ -215,17 +216,70 @@ describe("loadRecords", () => {
   });
 });
 
+describe("loadHistory", () => {
+  const row = (id: string, extra: object = {}) => ({
+    id,
+    itemId: "L01-P1",
+    status: "graded" as const,
+    startedAt: "2026-11-01T01:00:00Z",
+    receivedAt: "2026-11-01T01:05:00Z",
+    deadlineAt: null,
+    score: 85 as unknown,
+    hintsUsed: 0 as unknown,
+    ...extra,
+  });
+
+  it("every attempt with a readable score and hint count, in the profile's zone; the rest logged by id", async () => {
+    vi.mocked(listHistoryAttempts).mockResolvedValue({ ok: true, value: [row("a"), row("b", { score: "85" }), row("c", { hintsUsed: null }), row("d", { score: 0 })] });
+    mocks.readTimeZone.mockResolvedValue({ ok: true, timeZone: "Asia/Makassar" });
+    const view = await loadHistory();
+    if (view === "failed" || view === null) throw new Error("no view");
+    expect(view.attempts.map((a) => a.id)).toEqual(["a", "d"]);
+    expect(view.timeZone).toBe("Asia/Makassar");
+    expect(logged()).toEqual([
+      { event: "history.result_invalid", attemptId: "b" },
+      { event: "history.result_invalid", attemptId: "c" },
+    ]);
+    expect(listHistoryAttempts).toHaveBeenCalledWith({ session: true }, "user-1");
+  });
+
+  it("falls back to Asia/Jakarta when the zone is missing or unreadable", async () => {
+    vi.mocked(listHistoryAttempts).mockResolvedValue({ ok: true, value: [] });
+    mocks.readTimeZone.mockResolvedValue({ ok: false });
+    expect(await loadHistory()).toEqual({ attempts: [], timeZone: "Asia/Jakarta" });
+  });
+
+  it("null without a session; failed on a failed read; a thrown one logs history.load_failed", async () => {
+    vi.mocked(listHistoryAttempts).mockResolvedValue({ ok: false });
+    expect(await loadHistory()).toBe("failed");
+    vi.mocked(listHistoryAttempts).mockRejectedValue(new TypeError("x"));
+    expect(await loadHistory()).toBe("failed");
+    expect(logged().at(-1)).toEqual({ event: "history.load_failed", name: "TypeError" });
+    vi.mocked(listHistoryAttempts).mockClear();
+    mocks.getSessionUser.mockResolvedValue(null);
+    expect(await loadHistory()).toBeNull();
+    expect(listHistoryAttempts).not.toHaveBeenCalled();
+  });
+});
+
 describe("loadNewRecord", () => {
   const rows = [
-    { id: "a", startedAt: "2026-11-01T01:00:00Z", receivedAt: "2026-11-01T01:05:00Z" },
-    { id: "b", startedAt: "2026-11-02T01:00:00Z", receivedAt: "2026-11-02T01:04:00Z" },
+    { id: "a", score: 85, startedAt: "2026-11-01T01:00:00Z", receivedAt: "2026-11-01T01:05:00Z" },
+    { id: "b", score: 80, startedAt: "2026-11-02T01:00:00Z", receivedAt: "2026-11-02T01:04:00Z" },
   ];
 
-  it("reads only that item's times and compares", async () => {
+  it("reads only that item's times and scores and compares", async () => {
     vi.mocked(listItemDurations).mockResolvedValue({ ok: true, value: rows });
     expect(await loadNewRecord("L01-P1", "b")).toBe(true);
     expect(await loadNewRecord("L01-P1", "a")).toBe(false);
     expect(listItemDurations).toHaveBeenCalledWith({ session: true }, "user-1", "L01-P1");
+  });
+
+  it("false below 80 (9.6); a row with an unreadable score is ignored", async () => {
+    vi.mocked(listItemDurations).mockResolvedValue({ ok: true, value: [rows[0], { ...rows[1], score: 79 }] });
+    expect(await loadNewRecord("L01-P1", "b")).toBe(false);
+    vi.mocked(listItemDurations).mockResolvedValue({ ok: true, value: [rows[0], rows[1], { ...rows[0], id: "x", score: null, receivedAt: "2026-11-01T01:00:10Z" }] });
+    expect(await loadNewRecord("L01-P1", "b")).toBe(true);
   });
 
   it("false without a session, on a failed read, and on a thrown one (logged)", async () => {

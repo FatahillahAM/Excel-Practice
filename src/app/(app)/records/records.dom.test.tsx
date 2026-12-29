@@ -9,7 +9,7 @@ const mocks = vi.hoisted(() => ({
   loadOpenAttempt: vi.fn(),
   startAttempt: vi.fn(async (): Promise<StartState> => ({ status: "idle" })),
 }));
-vi.mock("../progress", () => ({ loadRecords: mocks.loadRecords, RECORDS_FALLBACK_ZONE: "Asia/Jakarta" }));
+vi.mock("../progress", () => ({ loadRecords: mocks.loadRecords }));
 vi.mock("../open-attempt", () => ({ loadOpenAttempt: mocks.loadOpenAttempt }));
 vi.mock("../levels/start-actions", () => ({ startAttempt: mocks.startAttempt }));
 

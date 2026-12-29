@@ -14,9 +14,11 @@ export {
   streakState,
 } from "./streak";
 export type { DayState, DayStatus, Milestone, Streak, StreakOverview, StreakState } from "./streak";
-export { practiceStats } from "./practice-stats";
+export { practiceStats, practiceTimeLabel } from "./practice-stats";
 export type { AverageScore, PracticeDay, PracticesDone, PracticeStats, PracticeTime, StatAttempt } from "./practice-stats";
-export { bestScores, fastestRecord, isNewRecord, newestRecord, records } from "./records";
+export { hintLabel, historyKind, historyStats, isPassedAttempt } from "./history";
+export type { HistoryAttempt, HistoryKind, HistoryStats } from "./history";
+export { bestScores, fastestRecord, newestRecord, newRecordIds, records } from "./records";
 export type { ItemRecord, NewestRecord } from "./records";
 export { suggestLesson } from "./lesson-suggestion";
 export type { LessonSuggestion } from "./lesson-suggestion";

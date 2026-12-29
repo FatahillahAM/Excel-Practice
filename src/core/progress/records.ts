@@ -1,3 +1,4 @@
+import { isPassingScore } from "@/core/grading/result";
 import { attemptDurationSeconds } from "@/core/services/attempts/elapsed";
 import type { GradedAttempt } from "./level-progress";
 
@@ -85,18 +86,22 @@ export function fastestRecord(list: readonly ItemRecord[]): ItemRecord | null {
 }
 
 /**
- * "New record" on Results: `attemptId` is strictly faster than every earlier
- * timed graded attempt of the same item ("earlier" by `received_at`, then
- * `id`, so an old Results still shows what was true then). The first attempt
- * of an item, a tie, an unknown id and an untimed attempt are never one.
+ * The attempts that show "New record" (Results and History): a passing score
+ * (user, 9.6), strictly faster than every earlier timed graded attempt of the
+ * same item, whatever its score, so the badge never claims a time Records
+ * does not have. "Earlier" is by `received_at`, then `id`: an old attempt
+ * still shows what was true then. The first attempt of an item, a tie and an
+ * untimed attempt are never one.
  */
-export function isNewRecord(attempts: readonly GradedAttempt[], attemptId: string): boolean {
-  const all = attempts.map(timed).filter((entry): entry is Timed => entry !== null);
-  const target = all.find((entry) => entry.attempt.id === attemptId);
-  if (!target) return false;
-  const before = all.filter((entry) => entry.attempt.itemId === target.attempt.itemId && earlier(entry, target) < 0);
-  if (before.length === 0) return false;
-  return before.every((entry) => target.seconds < entry.seconds);
+export function newRecordIds(attempts: readonly GradedAttempt[]): Set<string> {
+  const best = new Map<string, number>();
+  const ids = new Set<string>();
+  for (const { attempt, seconds } of attempts.map(timed).filter((entry): entry is Timed => entry !== null).sort(earlier)) {
+    const before = best.get(attempt.itemId);
+    if (before !== undefined && seconds < before && isPassingScore(attempt.score)) ids.add(attempt.id);
+    best.set(attempt.itemId, Math.min(before ?? seconds, seconds));
+  }
+  return ids;
 }
 
 /** The best score per item over graded attempts (any score, timed or not): the panel's "Best" column. */

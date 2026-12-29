@@ -43,7 +43,7 @@ export interface ResultsViewProps {
   result: Result;
   /** `received_at − started_at` in seconds; `null` hides the time. */
   durationSeconds: number | null;
-  /** "New record" next to the time (4.4, `isNewRecord`); only shown with a time. */
+  /** "New record" next to the time (4.4, `newRecordIds`); only shown with a time. */
   newRecord?: boolean;
   /** `live`: the Results page (focus moves to the `<h1>`). `static`: opened from History (flat badge, focus untouched). */
   mode: "live" | "static";

@@ -38,6 +38,12 @@ export const tipsMessages = {
   },
 } as const;
 
+/** History (9.6, mockup `refresh/pages.html`). */
+export const historyMessages = {
+  intro: "Semua percobaan yang sudah dinilai, yang terbaru di atas. Klik satu untuk lihat hasil dan Tips-nya.",
+  noneInFilter: "Belum ada percobaan di filter ini.",
+};
+
 /** Records (9.5, mockup `refresh/pages.html`). */
 export const recordsMessages = {
   intro: "Waktu tercepat per latihan. Kalahkan rekormu sendiri, nilainya nggak harus 100.",

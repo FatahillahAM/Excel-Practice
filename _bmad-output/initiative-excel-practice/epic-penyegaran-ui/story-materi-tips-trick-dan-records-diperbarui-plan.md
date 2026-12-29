@@ -1,7 +1,7 @@
 ---
 title: "Materi, Tips & Trick, dan Records diperbarui"
 ticket: 5
-status: built
+status: done
 ---
 
 ## Rencana 9.5 (2026-12-29)
