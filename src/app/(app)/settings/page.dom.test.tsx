@@ -2,69 +2,81 @@
 import "@/test/dom";
 import { screen, within } from "@testing-library/react";
 import { prerender } from "react-dom/static";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({ getAccount: vi.fn(), redirect: vi.fn() }));
-vi.mock("next/navigation", () => ({ redirect: mocks.redirect, unstable_rethrow: () => {} }));
-vi.mock("@/adapters/supabase/auth", () => ({ getAccount: mocks.getAccount }));
-// The Appearance card's client controls need the preferences provider; not under test here.
-vi.mock("@/components/shell/settings-preferences", () => ({ SettingsPreferences: () => null }));
+const mocks = vi.hoisted(() => ({ zone: vi.fn(), streak: vi.fn(), summary: vi.fn(), redirect: vi.fn() }));
+vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
+vi.mock("../progress", () => ({ loadProfileZone: mocks.zone, loadStreak: mocks.streak, loadCurriculumSummary: mocks.summary }));
+// The cards' client controls have their own tests (`settings-preferences.dom.test.tsx`).
+vi.mock("@/components/shell/settings-preferences", () => ({ ThemeCards: () => null, MotionSettings: () => null }));
 
-import { shellMessages } from "@/messages/id";
+import { LogoutProvider } from "@/components/shell/logout";
+import { settingsMessages, shellMessages } from "@/messages/id";
 import SettingsPage from "./page";
 
-/** Every Suspense boundary resolved (the account read included), mounted as the document body. */
-async function show() {
-  const { prelude } = await prerender(<SettingsPage />);
+const ZONE = { ok: true, timeZone: "Asia/Jakarta" };
+
+/** Every Suspense boundary resolved, mounted as the document body. */
+async function show({ zone = ZONE as unknown, streak = { count: 12, freezesLeft: 1 } as unknown, summary = { activeLevel: 6, passed: 5, total: 9 } as unknown } = {}) {
+  mocks.zone.mockResolvedValue(zone);
+  mocks.streak.mockResolvedValue(streak);
+  mocks.summary.mockResolvedValue(summary);
+  const { prelude } = await prerender(
+    <LogoutProvider>
+      <SettingsPage />
+    </LogoutProvider>,
+  );
   document.body.innerHTML = await new Response(prelude).text();
 }
 
-const streakCard = () => screen.getByRole("region", { name: "Streak" });
+const card = (name: string) => screen.getByRole("region", { name });
+const chips = () => [...document.querySelectorAll('[data-slot="profile-chips"] .st-pill')].map((chip) => chip.textContent);
 
-beforeEach(() => {
-  vi.spyOn(console, "error").mockImplementation(() => {});
-});
 afterEach(() => {
-  vi.restoreAllMocks();
-  mocks.getAccount.mockReset();
+  vi.clearAllMocks();
   document.body.innerHTML = "";
 });
 
-describe("Settings in the DOM", () => {
-  it("a stored zone: shown in mono with Signed in as and Log out", async () => {
-    mocks.getAccount.mockResolvedValue({ email: "user@example.test", timeZone: { ok: true, timeZone: "Asia/Jakarta" } });
-    await show();
-    const zone = within(streakCard()).getByText("Asia/Jakarta");
-    expect(zone.className).toContain("font-mono");
-    expect(within(screen.getByRole("region", { name: "Account" })).getByRole("button", { name: "Log out" })).toBeTruthy();
-    expect(screen.queryByRole("alert")).toBeNull();
-  });
+it("the profile, the streak rows and the account, without an email", async () => {
+  await show();
+  expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("El Zavier");
+  expect(chips()).toEqual(["Google account", "Level 6", "12-day streak"]);
+  const streak = within(card("Streak"));
+  expect(streak.getByText("Asia/Jakarta").className).toContain("font-mono");
+  expect(streak.getByText("1 of 2 left")).toBeTruthy();
+  expect(streak.getByText(settingsMessages.freezesNew).getAttribute("lang")).toBe("id");
+  const account = within(card("Account"));
+  expect(account.getByText("Signed in as El Zavier")).toBeTruthy();
+  expect(account.getByRole("link", { name: "Setup Guide" }).getAttribute("href")).toBe("/setup-guide");
+  expect(account.getByRole("button", { name: "Log out" })).toBeTruthy();
+  expect(document.querySelector("form")).toBeNull();
+  expect(screen.queryByRole("alert")).toBeNull();
+});
 
-  it('no zone stored: "Not set", muted, not an error', async () => {
-    mocks.getAccount.mockResolvedValue({ email: "user@example.test", timeZone: { ok: true, timeZone: null } });
-    await show();
-    const notSet = within(streakCard()).getByText("Not set");
-    expect(notSet.className).toContain("text-muted-foreground");
-    expect(notSet.className).not.toContain("font-mono");
-    expect(screen.queryByRole("alert")).toBeNull();
-  });
+it('no zone stored: "Not set" without an alert; no freezes row, no streak chip', async () => {
+  await show({ zone: { ok: true, timeZone: null }, streak: "failed" });
+  const notSet = within(card("Streak")).getByText("Not set");
+  expect(notSet.className).toContain("text-muted-foreground");
+  expect(within(card("Streak")).queryByText("Freezes")).toBeNull();
+  expect(chips()).toEqual(["Google account", "Level 6"]);
+  expect(screen.queryByRole("alert")).toBeNull();
+});
 
-  it("first load fails: the first-load alert and Try again in the Streak card, Log out still offered, no email", async () => {
-    mocks.getAccount.mockRejectedValue(new Error("network"));
-    await show();
-    const alert = within(streakCard()).getByRole("alert");
-    expect(alert.textContent).toBe(shellMessages.firstLoadFailed);
-    expect(alert.getAttribute("lang")).toBe("id");
-    expect(within(streakCard()).getByRole("link", { name: "Try again" }).getAttribute("href")).toBe("/settings");
-    expect(screen.queryByText(/Signed in as/)).toBeNull();
-    expect(screen.getByRole("button", { name: "Log out" })).toBeTruthy();
-    expect(console.error).toHaveBeenCalledWith(expect.stringContaining("settings.account_failed"));
-  });
+it.each([
+  ["the streak failed: the zone stays", ZONE, "failed", ["Streak time zone"]],
+  ["the zone failed: the freezes stay", { ok: false }, { count: 3, freezesLeft: 2 }, ["Freezes"]],
+  ["both failed", { ok: false }, "failed", [] as string[]],
+])("%s, one alert and Try again, Log out still there", async (_name, zone, streak, rows) => {
+  await show({ zone, streak, summary: null });
+  const box = within(card("Streak"));
+  expect(box.getByRole("alert").textContent).toBe(shellMessages.firstLoadFailed);
+  expect(box.getByRole("link", { name: "Try again" }).getAttribute("href")).toBe("/settings");
+  for (const row of ["Streak time zone", "Freezes"]) expect(box.queryByText(row) !== null).toBe(rows.includes(row));
+  expect(chips()).not.toContain("Level 6");
+  expect(screen.getByRole("button", { name: "Log out" })).toBeTruthy();
+});
 
-  it("the zone read fails (account read ok): the first-load alert, the email still shown", async () => {
-    mocks.getAccount.mockResolvedValue({ email: "user@example.test", timeZone: { ok: false } });
-    await show();
-    expect(within(streakCard()).getByRole("alert").textContent).toBe(shellMessages.firstLoadFailed);
-    expect(screen.getByText("user@example.test")).toBeTruthy();
-  });
+it("no session: Login, then back to Settings", async () => {
+  await show({ zone: null, streak: null }).catch(() => undefined);
+  expect(mocks.redirect).toHaveBeenCalledWith("/login?next=%2Fsettings");
 });

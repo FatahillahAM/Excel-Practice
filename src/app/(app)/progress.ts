@@ -3,7 +3,7 @@ import { unstable_rethrow } from "next/navigation";
 import { listFinalExamAttempts, listHistoryAttempts, listItemDurations, listProgressAttempts, listRecordAttempts } from "@/adapters/supabase/attempts";
 import { getSessionUser } from "@/adapters/supabase/auth";
 import { listFreezes, listStreakDays } from "@/adapters/supabase/freezes";
-import { readTimeZone } from "@/adapters/supabase/profiles";
+import { readTimeZone, type TimeZoneRead } from "@/adapters/supabase/profiles";
 import { createClient } from "@/adapters/supabase/server";
 import {
   bestScores,
@@ -284,6 +284,21 @@ export async function loadStats(now?: Date): Promise<StatsView | null | "failed"
     unstable_rethrow(error);
     console.error(JSON.stringify({ event: "stats.load_failed", name: (error as Error)?.name ?? "unknown" }));
     return "failed";
+  }
+}
+
+/**
+ * Server only: the stored time zone as Settings shows it (`Not set` is not a
+ * failure there), `null` without a session. Shares the streak's read.
+ */
+export async function loadProfileZone(): Promise<TimeZoneRead | null> {
+  try {
+    const user = await sessionUser();
+    return user && (await profileZone(user.id));
+  } catch (error) {
+    unstable_rethrow(error);
+    console.error(JSON.stringify({ event: "profile.zone_failed", name: (error as Error)?.name ?? "unknown" }));
+    return { ok: false };
   }
 }
 

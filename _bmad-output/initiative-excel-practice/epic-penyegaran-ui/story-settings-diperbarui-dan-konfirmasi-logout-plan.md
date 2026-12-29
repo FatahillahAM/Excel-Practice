@@ -1,7 +1,7 @@
 ---
 title: "Settings diperbarui dan konfirmasi Logout"
 ticket: 7
-status: ready-for-dev
+status: in-progress
 ---
 
 ## Rencana 9.7 (2026-12-29)
@@ -47,3 +47,12 @@ Acuan: `mockups/refresh/pages.html` (Settings, dialog Logout), DESIGN.md "Page p
 - Tes komponen: dialog dari keempat tempat, fokus, Esc, klik luar, keadaan mengirim; Settings normal, zona kosong, streak gagal, akun gagal.
 - Sebelum PR: `next build` + `next start` dengan Supabase tiruan; di browser: logout sungguhan dari keempat tempat sampai halaman Login, 320 / 390 / 820 / 1280 px, gelap dan terang, Reduce motion, dan semua halaman lain dibuka.
 - Teks yang berbeda dari mockup dan screenshot dikirim ke user untuk disetujui sebelum PR.
+
+## Hasil build (2026-12-29)
+
+- Settings baru (`settings/page.tsx`, `settings-preferences.tsx`) dan dialog Logout bersama (`src/components/shell/logout.tsx`) di layout `(app)`. Tes penjaga: hanya file itu yang mengirim ke `/auth/signout`.
+- `getAccount` (email) dihapus; Settings memakai pembacaan bersama di `progress.ts` (`loadProfileZone`, `loadStreak`, `loadCurriculumSummary`).
+- Status simpan sekarang per pengaturan (`saveStates`), jadi pesannya tampil di kartu yang diubah.
+- Dicek di `next start` dengan Supabase tiruan: logout sungguhan dari sidebar, drawer, menu avatar, dan Settings sampai Login (cookie sesi hilang, Back tetap di Login); fokus, Esc, klik luar; 320 / 390 / 820 / 1024 / 1280 px, gelap dan terang, Reduce motion, keadaan gagal; semua halaman menu terbuka.
+- Teks yang berbeda dari mockup: `story-settings-teks.md`.
+- Tanpa migrasi.

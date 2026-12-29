@@ -1,5 +1,5 @@
 import { isAllowedEmail, type AuthStatus } from "./auth-rules";
-import { ensureProfile, readTimeZone, type TimeZoneRead } from "./profiles";
+import { ensureProfile } from "./profiles";
 import { createClient } from "./server";
 
 /**
@@ -92,14 +92,4 @@ async function userFromClaims(supabase: ServerClient): Promise<SessionUser | nul
  */
 export async function getSessionUser(): Promise<SessionUser | null> {
   return userFromClaims(await createClient());
-}
-
-export type Account = { email: string | null; timeZone: TimeZoneRead };
-
-/** Settings' account row and streak time zone, through the user's session (AD-9). */
-export async function getAccount(): Promise<Account | null> {
-  const supabase = await createClient();
-  const user = await userFromClaims(supabase);
-  if (!user) return null;
-  return { email: user.email, timeZone: await readTimeZone(supabase, user.id) };
 }

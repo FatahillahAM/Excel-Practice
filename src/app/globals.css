@@ -1176,6 +1176,37 @@
   @media (pointer: coarse) and (max-width: 1023px) {
     .rc-lock { display: none; }
   }
+  /* Settings (9.7). */
+  .se-wrap { container-type: inline-size; }
+  .se-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-items: start; }
+  @container (min-width: 720px) { .se-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .se-card { min-width: 0; padding: 18px; border: 1px solid var(--border); border-radius: 16px; background: var(--card); }
+  .se-card > h2 { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; font-size: 16px; font-weight: 800; }
+  .se-icon { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; background: var(--muted); }
+  .se-icon svg { width: 16px; height: 16px; }
+  .se-cap { color: var(--muted-foreground); font-size: 12px; font-weight: 500; line-height: 1.4; }
+  .se-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 0; }
+  .se-row + .se-row { border-top: 1px solid var(--border); }
+  .se-themes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 10px; }
+  .se-theme { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 8px; border: 1.5px solid var(--border); border-radius: 16px; background: var(--background); text-align: left; cursor: pointer; transition: border-color 0.2s, transform 0.25s var(--ease-bouncy); }
+  .se-theme:hover { transform: translateY(-2px); }
+  .se-theme[aria-pressed="true"] { border-color: var(--primary); box-shadow: 0 0 0 3px var(--glow-soft); }
+  .se-theme-label { display: flex; align-items: center; justify-content: space-between; padding: 0 4px 2px; font-weight: 700; }
+  .se-check { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--input-border); }
+  .se-check svg { width: 12px; height: 12px; opacity: 0; }
+  .se-theme[aria-pressed="true"] .se-check { background: var(--primary); color: var(--primary-foreground); box-shadow: none; }
+  .se-theme[aria-pressed="true"] .se-check svg { opacity: 1; }
+  /* Small pictures of both themes: fixed colours, the same whichever theme is on. */
+  .se-preview { --p-bg: #0b0d0c; --p-card: #151917; --p-line: transparent; --p-soft: #1c211e; --p-glow: #34d17f55; display: grid; grid-template-columns: 22px 1fr; gap: 5px; height: 74px; padding: 6px; overflow: hidden; border-radius: 10px; background: var(--p-bg); box-shadow: inset 0 0 0 1px var(--p-line); }
+  .se-preview[data-preview="light"] { --p-bg: #f5f5f7; --p-card: #fff; --p-line: #d9d9de; --p-soft: #ededf0; --p-glow: #107c4133; }
+  .se-preview i { display: block; border-radius: 5px; background: var(--p-card); box-shadow: 0 0 0 1px var(--p-line); }
+  .se-preview > span { display: grid; grid-template-rows: 10px 1fr; gap: 5px; }
+  .se-preview > span > i:first-child { background: var(--p-soft); box-shadow: none; }
+  .se-preview > span > i:last-child { background: linear-gradient(135deg, var(--p-card) 60%, var(--p-glow)); }
+  .se-motion { display: flex; align-items: center; gap: 18px; margin: 4px 0 10px; padding: 12px 16px; border: 1px solid var(--border); border-radius: 14px; background: var(--background); }
+  .se-danger { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px; border: 1px solid color-mix(in srgb, var(--destructive) 35%, var(--border)); border-radius: 14px; background: color-mix(in srgb, var(--destructive-soft) 45%, transparent); }
+  /* The user's initials: Header Bar, Settings, the Logout dialog. */
+  .avatar-tile { display: grid; flex: none; place-items: center; background: linear-gradient(135deg, var(--primary), var(--chart-3)); color: var(--primary-foreground); font-weight: 800; }
   @media (max-width: 639px) {
     .pg-head { padding: 18px; border-radius: 20px; }
     .pg-search { flex-basis: 100%; max-width: none; }
@@ -1208,6 +1239,7 @@
 .pg-art .hx { --s: 58px; --d: 8px; }
 .pg-art .hx:nth-child(2) { --s: 76px; --d: 10px; }
 .mt-up .hx { --s: 52px; --d: 7px; }
+.se-motion .hx { --s: 44px; --d: 6px; }
 @media (max-width: 639px) {
   .mt-up .hx { display: none; }
 }

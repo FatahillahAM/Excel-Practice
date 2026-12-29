@@ -17,15 +17,16 @@ import { saveReduceMotion, saveTheme, type PreferenceResult } from "@/lib/prefer
 
 export type { SaveState };
 
+type Key = keyof Preferences;
+
 type PreferencesContextValue = {
   theme: Theme;
   reduceMotion: ReduceMotion;
-  saveState: SaveState;
+  /** How the last save of each preference went, for the Settings card it belongs to. */
+  saveStates: Record<Key, SaveState>;
   setTheme: (theme: Theme) => void;
   setReduceMotion: (on: boolean) => void;
 };
-
-type Key = keyof Preferences;
 
 const PreferencesContext = createContext<PreferencesContextValue | null>(null);
 
@@ -38,12 +39,11 @@ const PreferencesContext = createContext<PreferencesContextValue | null>(null);
  */
 export function PreferencesProvider({ initial, children }: { initial: Preferences; children: React.ReactNode }) {
   const [preferences, setPreferences] = useState<Preferences>(initial);
-  const [saveState, setSaveState] = useState<SaveState>("idle");
+  const [saveStates, setSaveStates] = useState<Record<Key, SaveState>>({ theme: "idle", reduceMotion: "idle" });
   /** What <html> shows now (read by async callbacks). */
   const current = useRef<Preferences>(initial);
   /** What the cookie holds: the value a failed save reverts to. */
   const stored = useRef<Preferences>(initial);
-  const status = useRef<SaveTracker>(INITIAL_SAVE);
   const perKey = useRef<Record<Key, SaveTracker>>({ theme: INITIAL_SAVE, reduceMotion: INITIAL_SAVE });
 
   function show(next: Preferences) {
@@ -56,11 +56,9 @@ export function PreferencesProvider({ initial, children }: { initial: Preference
     if (current.current[key] === value) return;
     show({ ...current.current, [key]: value });
 
-    const started = startSave(status.current);
-    status.current = started.tracker;
-    const keyStarted = startSave(perKey.current[key]);
-    perKey.current[key] = keyStarted.tracker;
-    setSaveState(started.tracker.state);
+    const started = startSave(perKey.current[key]);
+    perKey.current[key] = started.tracker;
+    setSaveStates((states) => ({ ...states, [key]: started.tracker.state }));
 
     startTransition(async () => {
       let result: PreferenceResult | null = null;
@@ -75,27 +73,20 @@ export function PreferencesProvider({ initial, children }: { initial: Preference
       }
       const outcome = result?.ok ? "saved" : "error";
 
-      // Only the latest change of this preference may keep or revert it.
-      const keyAfter = finishSave(perKey.current[key], keyStarted.ticket, outcome);
-      if (keyAfter !== perKey.current[key]) {
-        perKey.current[key] = keyAfter;
-        if (outcome === "saved") stored.current = { ...stored.current, [key]: value };
-        else show({ ...current.current, [key]: stored.current[key] });
-      }
-
-      // Only the latest change of any preference reports.
-      const statusAfter = finishSave(status.current, started.ticket, outcome);
-      if (statusAfter !== status.current) {
-        status.current = statusAfter;
-        setSaveState(statusAfter.state);
-      }
+      // Only the latest change of this preference may keep or revert it, and report.
+      const after = finishSave(perKey.current[key], started.ticket, outcome);
+      if (after === perKey.current[key]) return;
+      perKey.current[key] = after;
+      if (outcome === "saved") stored.current = { ...stored.current, [key]: value };
+      else show({ ...current.current, [key]: stored.current[key] });
+      setSaveStates((states) => ({ ...states, [key]: after.state }));
     });
   }
 
   const value: PreferencesContextValue = {
     theme: preferences.theme,
     reduceMotion: preferences.reduceMotion,
-    saveState,
+    saveStates,
     setTheme: (theme) => change("theme", theme, () => saveTheme(theme)),
     // `system` (switch off) writes no attribute: the OS media query decides alone.
     setReduceMotion: (on) => {

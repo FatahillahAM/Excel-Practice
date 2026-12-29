@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { AppSidebar } from "@/components/shell/app-sidebar";
 import { HeaderBar } from "@/components/shell/header-bar";
+import { LogoutProvider } from "@/components/shell/logout";
 import { PreferencesProvider } from "@/components/shell/preferences-provider";
 import { readPreferences } from "@/lib/preferences-server";
 import { HeaderStreak, HeaderStreakSkeleton } from "./header-streak";
@@ -17,22 +18,24 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const [preferences, summary] = await Promise.all([readPreferences(), loadCurriculumSummary()]);
   return (
     <PreferencesProvider initial={preferences}>
-      <div data-app-shell="" className="flex min-h-dvh">
-        <AppSidebar summary={summary} />
-        <div className="flex min-w-0 flex-1 flex-col">
-          <HeaderBar
-            summary={summary}
-            streak={
-              <Suspense fallback={<HeaderStreakSkeleton />}>
-                <HeaderStreak />
-              </Suspense>
-            }
-          />
-          <main id="main" className="flex-1 px-4 pt-6 pb-8 lg:px-8">
-            {children}
-          </main>
+      <LogoutProvider>
+        <div data-app-shell="" className="flex min-h-dvh">
+          <AppSidebar summary={summary} />
+          <div className="flex min-w-0 flex-1 flex-col">
+            <HeaderBar
+              summary={summary}
+              streak={
+                <Suspense fallback={<HeaderStreakSkeleton />}>
+                  <HeaderStreak />
+                </Suspense>
+              }
+            />
+            <main id="main" className="flex-1 px-4 pt-6 pb-8 lg:px-8">
+              {children}
+            </main>
+          </div>
         </div>
-      </div>
+      </LogoutProvider>
     </PreferencesProvider>
   );
 }

@@ -10,7 +10,6 @@ const mocks = vi.hoisted(() => ({
   from: vi.fn(),
   ensureProfile: vi.fn(),
   getClaims: vi.fn(),
-  readTimeZone: vi.fn(),
 }));
 
 vi.mock("./server", () => ({
@@ -24,9 +23,9 @@ vi.mock("./server", () => ({
   }),
 }));
 
-vi.mock("./profiles", () => ({ ensureProfile: mocks.ensureProfile, readTimeZone: mocks.readTimeZone }));
+vi.mock("./profiles", () => ({ ensureProfile: mocks.ensureProfile }));
 
-import { completeGoogleSignIn, getAccount, getSessionUser } from "./auth";
+import { completeGoogleSignIn, getSessionUser } from "./auth";
 
 function signedInAs(email: string) {
   mocks.exchangeCodeForSession.mockResolvedValue({ data: { user: { id: "user-1", email } }, error: null });
@@ -47,7 +46,6 @@ afterEach(() => {
   mocks.from.mockReset();
   mocks.ensureProfile.mockReset();
   mocks.getClaims.mockReset();
-  mocks.readTimeZone.mockReset();
 });
 
 describe("completeGoogleSignIn", () => {
@@ -113,20 +111,5 @@ describe("getSessionUser", () => {
   it("is null when the claims do not verify", async () => {
     mocks.getClaims.mockResolvedValue({ data: null, error: { code: "bad_jwt" } });
     expect(await getSessionUser()).toBeNull();
-  });
-});
-
-describe("getAccount", () => {
-  it("returns the email and the profile's time zone", async () => {
-    mocks.getClaims.mockResolvedValue({ data: { claims: { sub: "user-1", email: ALLOWED } }, error: null });
-    mocks.readTimeZone.mockResolvedValue({ ok: true, timeZone: "Asia/Jakarta" });
-    expect(await getAccount()).toEqual({ email: ALLOWED, timeZone: { ok: true, timeZone: "Asia/Jakarta" } });
-    expect(mocks.readTimeZone).toHaveBeenCalledWith(expect.anything(), "user-1");
-  });
-
-  it("reads nothing without a session", async () => {
-    mocks.getClaims.mockResolvedValue({ data: null, error: null });
-    expect(await getAccount()).toBeNull();
-    expect(mocks.readTimeZone).not.toHaveBeenCalled();
   });
 });

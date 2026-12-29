@@ -480,7 +480,7 @@ Compositions (no row of their own):
 - **Tips & Tricks filter** = shadcn `Tabs` (levels) + `Input` (search)
 - **phone active-level card** = Level Callout rendered inline in the rail
 - **Skip intro** = link hidden until focused, `{colors.primary}`
-- **Settings** = Theme Toggle + `Switch` (Reduce motion) + read-only text (streak time zone) + account row ("Signed in as <Google account>" in `body`, outline "Log out" button)
+- **Settings**: see Penyegaran UI › Page patterns (9.7)
 
 Brand layer:
 

@@ -5,18 +5,22 @@ import { usePathname } from "next/navigation";
 import { Menu } from "lucide-react";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import type { CurriculumSummary } from "@/core/progress";
+import { useLogout } from "./logout";
 import { SidebarContent } from "./sidebar-content";
 
 /**
  * Mobile Drawer (< lg): "Open menu" opens the App Sidebar contents in a left
  * Sheet (286px). Closes on scrim, `Esc` or navigation; focus goes to the
  * first item on open and back to the menu button on close, trapped while open.
+ * Log out closes the drawer and opens the confirm dialog.
  */
 export function MobileDrawer({ summary = null }: { summary?: CurriculumSummary | null }) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   const [shownPath, setShownPath] = useState(pathname);
   const contentRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const openLogout = useLogout();
 
   // Reaching the desktop width (sidebar shown) closes the drawer.
   useEffect(() => {
@@ -37,6 +41,7 @@ export function MobileDrawer({ summary = null }: { summary?: CurriculumSummary |
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger
+        ref={triggerRef}
         aria-label="Open menu"
         className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-md border border-border bg-card text-foreground lg:hidden"
       >
@@ -56,7 +61,16 @@ export function MobileDrawer({ summary = null }: { summary?: CurriculumSummary |
         <SheetTitle className="sr-only">Menu</SheetTitle>
         {/* Scrolls inside, so the panel itself does not clip its overshoot strip. */}
         <div className="min-h-0 flex-1 overflow-y-auto px-4 py-[22px]">
-          <SidebarContent idPrefix="drawer" touch summary={summary} onNavigate={() => setOpen(false)} />
+          <SidebarContent
+            idPrefix="drawer"
+            touch
+            summary={summary}
+            onNavigate={() => setOpen(false)}
+            onLogout={() => {
+              setOpen(false);
+              openLogout(triggerRef.current);
+            }}
+          />
         </div>
       </SheetContent>
     </Sheet>

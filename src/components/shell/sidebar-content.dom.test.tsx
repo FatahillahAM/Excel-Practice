@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import "@/test/dom";
-import { render, screen } from "@testing-library/react";
+import { render as renderBare, screen } from "@testing-library/react";
+import type { ReactElement } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/levels" }));
@@ -8,7 +9,10 @@ vi.mock("next/navigation", () => ({ usePathname: () => "/levels" }));
 import { fondasi } from "@/content/levels/01-fondasi";
 import type { LevelModule } from "@/core/content/level-module";
 import { curriculumSummary, levelProgress, type GradedAttempt } from "@/core/progress";
+import { LogoutProvider } from "./logout";
 import { SidebarContent } from "./sidebar-content";
+
+const render = (ui: ReactElement) => renderBare(ui, { wrapper: LogoutProvider });
 
 const REAL = [fondasi as unknown as LevelModule];
 const at = (itemId: string, score: number): GradedAttempt => ({ id: `${itemId}-${score}`, itemId, score, startedAt: "2026-11-02T01:00:00Z", receivedAt: "2026-11-02T01:10:00Z" });
