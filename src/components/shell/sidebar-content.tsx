@@ -6,6 +6,7 @@ import { LogOut } from "lucide-react";
 import type { CurriculumSummary } from "@/core/progress";
 import { cn } from "@/lib/utils";
 import { Logo } from "./logo";
+import { useLogout } from "./logout";
 import { GENERAL_ITEMS, MENU_ITEMS, activeNavItem, type NavItem } from "./nav-items";
 
 const ITEM_BASE =
@@ -78,6 +79,7 @@ export function SidebarContent({
   touch = false,
   summary = null,
   onNavigate,
+  onLogout,
 }: {
   /** Keeps label ids unique between the sidebar and the drawer. */
   idPrefix: string;
@@ -86,7 +88,10 @@ export function SidebarContent({
   /** From `levelProgress` (`curriculumSummary`); `null` hides the badge and footer. */
   summary?: CurriculumSummary | null;
   onNavigate?: () => void;
+  /** Mobile Drawer: closes itself, then asks. Without it, Log out opens its confirm dialog. */
+  onLogout?: () => void;
 }) {
+  const openLogout = useLogout();
   const active = activeNavItem(usePathname());
   const menuId = `${idPrefix}-menu`;
   const generalId = `${idPrefix}-general`;
@@ -115,13 +120,16 @@ export function SidebarContent({
             <NavLink key={item.href} item={item} active={active === item} touch={touch} onNavigate={onNavigate} />
           ))}
           <li>
-            {/* Log out (CAP-17): ends this device's session, then Login. */}
-            <form action="/auth/signout" method="post">
-              <button type="submit" className={cn(ITEM_BASE, ITEM_INACTIVE, "cursor-pointer", touch && "min-h-11")}>
-                <LogOut aria-hidden="true" className="size-[18px] shrink-0" strokeWidth={1.9} />
-                Log out
-              </button>
-            </form>
+            {/* Log out (CAP-17): asks first (`logout.tsx`). */}
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              onClick={(event) => (onLogout ? onLogout() : openLogout(event.currentTarget))}
+              className={cn(ITEM_BASE, ITEM_INACTIVE, "cursor-pointer", touch && "min-h-11")}
+            >
+              <LogOut aria-hidden="true" className="size-[18px] shrink-0" strokeWidth={1.9} />
+              Log out
+            </button>
           </li>
         </ul>
       </nav>

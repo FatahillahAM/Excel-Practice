@@ -45,8 +45,8 @@ Sidebar groups — **Menu:** Dashboard, Level Map, History, Records, Tips & Tric
 | Records | Sidebar, Records Card | Best time per practice / Test / Ujian Akhir; "New record" marks; Practice again per row | CAP-11 |
 | Tips & Tricks | Sidebar, Results | Every Tips Card earned; search + level filter (the app's only search) | CAP-8 |
 | Setup Guide | Sidebar, first-run prompt, exam-screen link | Fixed working folder (= save location + Trusted Location), Unblock; points to upload | CAP-16 |
-| Settings | Sidebar General, avatar menu | Theme, Reduce motion, streak time zone (read-only), "Signed in as <Google account>" + Log out | CAP-10, 17 |
-| Log out | Sidebar General, avatar menu | Ends session → Login | CAP-17 |
+| Settings | Sidebar General, avatar menu | Profile header, theme, Reduce motion, streak time zone and freezes (read-only), "Signed in as El Zavier" + Log out | CAP-10, 17 |
+| Log out | Sidebar General, drawer, avatar menu, Settings | "Log out?" confirm dialog; Log out ends the session → Login | CAP-17 |
 
 Key-screen mocks: Foundation › Visual reference. Composition references: Dashboard structure — [.working/direction-c-level-journey.html](.working/direction-c-level-journey.html); streak hero, phone first screen, streak-at-risk — [.working/direction-b-hero-streak.html](.working/direction-b-hero-streak.html). Correct on build: menu labels to English, level names to curriculum names (1 Fondasi, 2 Logika, 3 Hitung bersyarat, 4 Cari data, 5 Rapikan data, 6 Rumus modern, 7 Pivot, 8 Lintas file, 9 Summary, Ujian Akhir — not "Dasar sel & rumus", "Fungsi dasar", "Lookup data"), avatar "FA/Fatahillah" → "EZ/El Zavier" (the user is always shown as El Zavier / EZ), history scores and record placements are samples, "freeze used automatically" copy is wrong (freeze is manual, CAP-10), phone rail order runs Level 1 first, header search is gone, `<html lang="id">` → `en`.
 
@@ -193,12 +193,12 @@ Behavioral. Visual specs: `DESIGN.md` → Components (same names).
 | History / Records / Tips & Tricks | Empty | One-line message + link to Dashboard's next action. |
 | Tips & Tricks | Filter or search with no match | One-line message (e.g. "Belum ada Tips untuk Level 3 — selesaikan latihan dulu, ya.") + clear filter. |
 | Setup Guide | Default | Steps list; no completion tracking implied. |
-| Settings | Default | Theme Toggle, Reduce motion switch, streak time zone as read-only text ("Set at first login"), account row "Signed in as <Google account>" + Log out. |
-| Settings | Saved / error | Inline confirmation (polite); save errors inline. |
+| Settings | Default | Profile header; theme cards, Reduce motion switch with an example node, streak time zone and freezes as read-only text ("Not set" without a stored zone), "Signed in as El Zavier" + Setup Guide + Log out. No email address. |
+| Settings | Saved / error | Inline confirmation (polite) or save error in the card that was changed. |
 | Level Map, History, Records, Tips & Tricks | Loading | `Skeleton` in the surface's layout; 3D Scroll Scene waits for data, never blocks it. |
 | Any surface | First-load failure | First-load message + "Try again" in place of the Skeleton. |
 | Any surface | Network error after load | Toast (destructive); last loaded data stays visible. |
-| Log out | Default | Session ends immediately → Login; no confirmation. |
+| Log out | Default | Opens the confirm dialog (focus on Cancel; `Esc` = Cancel; an outside click does nothing). Log out → "Logging out…" → Login. |
 | Any signed-in surface | Signed out / session expired | Redirect to Login; after "Sign in with Google", back to the requested surface (CAP-17). |
 | Ujian Akhir (all surfaces) | V1 | Under Construction; counter 0/5 visible (CAP-14 is Next). |
 

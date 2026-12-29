@@ -1,7 +1,7 @@
 ---
 title: "History diperbarui"
 ticket: 6
-status: built
+status: done
 ---
 
 ## Rencana 9.6 (2026-12-29)

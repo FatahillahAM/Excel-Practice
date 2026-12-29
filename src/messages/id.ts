@@ -27,6 +27,24 @@ export const shellMessages = {
   preferenceSaveFailed: "Pengaturan belum tersimpan. Coba lagi, ya.",
 } as const;
 
+/** Settings (9.7, mockup `refresh/pages.html`). */
+export const settingsMessages = {
+  appearance: "Tema disimpan di perangkat ini.",
+  motion: "Animasi Level Map, panel, dan kartu.",
+  motionDevice: "Animasi juga mati kalau perangkatmu meminta gerakan dikurangi.",
+  motionExample: "Contoh: node aktif berdenyut pelan. Saat Reduce motion nyala, cuma satu cincin diam.",
+  streak: "Hari berganti jam 00:00 di zona waktu ini.",
+  zoneSet: "Diatur saat pertama kali login.",
+  freezesNew: "Jatah baru tiap Senin.",
+  account: "Progres, streak, dan rekor tersimpan di akunmu.",
+  logout: "Keluar dari perangkat ini saja.",
+} as const;
+
+/** The "Log out?" dialog (9.7, mockup `refresh/pages.html`). */
+export const logoutMessages = {
+  body: "Kamu akan keluar dari perangkat ini. Progres, streak, dan rekor tetap aman di akunmu.",
+} as const;
+
 /** Tips & Tricks (9.5, mockup `refresh/pages.html`). */
 export const tipsMessages = {
   intro: "Semua Tips dari latihan yang sudah kamu kerjakan, siap dibaca ulang.",

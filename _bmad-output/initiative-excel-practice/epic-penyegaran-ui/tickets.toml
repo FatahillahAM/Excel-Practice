@@ -77,12 +77,23 @@ hitl = false
 risk = "low"
 
 [[entry]]
+id = 9
+type = "story"
+title = "Pilihan bahasa di Settings"
+description = "Settings mendapat pilihan English / Indonesia yang tersimpan di perangkat. Semua teks aplikasi ikut berganti: menu, judul, tombol, penjelasan, dan pesan. Isi belajar (Materi, soal, hint, Tips) tetap Indonesia sampai epic terjemahan isi belajar."
+verify = "Tes: tiap teks punya kedua bahasa; semua halaman dibuka dalam dua bahasa di Preview."
+covers = ["R7"]
+after = [7]
+hitl = false
+risk = "medium"
+
+[[entry]]
 id = 8
 type = "story"
 title = "Pemeriksaan HP, Production, dan sapu bersih"
 description = "Sapu tampilan HP 360 px semua halaman, reduced-motion, user mengecek di Production desktop dan HP; rapikan dokumen tertunda dari 7.6 (SPEC, content-generation, catatan parked)."
 verify = "Checklist Done when dengan bukti per butir."
 covers = ["R6"]
-after = [2, 3, 4, 5, 6, 7]
+after = [2, 3, 4, 5, 6, 7, 9]
 hitl = true
 risk = "low"
