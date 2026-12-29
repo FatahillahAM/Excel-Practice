@@ -9,6 +9,7 @@ import { LevelNode, type HexNodeData } from "@/components/levels/level-node";
 import { Sheet, SheetOverlay, SheetPortal } from "@/components/ui/sheet";
 import { useMotionPreference } from "@/hooks/use-motion-preference";
 import { curveLength, mapLayout } from "./level-map-layout";
+import { useDragToClose } from "./use-drag-to-close";
 
 /** A Level Map node with what the server worked out for it. */
 export interface MapNode extends HexNodeData {
@@ -99,7 +100,8 @@ const COLUMNS = ["A", "B", "C", "D", "E", "F", "G", "H"];
  * away (it slides in after the opener, in CSS), and the empty state shows
  * once it is closed; below, a sheet from the right (640 px up) or the bottom
  * (the shell's Sheet: scrim, scroll lock, focus trapped), nothing open on
- * arrival. Opening a node moves focus to its panel heading; closing (Close,
+ * arrival; the bottom one also closes by dragging its head down (9.8).
+ * Opening a node moves focus to its panel heading; closing (Close,
  * `Escape`, the scrim) returns it to the node that opened it.
  * Motion (DESIGN.md › Motion): the panel opens `POP_TO_PANEL_MS` after the
  * node's pop, slides in, its parts staggered; switching level in the column
@@ -136,6 +138,7 @@ export function LevelMapClient({
       setSheetShown(null);
     }
   }
+  const dragToClose = useDragToClose(() => setSheet(null), full);
   const buttons = useRef(new Map<string, HTMLButtonElement>());
   // What to focus after `open` changes: a heading id, and the panel whose Test row to show.
   const pending = useRef<{ heading: string; testRowOf: string | null } | null>(null);
@@ -381,6 +384,7 @@ export function LevelMapClient({
               data-focus-row={sheetNode.kind === "test" ? "test" : undefined}
               aria-describedby={undefined}
               className={SHEET_CLASS[placement]}
+              {...(placement === "bottom" ? dragToClose : undefined)}
               onOpenAutoFocus={(event) => {
                 event.preventDefault();
                 document.getElementById(sheetNode.headingId)?.focus();

@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpen } from "lucide-react";
+import { BookOpen, ChevronRight } from "lucide-react";
 import { useMessages } from "#messages";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import type { MateriCard } from "@/core/content/level-module";
@@ -23,7 +23,7 @@ export function MateriSheet({
   /** "Latihan 1": the sheet's title is "Materi Latihan 1". */
   itemLabel: string;
   cards: readonly MateriCard[];
-  /** The next Practice's row above Start: a full-width outlined row instead of a link-style button. */
+  /** The next Practice's row above Start: a full-width outlined row with a short note (9.8) instead of a link-style button. */
   prominent?: boolean;
   /** The level's id: cards with a `lessonId` link to their full lesson (5.8). */
   levelId?: string;
@@ -39,13 +39,23 @@ export function MateriSheet({
         className={cn(
           "inline-flex items-center gap-1.5 font-bold text-primary underline-offset-4",
           prominent
-            ? "min-h-11 w-full rounded-md border border-border bg-background px-3 py-2 text-left text-[14px] transition-colors hover:bg-muted"
+            ? "min-h-11 w-full gap-3 rounded-[14px] border border-border bg-background px-3 py-2.5 text-left text-[14px] transition-colors hover:bg-muted"
             : "min-h-8 text-[13px] hover:underline",
           className,
         )}
       >
         <BookOpen aria-hidden="true" className="size-4 shrink-0" />
-        <span>{t.materi.row(cards.length)}</span>
+        {prominent ? (
+          <>
+            <span className="min-w-0 flex-1">
+              <span className="block text-foreground">{t.materi.row(cards.length)}</span>
+              <span className="block text-xs leading-[1.4] font-medium text-muted-foreground">{t.materi.beforeStart}</span>
+            </span>
+            <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+          </>
+        ) : (
+          <span>{t.materi.row(cards.length)}</span>
+        )}
       </SheetTrigger>
       <SheetContent side="right" closeLabel={t.materi.close}>
         <SheetHeader className="border-b border-border p-4 pr-14">

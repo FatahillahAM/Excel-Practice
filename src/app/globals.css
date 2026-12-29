@@ -233,8 +233,9 @@
   from { transform: translateY(100%); }
   to { transform: translateY(0); }
 }
+/* `--sheet-y`: how far the Level panel was dragged down before it closes (9.8). */
 @keyframes sheet-down {
-  from { transform: translateY(0); }
+  from { transform: translateY(var(--sheet-y, 0)); }
   to { transform: translateY(100%); }
 }
 @keyframes sheet-in-right {
@@ -777,7 +778,10 @@
 .lm-panel-col .lp { max-height: calc(100dvh - var(--header-height) - 32px); }
 .lp-sheet .lp-frame { flex: 1; }
 .lp-sheet .lp { flex: 1; border: 0; border-radius: 0; box-shadow: none; }
-.lp-grab { flex: none; width: 40px; height: 5px; margin: 8px auto 0; border-radius: 9px; background: var(--input-border); }
+/* The handle's bar in a strip as wide as the sheet; strip and head drag the bottom sheet (9.8). */
+.lp-grab { display: grid; flex: none; height: 13px; place-items: end center; }
+.lp-grab::before { content: ""; width: 40px; height: 5px; border-radius: 9px; background: var(--input-border); }
+.lp-sheet[data-side="bottom"] :is(.lp-grab, .lp-head) { touch-action: none; user-select: none; }
 .lp-head { position: relative; display: flex; flex: none; align-items: flex-start; gap: 14px; padding: 20px 68px 14px 20px; border-bottom: 1px solid var(--border); background: radial-gradient(ellipse 80% 120% at 0% 0%, var(--glow-soft), transparent 60%); }
 .lp-head .hx { margin-top: 2px; }
 .lp-head[data-tone="locked"] { background: none; }
@@ -850,6 +854,7 @@
 .lp-sheet[data-side="right"][data-state="open"] { animation: lp-in-r 0.4s var(--ease-cinematic) both; }
 .lp-sheet[data-side="right"][data-state="closed"] { animation: lp-out-r 0.22s ease-in both; }
 .lp-sheet[data-side="bottom"][data-state="open"] { animation: sheet-up 0.38s var(--ease-cinematic) both; }
+.lp-sheet[data-side="bottom"][data-state="open"][data-dragged] { animation: none; }
 .lp-sheet[data-side="bottom"][data-state="closed"] { animation: sheet-down 0.22s ease-in both; }
 .lp-sheet[data-side="bottom"][data-state="open"] .lp-anim { animation-name: lp-item-b; }
 .lp-scrim[data-state="open"] { animation: scrim-in 0.2s ease-out both; }

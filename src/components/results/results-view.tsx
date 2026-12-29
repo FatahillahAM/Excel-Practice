@@ -172,7 +172,7 @@ export function ResultsView({
               </p>
             ) : null}
           </div>
-          <Link href="/dashboard" className="font-bold text-primary underline-offset-4 hover:underline">
+          <Link href="/dashboard" className="pg-tap font-bold text-primary underline-offset-4 hover:underline">
             {t.common.backToDashboard}
           </Link>
         </div>

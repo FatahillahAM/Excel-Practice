@@ -6,6 +6,7 @@ covers: [CAP-6]
 after: ["3.2", "3.4"]
 assignee: ""
 risk: medium
+status: done
 ---
 
 # Konten Level 1–4

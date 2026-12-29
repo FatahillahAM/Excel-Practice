@@ -8,7 +8,9 @@ import { FINAL_EXAM } from "@/content/levels";
 import { finalExamState, type FinalExamStanding, type FinalExamState } from "@/core/progress";
 import { finalExamCounterValue, FINAL_EXAM_PASSES_FOR_LULUS } from "@/core/progress/final-exam-standing";
 import { LAST_LEVEL } from "../levels/level-detail-panel";
+import { ON_PHONE_HIDDEN } from "../levels/phone-gate";
 import { StartControl } from "../levels/start-control";
+import { cn } from "@/lib/utils";
 import type { StartLock } from "../levels/start-lock";
 import { loadOpenAttempt } from "../open-attempt";
 import { loadFinalExamStanding, loadProgress } from "../progress";
@@ -82,8 +84,8 @@ export function FinalExamCardView({
         {explain(t, state, standing)}
       </p>
       {state === "active" && (
-        <div className="mt-3">
-          {/* Its own ids: the Continue card offers the same Start on this page. */}
+        // Its own ids: the Continue card offers the same Start on this page, and on a phone says where to practise.
+        <div className={cn("mt-3", !startLock && ON_PHONE_HIDDEN)}>
           <StartControl itemId={FINAL_EXAM.itemId} text={t.start.finalExam} lock={startLock} idBase="final-exam-card-start" />
         </div>
       )}

@@ -406,7 +406,7 @@ export function ExamStatus({
         </p>
       )}
       {ended && (
-        <Link href="/dashboard" className="mt-2 font-bold text-primary underline-offset-4 hover:underline">
+        <Link href="/dashboard" className="pg-tap mt-2 font-bold text-primary underline-offset-4 hover:underline">
           {t.common.backToDashboard}
         </Link>
       )}

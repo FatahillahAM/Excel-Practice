@@ -13,7 +13,7 @@ import { LevelDetailPanel } from "./level-detail-panel";
 import { comingSoonLine } from "@/components/results/outcome";
 
 const V1_END_LINE = comingSoonLine(en, 4);
-import { PHONE_QUERY } from "./start-control";
+import { ON_PHONE_HIDDEN, PHONE_QUERY } from "./phone-gate";
 
 const [L1] = FIXTURE_LEVELS;
 const L4 = FIXTURE_LEVELS[3];
@@ -21,8 +21,7 @@ const ids = (level: number, count = 5) => new Set(Array.from({ length: count }, 
 /** The real (laptop) Start buttons: inside the form the phone query hides. */
 const realButtons = (name: string | RegExp) =>
   screen.getAllByRole("button", { name }).filter((button) => button.closest("form") !== null);
-const phoneButtons = (name: string | RegExp) =>
-  screen.getAllByRole("button", { name }).filter((button) => button.closest('[data-slot="phone-start"]') !== null);
+const phoneNotes = () => [...document.querySelectorAll('[data-slot="phone-start"]')];
 
 afterEach(() => {
   mocks.startAttempt.mockClear();
@@ -88,48 +87,38 @@ describe("LevelDetailPanel locked while an attempt is open", () => {
 });
 
 describe("phone gating", () => {
-  it("the device query is coarse pointer below lg, and CSS swaps the real form for the phone button", () => {
+  const hiddenOnPhone = (element: Element | null) => element?.closest(`[class~="${ON_PHONE_HIDDEN}"]`) != null;
+
+  it("the device query is coarse pointer below lg, and CSS swaps Start for the message", () => {
     expect(PHONE_QUERY).toBe("(pointer: coarse) and (max-width: 1023px)");
     render(<LevelDetailPanel level={L1} completed={ids(1, 2)} />);
-    const form = realButtons("Start Practice 3")[0].closest("form")!;
-    expect(form.className).toContain("[@media(pointer:coarse)_and_(max-width:1023px)]:hidden");
-    const phone = phoneButtons("Start Practice 3")[0].closest('[data-slot="phone-start"]')!;
-    expect(phone.className).toMatch(/(^| )hidden( |$)/);
-    expect(phone.className).toContain("[@media(pointer:coarse)_and_(max-width:1023px)]:flex");
+    expect(realButtons("Start Practice 3")[0].closest("form")!.className).toContain("[@media(pointer:coarse)_and_(max-width:1023px)]:hidden");
+    const [note, ...more] = phoneNotes();
+    expect(more).toEqual([]);
+    expect(note.textContent).toBe(en.start.phone);
+    expect(note.className).toMatch(/(^| )hidden( |$)/);
+    expect(note.className).toContain("[@media(pointer:coarse)_and_(max-width:1023px)]:block");
   });
 
-  it("tapping Start or Practice again on the phone shows the message (polite) and calls no action", async () => {
-    const user = userEvent.setup();
+  it("no button that starts anything is left on a phone", () => {
     render(<LevelDetailPanel level={L1} completed={ids(1, 2)} />);
-    const start = phoneButtons("Start Practice 3")[0];
-    expect(start.getAttribute("type")).toBe("button");
-    expect(start.closest("form")).toBeNull();
-    await user.click(start);
-    const status = within(start.closest('[data-slot="phone-start"]') as HTMLElement).getByRole("status");
-    expect(status.getAttribute("aria-live")).toBe("polite");
-    expect(status.textContent).toBe(en.start.phone);
-    await user.click(phoneButtons("Practice again")[0]);
-    expect(screen.getAllByText(en.start.phone)).toHaveLength(2);
-    expect(mocks.startAttempt).not.toHaveBeenCalled();
+    const starts = screen.getAllByRole("button", { name: /^(Start|Practice again)/ });
+    expect(starts).toHaveLength(3);
+    for (const button of starts) expect(hiddenOnPhone(button)).toBe(true);
   });
 
-  it("with a lock the phone buttons are aria-disabled, described by the reason, and show no phone message", async () => {
-    const user = userEvent.setup();
+  it("a passed level says it once, in place of its Practice again buttons", () => {
+    render(<LevelDetailPanel level={L1} completed={ids(1)} state="passed" result={{ passed: true, attempted: true }} />);
+    expect(phoneNotes()).toHaveLength(1);
+    for (const button of realButtons(/again/)) expect(hiddenOnPhone(button)).toBe(true);
+  });
+
+  it("with a lock only the reason shows, once", () => {
     render(<LevelDetailPanel level={L1} completed={ids(1, 2)} startLock={{ reason: en.start.blocked }} />);
-    for (const button of [...phoneButtons("Start Practice 3"), ...phoneButtons("Practice again")]) {
-      expect(button.getAttribute("aria-disabled")).toBe("true");
-      const describedBy = button.getAttribute("aria-describedby")!;
-      expect(document.getElementById(describedBy)?.textContent).toBe(en.start.blocked);
-      await user.click(button);
-    }
-    expect(screen.queryByText(en.start.phone)).toBeNull();
-    expect(mocks.startAttempt).not.toHaveBeenCalled();
-  });
-
-  it("the phone status comes after the button", () => {
-    render(<LevelDetailPanel level={L1} completed={ids(1, 2)} />);
-    const slot = phoneButtons("Start Practice 3")[0].closest('[data-slot="phone-start"]')!;
-    expect(slot.lastElementChild?.getAttribute("role")).toBe("status");
+    expect(phoneNotes()).toEqual([]);
+    const [reason, ...more] = screen.getAllByText(en.start.blocked);
+    expect(more).toEqual([]);
+    expect(hiddenOnPhone(reason)).toBe(false);
   });
 });
 

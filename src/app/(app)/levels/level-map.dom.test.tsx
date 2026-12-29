@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import "@/test/dom";
-import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, createEvent, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -10,7 +10,6 @@ import { FIXTURE_LEVELS, fixtureLevel } from "@/core/content/__fixtures__/levels
 import { bestScores, levelProgress, records, type GradedAttempt } from "@/core/progress";
 import { en } from "@/messages/en";
 import { INLINE_CLASS, POP_TO_PANEL_MS, SHEET_CLASS, SWAP_OUT_MS, PANEL_OUT_MS } from "./level-map-client";
-import { startAttempt } from "./start-actions";
 import { LevelMapView, SIDE_TRACK_NAME } from "./level-map";
 
 let n = 0;
@@ -372,17 +371,73 @@ describe("Level Map on a phone (360 px, coarse pointer)", () => {
     expect(document.activeElement).toBe(l1);
   });
 
-  it("Start inside the sheet shows the phone message and calls no action", async () => {
+  it("the sheet shows the phone message in place of Start", async () => {
     const user = userEvent.setup();
     show(practices(1, 2));
     await user.click(nodeButtons()[0]);
-    const sheet = dialog()!;
-    const phoneStart = within(sheet)
-      .getAllByRole("button", { name: "Start Practice 3" })
-      .find((button) => button.closest('[data-slot="phone-start"]'))!;
-    await user.click(phoneStart);
-    expect(within(sheet).getByText(en.start.phone)).toBeTruthy();
-    expect(startAttempt).not.toHaveBeenCalled();
+    const note = dialog()!.querySelector('[data-slot="phone-start"]')!;
+    expect(note.textContent).toBe(en.start.phone);
+    expect(within(dialog()!).getByRole("button", { name: "Start Practice 3" }).closest("form")!.contains(note)).toBe(false);
+  });
+
+  describe("dragging the sheet (9.8)", () => {
+    const pointer = (type: "pointerDown" | "pointerMove" | "pointerUp" | "pointerCancel", target: Element, y: number, time: number) => {
+      const event = createEvent[type](target, { pointerId: 1, button: 0, clientY: y });
+      Object.defineProperties(event, { timeStamp: { value: time }, clientY: { value: y }, pointerId: { value: 1 }, button: { value: 0 } });
+      fireEvent(target, event);
+    };
+    const drag = (target: Element, path: [y: number, time: number][], end: "pointerUp" | "pointerCancel" = "pointerUp") => {
+      const [[y0, t0], ...moves] = path;
+      pointer("pointerDown", target, y0, t0);
+      for (const [y, time] of moves) pointer("pointerMove", target, y, time);
+      const [y, time] = path.at(-1)!;
+      pointer(end, target, y, time);
+    };
+    const opened = async () => {
+      show([]);
+      await userEvent.setup().click(nodeButtons()[0]);
+      return dialog()!;
+    };
+
+    it.each([
+      ["far", [[300, 0], [360, 200], [430, 600]]],
+      ["a short flick", [[300, 0], [320, 20], [345, 40]]],
+    ] as [string, [number, number][]][])("%s: closes, focus back on the node", async (_, path) => {
+      const sheet = await opened();
+      drag(sheet.querySelector(".lp-head")!, path);
+      expect(dialog()).toBeNull();
+      await waitFor(() => expect(document.activeElement).toBe(nodeButtons()[0]));
+    });
+
+    it("the sheet follows the finger, never up", async () => {
+      const sheet = await opened();
+      const grab = sheet.querySelector(".lp-grab")!;
+      pointer("pointerDown", grab, 300, 0);
+      pointer("pointerMove", grab, 340, 200);
+      expect(sheet.style.transform).toBe("translateY(40px)");
+      expect(sheet.dataset.dragged).toBe("");
+      pointer("pointerMove", grab, 250, 400);
+      expect(sheet.style.transform).toBe("translateY(0px)");
+    });
+
+    it.each([
+      ["short and slow", "pointerUp", [[300, 0], [340, 400]]],
+      ["cancelled", "pointerCancel", [[300, 0], [500, 400]]],
+    ] as ["short and slow" | "cancelled", "pointerUp" | "pointerCancel", [number, number][]][])("%s: goes back and stays open", async (_, end, path) => {
+      const sheet = await opened();
+      drag(sheet.querySelector(".lp-head")!, path, end);
+      expect(dialog()).toBe(sheet);
+      expect(sheet.style.transform).toBe("");
+    });
+
+    it("the body scrolls instead, and Close stays a button", async () => {
+      const sheet = await opened();
+      for (const selector of [".lp-body", ".lp-x"]) {
+        drag(sheet.querySelector(selector)!, [[300, 0], [500, 400]]);
+        expect(dialog()).toBe(sheet);
+        expect(sheet.style.transform).toBe("");
+      }
+    });
   });
 
   it("Close in the sheet returns focus to the node", async () => {

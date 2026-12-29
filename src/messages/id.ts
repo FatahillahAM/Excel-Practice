@@ -70,6 +70,13 @@ export const id = {
     levelsPassedOf: (passed: number, total: number) => `${passed} dari ${total} level lulus`,
   },
 
+  /** The 404 page (9.8). */
+  notFound: {
+    title: "Halaman tidak ditemukan",
+    body: "Alamatnya salah, atau halamannya sudah tidak ada.",
+    toDashboard: "Ke Beranda",
+  },
+
   login: {
     title: "Masuk",
     intro: "Masuk untuk lanjut latihan.",
@@ -423,6 +430,8 @@ export const id = {
   materi: {
     row: (cards: number) => `Materi · ${cards} kartu`,
     sheetTitle: (item: string) => `Materi ${item}`,
+    /** Under the row above Start in the Level panel (9.8). */
+    beforeStart: "Bacaan singkat sebelum mulai. Tidak dinilai.",
     helper: "Bacaan singkat sebelum mulai. Tidak dinilai, dan bisa dibuka lagi waktu mengerjakan.",
     close: "Tutup",
     /** A card's link to its full lesson (5.8). */

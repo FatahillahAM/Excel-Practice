@@ -1,7 +1,7 @@
 ---
 title: "Pilihan bahasa di Settings"
 ticket: 9
-status: built
+status: done
 ---
 
 ## Rencana 9.9 (2026-12-29)

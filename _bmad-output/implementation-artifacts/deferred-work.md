@@ -56,7 +56,7 @@
 - source_plan: `_bmad-output/initiative-excel-practice/epic-percobaan-kiriman-file/story-tracer-start-l1-p1-unduh-finish-file-received-plan.md`
   summary: Delete `attempt-files/<id>/` when an attempt row is deleted (compensation path, profile cascade).
   evidence: 2.1 review; no Storage delete policy or cleanup job, files become unreachable.
-  status: moved — post-V1 backlog (initiative Notes): U7 defers `attempt-files` cleanup and keeps `submission-<n>` for regrading; no V1 epic owns a Storage delete policy (user decision 3.10) (sweep 3.10, 2026-11-19).
+  status: open — still in the post-V1 backlog (initiative Notes); no epic owns a Storage delete policy (sweep 9.8, 2026-12-29); was: moved — post-V1 backlog (initiative Notes): U7 defers `attempt-files` cleanup and keeps `submission-<n>` for regrading; no V1 epic owns a Storage delete policy (user decision 3.10) (sweep 3.10, 2026-11-19).
 - source_plan: `_bmad-output/initiative-excel-practice/epic-percobaan-kiriman-file/story-tracer-start-l1-p1-unduh-finish-file-received-plan.md`
   summary: ExamStatus polling/auto-download loop and the template trace on the deployed `/levels` function have no automated check.
   evidence: 2.1 verification-gap lens; needs a DOM harness (epic 4) and a post-build trace check.
@@ -132,7 +132,7 @@
 - source_plan: `_bmad-output/initiative-excel-practice/epic-penilaian-hasil-tips/story-kontrak-hint-dan-tips-snapshot-v2-konten-l01-p1-plan.md`
   summary: Every question needs 1–3 hints even when the level's `hintQuota` is 0 (the Ujian Akhir allows none).
   evidence: 3.4 review; revisit when the Ujian Akhir content is written (hints optional, or not stored, when the quota is 0).
-  status: moved — epic Ujian Akhir (only the final exam has quota 0; decide with its content) (sweep 3.10, 2026-11-19).
+  status: done — 7.4: with quota 0 no hints are required (`hintsRuleIssue` in `level-module.ts`); the final exam has none (sweep 9.8, 2026-12-29); was: moved — epic Ujian Akhir (only the final exam has quota 0; decide with its content) (sweep 3.10, 2026-11-19).
 - source_plan: `_bmad-output/initiative-excel-practice/epic-penilaian-hasil-tips/story-hint-dari-awal-sampai-akhir-plan.md`
   summary: Deploying the code before migration 20261113000001 breaks grading (`loadForGrading` counts `hint_reveals`: every load fails, U4 restarts, then `grading_failed`) and the hint group; only the AD-13 order (migration first) guards it.
   evidence: 3.5 review; no runtime fallback when the table is missing.
@@ -148,7 +148,7 @@
 - source_plan: `_bmad-output/initiative-excel-practice/epic-penilaian-hasil-tips/story-layar-results-isi-dan-varian-plan.md`
   summary: Browser-only behaviour of Results (scroll-snap, CSS smooth scroll, the stacked phone layout, `document.title` and focus on the `<h1>` after the exam screen's `router.replace`) has no automated test; jsdom tests stub the geometry.
   evidence: 3.6 review; there is no browser test layer — these are checked by hand in Production (plan › Verification).
-  status: moved — 3.11 (manual Production checks; no browser test layer) (sweep 3.10, 2026-11-19).
+  status: done — checked by hand on a laptop in Production (3.11); the phone layout, not shown then, opened at 360 px in both languages without overflow or cut-off text (sweep 9.8, 2026-12-29); was: moved — 3.11 (manual Production checks; no browser test layer) (sweep 3.10, 2026-11-19).
 - source_plan: `_bmad-output/initiative-excel-practice/epic-penilaian-hasil-tips/story-layar-results-isi-dan-varian-plan.md`
   summary: Excel terms inside wrong-answer reasons and Tip bodies (`SUMIFS`, `$A$1`) are not wrapped in `<code lang="en">` as in the mockup: the whole text is `lang="id"`.
   evidence: 3.6 review; stored reasons and Tips are plain strings — needs markup in the content contract or a tokenizer at render.
@@ -168,7 +168,7 @@
 - source_plan: `_bmad-output/initiative-excel-practice/epic-penilaian-hasil-tips/story-gerak-results-plan.md`
   summary: Browser-only Results motion has no automated test: the badge turn, the count-up (incl. the `@property` fallback), the Fire Effect's look, the scroll lift, and whether the Tailwind 3D utilities (`perspective-*`, `transform-3d`, `backface-hidden`, `rotate-y-180`) emit the expected CSS.
   evidence: 3.7 review; jsdom runs no CSS animation — tests cover the trigger attributes and `globals.test.ts` string checks; the rest is checked by hand in a browser (plan › Verification).
-  status: moved — 3.11 (manual browser checks, as the 3.6 browser-only entry) (sweep 3.10, 2026-11-19).
+  status: done — checked by hand in Production (3.11); under reduced motion no animation runs on Results (360 px check, sweep 9.8, 2026-12-29); was: moved — 3.11 (manual browser checks, as the 3.6 browser-only entry) (sweep 3.10, 2026-11-19).
 - source_plan: `_bmad-output/initiative-excel-practice/epic-penilaian-hasil-tips/story-gerak-results-plan.md`
   summary: Save-Data and `deviceMemory ≤ 4` keep the badge turn, count-up and Fire Effect; only the 3D scroll scene is dropped.
   evidence: 3.7 review; AD-12 limits only scenes on these signals (plan › Design Notes [ASSUMPTION]); revisit if low-end devices show jank.

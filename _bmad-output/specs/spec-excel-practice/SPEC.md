@@ -25,11 +25,11 @@ sources:
 
 ## Capabilities
 
-Fase: **V1** = build pertama; **Next** = build berikutnya (via `bmad-build`). Aturan per level, Test, dan Ujian Akhir: `level-curriculum.md`. Alur Exam: `exam-bridge.md`. Layar, state, dan teks: `EXPERIENCE.md`; tampilan: `DESIGN.md`; batas antar-bagian, stack, dan aturan konsistensi build: `ARCHITECTURE-SPINE.md`.
+Fase: **V1** = build pertama; **Next** = build berikutnya (via `bmad-build`). Sudah jadi di Production: semua CAP V1, CAP-13 (epic 6), dan CAP-14 (epic 7); tersisa CAP-15 (2026-12-29). Aturan per level, Test, dan Ujian Akhir: `level-curriculum.md`. Alur Exam: `exam-bridge.md`. Layar, state, dan teks: `EXPERIENCE.md`; tampilan: `DESIGN.md`; batas antar-bagian, stack, dan aturan konsistensi build: `ARCHITECTURE-SPINE.md`.
 
 - **CAP-1** (V1)
   - **intent:** User melihat peta 9 level + Ujian Akhir dan membuka level secara bertahap.
-  - **success:** Pada progres kosong hanya Level 1 yang bisa dimulai; lulus Test Level N membuka Level N+1; Level 5–9 dan Ujian Akhir tampil berlabel *Under Construction* dan tidak bisa dimulai; jalur sampingan (CAP-15) tampil sebagai satu node *Under Construction* di samping jalur utama; di V1, lulus Test Level 4 menampilkan "Level 4 complete! Level 5 is coming soon" tanpa membuka level baru.
+  - **success:** Pada progres kosong hanya Level 1 yang bisa dimulai; lulus Test Level N membuka Level N+1; level tanpa konten tampil berlabel *Under Construction* dan tidak bisa dimulai (sejak epic 6 dan 7 tidak ada lagi); Ujian Akhir terbuka setelah lulus Test Level 9; jalur sampingan (CAP-15) tampil sebagai satu node *Under Construction* di samping jalur utama; lulus Test level terakhir yang punya konten menampilkan kalimat penutup, tanpa membuka level baru.
 - **CAP-2** (V1)
   - **intent:** User menekan *Start* di web untuk latihan/Test dan mendapat file soal `.xlsm` baru yang dikerjakan di Excel desktop.
   - **success:** *Start* mengunduh `.xlsm` berisi sheet *Instructions* (skenario + perintah soal), data, dan tombol *Finish*, yang terbuka dan bisa dikerjakan di Excel 2021; waktu mulai tercatat di server.
@@ -65,10 +65,10 @@ Fase: **V1** = build pertama; **Next** = build berikutnya (via `bmad-build`). At
   - **success:** Test yang diselesaikan di laptop pribadi langsung terlihat (level terbuka, streak, rekor) saat web dibuka di PC kantor atau HP, dan sebaliknya; di HP user bisa melihat progres dan streak serta memasang freeze, sedangkan *Start* dan *Practice again* tidak membuat percobaan dan menampilkan pesan untuk memakai laptop.
 - **CAP-13** (Next)
   - **intent:** User berlatih Level 5–9 (Rapikan data, Rumus modern, Pivot, Lintas file, Summary) beserta Test-nya.
-  - **success:** Kelima level bisa dimainkan dengan alur Exam yang sama, skenario dibuat AI, dan label *Under Construction* hilang; file sumber Level 8 dikerjakan di folder lokal dan link-nya tetap jalan di laptop maupun PC kantor; PivotTable dinilai menurut `pivot-grading.md`; semua ini tanpa perubahan pada mesin Exam, penilaian, streak, atau UI peta level.
+  - **success:** Kelima level bisa dimainkan dengan alur Exam yang sama, skenario dari bank yang dibuat saat build, dan label *Under Construction* hilang; file sumber Level 8 dikerjakan di folder lokal dan link-nya tetap jalan di laptop maupun PC kantor; PivotTable dinilai menurut `pivot-grading.md`; semua ini tanpa perubahan pada mesin Exam, penilaian, streak, atau UI peta level.
 - **CAP-14** (Next)
   - **intent:** User mengerjakan Ujian Akhir — beberapa file data mentah menjadi laporan multi-sheet + Summary + Pivot dari file lain — untuk membuktikan kelulusan.
-  - **success:** Tiap percobaan memakai skenario yang dibuat saat itu juga dan data yang berbeda total dari percobaan sebelumnya; lolos = ≤60 menit, 0 hint, skor ≥90; sisa waktu tampil di layar percobaan; pada menit ke-60 file otomatis disimpan, dikirim, dan Excel ditutup, lalu percobaan dinyatakan selesai dan dinilai apa adanya; penghitung lolos naik hanya bila berturut-turut dan reset ke nol pada kegagalan; status *Lulus* muncul pada hitungan ke-5.
+  - **success:** Tiap percobaan memakai skenario dari bank (minimal 20) dan data baru dari generator, sehingga percobaan berturut-turut berbeda; lolos = ≤60 menit, 0 hint, skor ≥90; sisa waktu tampil di layar percobaan; pada menit ke-60 file otomatis disimpan, dikirim, dan Excel ditutup, lalu percobaan dinyatakan selesai dan dinilai apa adanya; penghitung lolos naik hanya bila berturut-turut dan reset ke nol pada kegagalan; status *Lulus* muncul pada hitungan ke-5.
 - **CAP-15** (Next)
   - **intent:** User berlatih co-authoring di OneDrive lewat jalur sampingan berisi latihan dan Tips.
   - **success:** Jalur sampingan tampil terpisah dari jalur level, berisi latihan dan kartu Tips, tanpa skor otomatis dan tanpa memengaruhi gerbang level.
@@ -95,15 +95,15 @@ Fase: **V1** = build pertama; **Next** = build berikutnya (via `bmad-build`). At
 
 - Semua latihan, Test, dan Ujian Akhir dikerjakan di Excel desktop asli; tidak ada spreadsheet simulasi di browser.
 - Hanya fungsi/fitur yang tersedia di Office 2021; fungsi khusus Microsoft 365 dilarang di kurikulum, perintah soal, hint, kartu Tips, dan kunci jawaban (daftar: `level-curriculum.md`).
-- Kunci jawaban dihitung program dari data hasil generator; AI hanya menulis cerita dan perintah soal, dan setiap skenario wajib terikat ke template/skema data generator (`content-generation.md`).
+- Kunci jawaban dihitung program dari data hasil generator; AI hanya menulis cerita dan perintah soal saat build, dan setiap skenario wajib terikat ke template/skema data generator (`content-generation.md`).
 - Penilaian hanya di server dengan satu set aturan; macro hanya menyimpan dan mengirim file. File yang sama = skor yang sama, apa pun jalurnya.
 - Jalur upload cadangan harus selalu berfungsi, karena macro dari file unduhan diblokir secara default dan PC kantor mungkin melarang macro.
 - Tidak ada instalasi aplikasi lokal di perangkat user (PC kantor kemungkinan memblokir instalasi).
 - Data dan skenario hanya dari domain kerja user: produksi, maintenance, kaizen, time study, kapasitas gudang.
 - Web app di-hosting dengan penyimpanan cloud, bukan localhost.
 - Level adalah modul konten: menambah level tidak boleh mengubah mesin Exam, penilaian, streak, atau UI peta level.
-- Kunci Claude API disimpan di server, tidak pernah di file Excel.
-- V1 dibatasi Level 1–4 + mesin Exam lengkap agar bisa dipakai berlatih selagi level berikutnya dibangun; V1 tidak memanggil AI saat runtime (skenario Level 1–4 dari bank yang dibuat saat build).
+- Aplikasi tidak memanggil AI saat runtime; tidak ada API key AI di server maupun di file Excel.
+- V1 dibatasi Level 1–4 + mesin Exam lengkap agar bisa dipakai berlatih selagi level berikutnya dibangun.
 - Bahasa: teks aplikasi (judul, tombol, label, pesan) ada dalam dua bahasa, Indonesia (awal) dan English, dipilih di Settings per perangkat; nama ikut berganti ("Ujian Akhir" = "Final Exam", "Materi" = "Lessons", nama level); perintah soal, keterangan, hint, Materi, dan kartu Tips masih dalam bahasa Indonesia santai; nama menu, fungsi, dan shortcut Excel ditulis persis seperti Excel berbahasa Inggris (`EXPERIENCE.md` › Voice and Tone).
 
 ## Non-goals
@@ -127,11 +127,11 @@ Fase: **V1** = build pertama; **Next** = build berikutnya (via `bmad-build`). At
 - Waktu percobaan dihitung dari *Start* (dicatat server) sampai file diterima server, sama untuk jalur macro dan upload.
 - Jatah hint berlaku per percobaan (latihan atau Test), bukan total seluruh percobaan di level itu.
 - Pengurangan per hint tetap 5 poin di semua level, jadi potongan maksimal 15 (Level 1–4), 10 (Level 5–7), 5 (Level 8–9).
-- Skenario Level 5–9 dibuat AI saat runtime via Claude API, sama seperti Ujian Akhir, bukan dari bank saat build. (CAP-13)
-- Semua file satu percobaan Level 8 dan Ujian Akhir diletakkan di folder kerja tetap dari CAP-16. (CAP-13, CAP-14)
-- Penutupan otomatis di menit ke-60 mengikuti aturan tombol *Finish*: Excel ditutup hanya bila tidak ada workbook lain yang terbuka. (CAP-14)
+- Skenario Level 5–9 dan Ujian Akhir berasal dari bank yang dibuat saat build, sama seperti Level 1–4; datanya diacak tiap percobaan (keputusan user, 2026-12-03 dan 2026-12-08). (CAP-13, CAP-14)
+- Percobaan Level 8 dan Ujian Akhir dikirim sebagai satu `.xlsm` berisi beberapa sheet data; peserta memindahkan tiap sheet ke file sendiri. Semua filenya diletakkan di folder kerja tetap dari CAP-16. (CAP-13, CAP-14)
+- Batas 60 menit dijaga timer VBA di file (Finish berjalan sendiri) dan server (`deadline_at`, toleransi 30 detik untuk kiriman yang sudah berjalan). Penutupan otomatis mengikuti aturan tombol *Finish*: Excel ditutup hanya bila tidak ada workbook lain yang terbuka. (CAP-14)
 - Ujian Akhir lewat jalur upload: server menutup percobaan di menit ke-60; upload sesudahnya ditolak dan percobaan dihitung tidak lolos. (CAP-14)
 
 ## Open Questions
 
-- (Next) Setujui penilaian Pivot berlapis di `pivot-grading.md`? Spike dengan file Office 2021 menentukan lapisan mana yang dipakai, sebelum Level 7 dibangun. (CAP-13, CAP-14)
+- Tidak ada. (Penilaian Pivot berlapis disetujui setelah spike 6.1, 2026-12-03; lihat `pivot-grading.md`.)
