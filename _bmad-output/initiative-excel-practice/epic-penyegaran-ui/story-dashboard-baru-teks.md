@@ -1,11 +1,13 @@
 # Teks 9.4: Dashboard baru
 
+Disetujui user, 2026-12-29.
+
 Hanya teks yang berbeda dari mockup 9.1 atau belum ada di sana. Teks lain mengikuti mockup yang sudah disetujui.
 `{…}` diisi otomatis, misalnya `{malam ini}` atau `{6}`.
 
-## Usulan perubahan pada teks yang sudah disetujui
+## Perubahan pada teks mockup
 
-| Sekarang | Usulan |
+| Sekarang | Disetujui |
 |---|---|
 | Semua level sudah lulus. Tinggal kejar 5 kali lolos Ujian Akhir. | Semua level sudah lulus. Tinggal kejar 5 kali lolos Ujian Akhir **berturut-turut**. |
 

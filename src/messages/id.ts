@@ -44,7 +44,7 @@ export const dashboardMessages = {
     frozen: "Hari ini pakai freeze, jadi streak tetap aman.",
     /** `next`: "Practice 4" or "Test". */
     done: (next: string | null) => (next === null ? "Mantap, streak aman hari ini." : `Mantap, streak aman hari ini. Mau lanjut ${next}?`),
-    finalExam: "Semua level sudah lulus. Tinggal kejar 5 kali lolos Ujian Akhir.",
+    finalExam: "Semua level sudah lulus. Tinggal kejar 5 kali lolos Ujian Akhir berturut-turut.",
   },
   /** Continue: practices still to do before the Test. */
   practicesToGo: (toGo: number, level: number) => `Tinggal ${toGo} latihan lagi, lalu Test Level ${level} terbuka.`,

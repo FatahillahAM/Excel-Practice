@@ -1,7 +1,7 @@
 ---
 title: "Dashboard baru"
 ticket: 4
-status: in-progress
+status: built
 ---
 
 ## Rencana 9.4 (2026-12-29)
@@ -17,3 +17,11 @@ Keputusan user:
 1. Waktu latihan: maksimal 60 menit per percobaan; Records tidak berubah.
 2. Latihan yang sedang berjalan menggantikan kartu Continue.
 3. Streak chip + popover di header semua halaman.
+
+## Hasil build (2026-12-29)
+
+- Dashboard: sapaan + jam, Continue / latihan berjalan, streak (minggu, 4 minggu, terpanjang, milestone, freeze), 3 statistik, progres per level, Ujian Akhir, Tip harian; streak chip + popover di header semua halaman. LevelPath dan StreakHero dihapus.
+- Aturan: milestone setelah 100 tiap 100 hari; delta skor butuh 20 percobaan berskor; Practices done menghitung semua percobaan dinilai; waktu latihan maksimal 60 menit per percobaan.
+- Review: refresh setelah laptop tidur lewat tengah malam, hitung mundur popover, satu `now` per request, tata letak streak 3 digit, `aria-current`; bar milestone dikembalikan ke oranye sesuai mockup.
+- Teks disetujui user (`story-dashboard-baru-teks.md`), termasuk tambahan "berturut-turut".
+- tsc, lint bersih; vitest 3208 lulus, 162 dilewati (tes kontrak DB berjalan di CI). Tanpa migrasi.

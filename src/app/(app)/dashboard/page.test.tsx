@@ -179,7 +179,7 @@ describe("Dashboard", () => {
     mocks.loadStreak.mockResolvedValue(streakOverview({ gradedDays: ["2026-11-19"], freezes: [], now, zone }));
     const html = await render();
     expect(html).toContain("9 of 9 levels passed · Ujian Akhir open");
-    expect(html).toContain("Semua level sudah lulus. Tinggal kejar 5 kali lolos Ujian Akhir.");
+    expect(html).toContain("Semua level sudah lulus. Tinggal kejar 5 kali lolos Ujian Akhir berturut-turut.");
     expect(html.match(/2\/5 passes in a row/g)).toHaveLength(2);
     const ids = [...html.matchAll(/ id="([^"]+)"/g)].map((match) => match[1]).filter((id) => !/^[BSP]:/.test(id));
     expect(ids).toHaveLength(new Set(ids).size);
