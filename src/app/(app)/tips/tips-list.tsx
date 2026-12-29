@@ -1,56 +1,59 @@
 import { redirect } from "next/navigation";
 import { loginRedirectPath } from "@/adapters/supabase/auth-rules";
+import { EmptyBox } from "@/components/pages/empty-box";
+import { dailyTips } from "@/core/progress";
 import { shellMessages } from "@/messages/id";
+import { SectionFailed } from "../dashboard/section-failed";
+import { loadToday } from "../progress";
+import { FeaturedTip } from "./featured-tip";
 import { loadTips } from "./load-tips";
-import { TipsCollectionView } from "./tips-collection-view";
+import { TipsCollectionView, TipsHeader } from "./tips-collection-view";
 
-const CARD = "flex flex-col gap-2 rounded-lg border border-border bg-card p-4";
-const LINK = "font-bold text-primary underline-offset-4 hover:underline";
-
-/** Server part of `/tips`: session, read, and the failed / empty states. */
+/** Server part of `/tips`: session, read, the Tip of the day, and the failed / empty states. */
 export async function TipsList() {
-  const loaded = await loadTips();
+  const [loaded, today] = await Promise.all([loadTips(), loadToday()]);
   if (loaded.status === "login") redirect(loginRedirectPath("/tips", ""));
   if (loaded.status === "failed") {
     return (
-      <div className={`${CARD} w-full lg:max-w-[400px]`}>
-        <p role="alert" lang="id">
-          {shellMessages.firstLoadFailed}
-        </p>
-        {/* A full reload, as the other first-load alerts do. */}
-        <a href="/tips" className={LINK}>
-          Try again
-        </a>
-      </div>
+      <>
+        <TipsHeader />
+        <SectionFailed href="/tips" />
+      </>
     );
   }
   if (loaded.tips.length === 0) {
     return (
-      <p data-slot="tips-empty">
-        <span lang="id">{shellMessages.tipsEmpty}</span>{" "}
-        <a href="/dashboard" className={LINK}>
-          Go to Dashboard
-        </a>
-      </p>
+      <>
+        <TipsHeader />
+        <EmptyBox message={shellMessages.tipsEmpty} data-slot="tips-empty">
+          <a href="/dashboard" className="pg-link pg-tap">
+            Go to Dashboard
+          </a>
+        </EmptyBox>
+      </>
     );
   }
-  return <TipsCollectionView tips={loaded.tips} />;
+  const [daily] = dailyTips(loaded.tips, today, 1);
+  return <TipsCollectionView tips={loaded.tips} featured={<FeaturedTip entry={daily} />} />;
 }
-
-const GRID = "grid w-full grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3";
 
 export function TipsSkeleton() {
   return (
-    <div aria-hidden="true" data-slot="tips-skeleton" className="flex w-full flex-col gap-4">
-      <div className="flex flex-wrap gap-3">
-        <div className="h-10 w-40 rounded-md bg-muted" />
-        <div className="h-10 w-64 max-w-full rounded-md bg-muted" />
+    <>
+      <TipsHeader>
+        <div aria-hidden="true" className="pg-tools">
+          <div className="h-11 w-[380px] max-w-full rounded-md bg-muted" />
+        </div>
+      </TipsHeader>
+      <div aria-hidden="true" data-slot="tips-skeleton" className="flex flex-col gap-5">
+        <div className="h-[158px] rounded-[20px] bg-muted" />
+        <div className="h-9 w-full max-w-[560px] rounded-full bg-muted" />
+        <div className="tp-grid">
+          {[0, 1, 2, 3, 4, 5].map((i) => (
+            <div key={i} className="h-[220px] rounded-lg bg-muted" />
+          ))}
+        </div>
       </div>
-      <div className={GRID}>
-        {[0, 1, 2, 3, 4, 5].map((i) => (
-          <div key={i} className="h-40 rounded-lg bg-muted" />
-        ))}
-      </div>
-    </div>
+    </>
   );
 }

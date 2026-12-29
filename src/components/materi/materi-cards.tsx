@@ -1,8 +1,9 @@
 import Link from "next/link";
-import { Fragment } from "react";
+import { Fragment, type ReactNode } from "react";
 import { shortcutKeys } from "@/components/results/outcome";
 import { Kbd } from "@/components/ui/kbd";
 import { lessonPath, materiSegments, resolveLessonRef, type MateriCard } from "@/core/content/level-module";
+import { matchRanges } from "@/core/content/search";
 import { materiMessages } from "@/messages/id";
 import { ArrowRight } from "lucide-react";
 
@@ -28,21 +29,50 @@ export function Keys({ shortcut, className }: { shortcut: string; className?: st
   );
 }
 
-/** Materi text with its inline markup: `` `…` `` as `<code lang="en">`, `[[…]]` as `<kbd>` keys. */
-export function MateriText({ text }: { text: string }) {
+/** `text` with the parts in `marks` (`[start, end)` places counted from `offset`) as `<mark>`. */
+function Marked({ text, offset, marks }: { text: string; offset: number; marks: readonly (readonly [number, number])[] }) {
+  const parts: ReactNode[] = [];
+  let last = 0;
+  for (const mark of marks) {
+    const start = Math.max(mark[0] - offset, last);
+    const end = Math.min(mark[1] - offset, text.length);
+    if (end <= start) continue;
+    parts.push(text.slice(last, start), <mark key={start}>{text.slice(start, end)}</mark>);
+    last = end;
+  }
   return (
     <>
-      {materiSegments(text).map((segment, i) =>
-        segment.kind === "text" ? (
-          <Fragment key={i}>{segment.value}</Fragment>
-        ) : segment.kind === "code" ? (
-          <code key={i} lang="en" className={CODE}>
-            {segment.value}
-          </code>
-        ) : (
-          <Keys key={i} shortcut={segment.value} />
-        ),
-      )}
+      {parts}
+      {text.slice(last)}
+    </>
+  );
+}
+
+/**
+ * Materi text with its inline markup: `` `…` `` as `<code lang="en">`,
+ * `[[…]]` as `<kbd>` keys. `query` marks what a search matched, across the
+ * markup (a key is marked whole).
+ */
+export function MateriText({ text, query = "" }: { text: string; query?: string }) {
+  const segments = materiSegments(text);
+  const marks = matchRanges(segments.map((segment) => segment.value).join(""), query);
+  return (
+    <>
+      {segments.map((segment, i) => {
+        const offset = segments.slice(0, i).reduce((sum, before) => sum + before.value.length, 0);
+        const value = <Marked text={segment.value} offset={offset} marks={marks} />;
+        if (segment.kind === "text") return <Fragment key={i}>{value}</Fragment>;
+        if (segment.kind === "code") {
+          return (
+            <code key={i} lang="en" className={CODE}>
+              {value}
+            </code>
+          );
+        }
+        const keys = <Keys shortcut={segment.value} />;
+        const hit = marks.some(([start, end]) => start < offset + segment.value.length && end > offset);
+        return hit ? <mark key={i}>{keys}</mark> : <Fragment key={i}>{keys}</Fragment>;
+      })}
     </>
   );
 }

@@ -36,7 +36,7 @@ vi.mock("@/adapters/supabase/profiles", () => ({ readTimeZone: mocks.readTimeZon
 
 import { listFinalExamAttempts, listItemDurations, listProgressAttempts, listRecordAttempts, type FinalExamAttemptRow } from "@/adapters/supabase/attempts";
 import { PRACTICE_85, SCORE_79 } from "@/core/grading/__fixtures__/results";
-import { loadCurriculumSummary, loadFinalExamAttemptStanding, loadFinalExamStanding, loadLevelMap, loadNewRecord, loadRecords, loadStats, loadStreak, loadTimeZone } from "./progress";
+import { loadCurriculumSummary, loadFinalExamAttemptStanding, loadFinalExamStanding, loadLevelMap, loadNewRecord, loadRecords, loadStats, loadStreak, loadTimeZone, loadToday } from "./progress";
 
 const NOW = new Date("2026-11-19T13:00:00Z"); // 20:00 in Jakarta, Thursday
 const logged = () => vi.mocked(console.error).mock.calls.map((c) => JSON.parse(c[0] as string));
@@ -146,6 +146,20 @@ describe("loadTimeZone", () => {
   });
 });
 
+describe("loadToday", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("the date in the profile's zone, in Jakarta without one", async () => {
+    vi.useFakeTimers({ now: new Date("2026-11-19T16:30:00Z"), toFake: ["Date"] });
+    mocks.readTimeZone.mockResolvedValue({ ok: true, timeZone: "Asia/Makassar" });
+    expect(await loadToday()).toBe("2026-11-20");
+    mocks.readTimeZone.mockResolvedValue({ ok: false });
+    expect(await loadToday()).toBe("2026-11-19");
+  });
+});
+
 describe("loadRecords", () => {
   const row = (id: string, itemId: string, score: unknown, startedAt: string, receivedAt: string) => ({ id, itemId, score, startedAt, receivedAt });
 
@@ -154,7 +168,7 @@ describe("loadRecords", () => {
     vi.mocked(listRecordAttempts).mockReset();
   });
 
-  it("derives records from the narrow read, in the profile's zone; drops a bad score; logs orphan items", async () => {
+  it("derives records from the narrow read, in the profile's zone; drops a bad score; leaves out and logs orphan items", async () => {
     vi.mocked(listRecordAttempts).mockResolvedValue({
       ok: true,
       value: [
@@ -167,6 +181,8 @@ describe("loadRecords", () => {
     const view = await loadRecords();
     if (view === "failed") throw new Error("failed");
     expect(view.records.get("L01-P1")).toMatchObject({ attemptId: "b", seconds: 240, score: 70 });
+    expect([...view.records.keys()]).toEqual(["L01-P1"]);
+    expect(view.newest).toMatchObject({ record: { attemptId: "b" }, previousSeconds: 300 });
     expect(view.timeZone).toBe("Asia/Jakarta");
     expect(view.progress).toHaveLength(9);
     expect(logged()).toContainEqual({ event: "records.orphan_items", itemIds: ["L99-P1"] });
@@ -186,6 +202,7 @@ describe("loadRecords", () => {
     const view = await loadRecords();
     if (view === "failed") throw new Error("failed");
     expect(view.records.size).toBe(0);
+    expect(view.newest).toBeNull();
     expect(listRecordAttempts).not.toHaveBeenCalled();
   });
 

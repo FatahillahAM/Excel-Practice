@@ -30,7 +30,9 @@ const ON_PHONE_SHOWN = "hidden [@media(pointer:coarse)_and_(max-width:1023px)]:f
  * attempt", as the `blocked` slot does. `fullWidth` fills its container at every width
  * (Level Detail Panel foot). `text` replaces "Start {label}" ("Start Test",
  * "Try the Test again", "Practice again"); `variant="secondary"` is the
- * quieter row button; `reasonId` points at a lock caption rendered elsewhere
+ * quieter row button; `variant="icon"` is the Records row's icon button,
+ * named "{text}, {label}", which a phone does not get at all; its parts are
+ * laid out by the row (`.rc-row`); `reasonId` points at a lock caption rendered elsewhere
  * (the panel shows it once) instead of this control's own; `idBase` keeps the
  * element ids unique where one page shows the same item twice. On a phone
  * (`PHONE_QUERY`) the form is hidden by CSS and a look-alike button shows
@@ -52,7 +54,7 @@ export function StartControl({
   lock?: StartLock;
   fullWidth?: boolean;
   text?: string;
-  variant?: "primary" | "secondary";
+  variant?: "primary" | "secondary" | "icon";
   reasonId?: string;
   idBase?: string;
 }) {
@@ -71,16 +73,18 @@ export function StartControl({
   const messageId = `${idBase}-message`;
   const lockId = reasonId ?? `${idBase}-lock`;
   const phoneId = `${idBase}-phone`;
-  const Icon = variant === "secondary" ? RotateCcw : Play;
+  const iconOnly = variant === "icon";
+  const Icon = variant === "primary" ? Play : RotateCcw;
   const caption = text ?? `Start ${label}`;
   const width = cn("w-full", !fullWidth && "sm:w-auto sm:self-start");
   const look = cn(
     "inline-flex cursor-pointer items-center justify-center gap-2 rounded-md font-bold",
-    variant === "primary" ? "h-11 px-[18px]" : "h-9 px-3 text-sm",
+    variant === "primary" ? "h-11 px-[18px]" : iconOnly ? "rc-again pg-tap rounded-[10px]" : "h-9 px-3 text-sm",
   );
+  const iconName = pending ? "Starting…" : label === undefined ? caption : `${caption}, ${label}`;
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className={iconOnly ? "contents" : "flex flex-col gap-2"}>
       <form
         action={lock ? undefined : formAction}
         onSubmit={lock ? (event) => event.preventDefault() : undefined}
@@ -94,10 +98,13 @@ export function StartControl({
           aria-disabled={lock ? true : undefined}
           onClick={lock ? (event) => event.preventDefault() : undefined}
           aria-describedby={lock ? `${lockId} ${messageId}` : messageId}
+          aria-label={iconOnly ? iconName : undefined}
+          title={iconOnly ? (lock?.reason ?? caption) : undefined}
           className={cn(
             look,
-            width,
-            "mb-1 transition-[transform,box-shadow,opacity] disabled:cursor-not-allowed",
+            !iconOnly && width,
+            !iconOnly && "mb-1",
+            "transition-[transform,box-shadow,opacity] disabled:cursor-not-allowed",
             lock
               ? "mb-0 cursor-not-allowed bg-muted text-muted-foreground"
               : variant === "primary"
@@ -106,29 +113,31 @@ export function StartControl({
           )}
         >
           <Icon aria-hidden="true" className={cn("size-4", variant === "primary" && "fill-current stroke-none")} />
-          {pending ? "Starting…" : caption}
+          {iconOnly ? null : pending ? "Starting…" : caption}
         </button>
       </form>
-      <div data-slot="phone-start" className={cn("flex-col gap-2", ON_PHONE_SHOWN)}>
-        <button
-          type="button"
-          onClick={lock ? undefined : () => setPhoneTapped(true)}
-          aria-disabled={lock ? true : undefined}
-          aria-describedby={lock ? lockId : phoneId}
-          className={cn(
-            look,
-            width,
-            "min-h-11",
-            lock ? "cursor-not-allowed bg-muted text-muted-foreground" : "border border-border bg-card text-foreground",
-          )}
-        >
-          <Icon aria-hidden="true" className={cn("size-4", variant === "primary" && "fill-current stroke-none")} />
-          {caption}
-        </button>
-        <div id={phoneId} role="status" aria-live="polite" lang="id" className="text-xs leading-[1.4] font-medium empty:hidden">
-          {phoneTapped ? phoneStartMessage : null}
+      {!iconOnly && (
+        <div data-slot="phone-start" className={cn("flex-col gap-2", ON_PHONE_SHOWN)}>
+          <button
+            type="button"
+            onClick={lock ? undefined : () => setPhoneTapped(true)}
+            aria-disabled={lock ? true : undefined}
+            aria-describedby={lock ? lockId : phoneId}
+            className={cn(
+              look,
+              width,
+              "min-h-11",
+              lock ? "cursor-not-allowed bg-muted text-muted-foreground" : "border border-border bg-card text-foreground",
+            )}
+          >
+            <Icon aria-hidden="true" className={cn("size-4", variant === "primary" && "fill-current stroke-none")} />
+            {caption}
+          </button>
+          <div id={phoneId} role="status" aria-live="polite" lang="id" className="text-xs leading-[1.4] font-medium empty:hidden">
+            {phoneTapped ? phoneStartMessage : null}
+          </div>
         </div>
-      </div>
+      )}
       {lock && !reasonId && (
         <p id={lockId} className="text-xs leading-[1.4] font-medium text-muted-foreground">
           {lock.reason}
@@ -140,7 +149,7 @@ export function StartControl({
           )}
         </p>
       )}
-      <div id={messageId} role="alert" className="min-h-5 text-xs leading-[1.4] font-medium">
+      <div id={messageId} role="alert" className={cn("text-xs leading-[1.4] font-medium", iconOnly ? "col-span-full" : "min-h-5")}>
         {state.status === "error" && (
           <span lang="id" className="text-destructive">
             {startMessages[state.error]}
@@ -170,7 +179,7 @@ export function StartControl({
 }
 
 /** "Go to the attempt": the exam screen of the attempt in progress. */
-function AttemptLink({ attemptId }: { attemptId: string }) {
+export function AttemptLink({ attemptId }: { attemptId: string }) {
   return (
     <a href={`/exam/${attemptId}`} className="font-bold text-primary underline-offset-4 hover:underline">
       Go to the attempt

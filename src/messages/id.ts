@@ -23,14 +23,35 @@ export const shellMessages = {
   recordsEmpty: "Belum ada rekor. Selesaikan latihan dari Dashboard dulu, ya.",
   /** Tips & Tricks with no Tip yet: one line, with a link to Dashboard (illustrative). */
   tipsEmpty: "Belum ada Tips. Selesaikan latihan dari Dashboard dulu, ya.",
-  /** Tips & Tricks: the level filter and/or search match no card (illustrative). */
-  tipsNoMatch: (level: number | null, query: string): string => {
-    const q = query.trim();
-    if (q !== "") return level === null ? `Nggak ada Tips yang cocok dengan "${q}".` : `Nggak ada Tips Level ${level} yang cocok dengan "${q}".`;
-    return level === null ? "Belum ada Tips — selesaikan latihan dulu, ya." : `Belum ada Tips untuk Level ${level} — selesaikan latihan dulu, ya.`;
-  },
   /** Settings › Saved / error (illustrative). */
   preferenceSaveFailed: "Pengaturan belum tersimpan. Coba lagi, ya.",
+} as const;
+
+/** Tips & Tricks (9.5, mockup `refresh/pages.html`). */
+export const tipsMessages = {
+  intro: "Semua Tips dari latihan yang sudah kamu kerjakan, siap dibaca ulang.",
+  /** No card matches. `group`: "Level 3" or "Ujian Akhir"; `null` for all. A search or a shortcut is always set: every level chip has Tips. */
+  noMatch: (group: string | null, shortcut: string | null, query: string): string => {
+    const tips = `Nggak ada Tips${group === null ? "" : ` ${group}`}${shortcut === null ? "" : ` dengan shortcut ${shortcut}`}`;
+    const q = query.trim();
+    return q === "" ? `${tips}.` : `${tips} yang cocok dengan "${q}".`;
+  },
+} as const;
+
+/** Records (9.5, mockup `refresh/pages.html`). */
+export const recordsMessages = {
+  intro: "Waktu tercepat per latihan. Kalahkan rekormu sendiri, nilainya nggak harus 100.",
+  today: "Hari ini",
+  yesterday: "Kemarin",
+  /** Under the newest record: when, and by how much ("1:12") it beat the item's record before it. */
+  newestFaster: (when: string, by: string) => `${when} · lebih cepat ${by} dari sebelumnya`,
+  newestFirst: (when: string) => `${when} · rekor pertama`,
+  /** The Ujian Akhir card without a record. */
+  finalExam: {
+    locked: "Belum ada rekor. Ujian Akhir terbuka setelah Test Level 9 lulus.",
+    active: "Belum ada rekor. Ujian Akhir sudah terbuka, tinggal dicoba.",
+    under_construction: "Belum ada rekor. Ujian Akhir masih dibangun.",
+  },
 } as const;
 
 /** The Dashboard (9.4): the line under the title and the cards' explanations (mockup `refresh/dashboard.html`). */
@@ -180,6 +201,14 @@ export const materiMessages = {
   helper: "Bacaan singkat sebelum mulai. Tidak dinilai, dan bisa dibuka lagi waktu mengerjakan.",
   /** A card's link to its full lesson (5.8). */
   readLesson: "Baca materi lengkap",
+  /** The Materi page (9.5): intro, what the strip offers, and a search or level without a topic. */
+  intro: "Pelajaran lengkap per topik, dari dasar. Boleh dibaca kapan saja, urut atau lompat.",
+  /** Up next. `before`: "Practice 4" or "Test Level 6"; `otherLevel`: the topic's level when it is not the active one. */
+  upNext: (before: string, otherLevel: number | null) =>
+    otherLevel === null ? `Cocok dibaca sebelum ${before}.` : `Topik dari Level ${otherLevel}, cocok dibaca sebelum ${before}.`,
+  /** Review today: every level is passed. */
+  review: "Semua level sudah lulus. Baca ulang satu topik per hari biar tetap ingat.",
+  noMatch: "Nggak ada topik yang cocok. Coba kata lain, ya.",
   /** The Materi pages (5.8): title, previous and next lesson. */
   pageTitle: "Materi",
   previous: "Sebelumnya",

@@ -1,5 +1,7 @@
 import type { Result, Tip } from "@/core/grading/result";
-import { plainText } from "@/core/content/rich-text";
+import { FINAL_EXAM_ITEM_ID } from "@/core/content/final-exam-module";
+import { searchForm } from "@/core/content/search";
+import { dailyOrder } from "./daily";
 
 /** One stored attempt whose Result already passed `resultSchema`; given newest first (`started_at desc, id desc`, the database's order). */
 export interface TipSourceRow {
@@ -18,8 +20,13 @@ export interface CollectedTip {
   levelNumber: number | null;
 }
 
+/** Where a Tip is filed: a level's number, or the Ujian Akhir. */
+export type TipGroup = number | "final";
+
 export interface TipFilter {
-  level: number | "all";
+  level: TipGroup | "all";
+  /** One shortcut as written on the Tip (`Ctrl+T`); `null` for any. */
+  shortcut: string | null;
   query: string;
 }
 
@@ -45,48 +52,47 @@ export function tipsCollection(rows: readonly TipSourceRow[], levelOf: (itemId: 
   return out;
 }
 
-/** Search form: Excel-term backticks dropped (`plainText`), marks stripped (NFD), inner whitespace collapsed, trimmed, lower case in `id-ID`. */
-function normalize(text: string): string {
-  return plainText(text).normalize("NFD").replace(/\p{M}+/gu, "").replace(/\s+/g, " ").trim().toLocaleLowerCase("id-ID");
+/** The Tip's level, `"final"` when it comes from the Ujian Akhir, `null` when its item is not in the registry. */
+export function tipGroup({ itemId, levelNumber }: Pick<CollectedTip, "itemId" | "levelNumber">): TipGroup | null {
+  return itemId === FINAL_EXAM_ITEM_ID ? "final" : levelNumber;
 }
 
-/** Level filter AND search (title, body, any shortcut; see `normalize`). */
+/** Level filter AND shortcut (exact) AND search (title, body, any shortcut; see `searchForm`). */
 export function filterTips(tips: readonly CollectedTip[], filter: TipFilter): CollectedTip[] {
-  const query = normalize(filter.query);
-  return tips.filter(({ tip, levelNumber }) => {
-    if (filter.level !== "all" && levelNumber !== filter.level) return false;
+  const query = searchForm(filter.query);
+  return tips.filter((entry) => {
+    const { tip } = entry;
+    if (filter.level !== "all" && tipGroup(entry) !== filter.level) return false;
+    if (filter.shortcut !== null && !tip.shortcuts.includes(filter.shortcut)) return false;
     if (query === "") return true;
-    return [tip.title, tip.body, ...tip.shortcuts].some((text) => normalize(text).includes(query));
+    return [tip.title, tip.body, ...tip.shortcuts].some((text) => searchForm(text).includes(query));
   });
 }
 
-/** The levels that have at least one card, ascending (cards without a level are left out). */
-export function tipLevels(tips: readonly CollectedTip[]): number[] {
-  const levels = new Set<number>();
-  for (const { levelNumber } of tips) if (levelNumber !== null) levels.add(levelNumber);
-  return [...levels].sort((a, b) => a - b);
+/** The groups that have at least one Tip, with how many: levels ascending, then the Ujian Akhir (Tips without a group are left out). */
+export function tipGroups(tips: readonly CollectedTip[]): { group: TipGroup; count: number }[] {
+  const counts = new Map<TipGroup, number>();
+  for (const entry of tips) {
+    const group = tipGroup(entry);
+    if (group !== null) counts.set(group, (counts.get(group) ?? 0) + 1);
+  }
+  const order = (group: TipGroup) => (group === "final" ? Infinity : group);
+  return [...counts].map(([group, count]) => ({ group, count })).sort((a, b) => order(a.group) - order(b.group));
 }
 
-/** A stable 32-bit hash of `text` (FNV-1a with a final mix). */
-function hash(text: string): number {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
-  h = Math.imul(h ^ (h >>> 16), 0x85ebca6b);
-  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
-  return (h ^ (h >>> 16)) >>> 0;
+/** Every shortcut on the given Tips, the one on most Tips first, then by name. */
+export function tipShortcuts(tips: readonly CollectedTip[]): string[] {
+  const counts = new Map<string, number>();
+  for (const { tip } of tips) for (const shortcut of new Set(tip.shortcuts)) counts.set(shortcut, (counts.get(shortcut) ?? 0) + 1);
+  return [...counts].sort(([a, countA], [b, countB]) => countB - countA || (a < b ? -1 : 1)).map(([shortcut]) => shortcut);
 }
 
 /**
  * The Tip of the day (`[0]`) and the ones "Another tip" goes through, at most
- * `limit`: the Tips ordered by a hash of the local date and their id. The same
- * date gives the same order whatever the collection's order, and a Tip
- * collected during the day rarely takes the first place. `[]` without Tips
- * (nothing is made up: the Dashboard then says there are none yet).
+ * `limit`, in the date's order (`dailyOrder`): the Dashboard and /tips show
+ * the same one. `[]` without Tips (nothing is made up: the Dashboard then
+ * says there are none yet).
  */
 export function dailyTips(tips: readonly CollectedTip[], date: string, limit = Infinity): CollectedTip[] {
-  return tips
-    .map((entry) => ({ entry, rank: hash(`${date}|${entry.tip.id}`) }))
-    .sort((a, b) => a.rank - b.rank || (a.entry.tip.id < b.entry.tip.id ? -1 : 1))
-    .slice(0, limit)
-    .map(({ entry }) => entry);
+  return dailyOrder(tips, date, (entry) => entry.tip.id).slice(0, limit);
 }

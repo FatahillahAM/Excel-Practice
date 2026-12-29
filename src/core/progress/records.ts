@@ -55,6 +55,35 @@ export function records(attempts: readonly GradedAttempt[]): Map<string, ItemRec
   return best;
 }
 
+/** The record set last, for the Records hero. */
+export interface NewestRecord {
+  record: ItemRecord;
+  /** The item's best time before it (always slower), `null` when it is the item's first timed attempt. */
+  previousSeconds: number | null;
+}
+
+/** The newest of the records `best` (`records(attempts)`, or part of it), by `received_at` then `id`; `null` without one. */
+export function newestRecord(best: ReadonlyMap<string, ItemRecord>, attempts: readonly GradedAttempt[]): NewestRecord | null {
+  const all = attempts.map(timed).filter((entry): entry is Timed => entry !== null).sort(earlier);
+  const newest = all.findLast((entry) => best.get(entry.attempt.itemId)?.attemptId === entry.attempt.id);
+  if (!newest) return null;
+  const before = all.filter((entry) => entry.attempt.itemId === newest.attempt.itemId && earlier(entry, newest) < 0);
+  return {
+    record: best.get(newest.attempt.itemId)!,
+    previousSeconds: before.length === 0 ? null : Math.min(...before.map((entry) => entry.seconds)),
+  };
+}
+
+/** The record with the best time, of any item and score; the earlier attempt on a tie. */
+export function fastestRecord(list: readonly ItemRecord[]): ItemRecord | null {
+  let best: ItemRecord | null = null;
+  for (const record of list) {
+    const faster = best === null || record.seconds < best.seconds;
+    if (faster || (record.seconds === best!.seconds && Date.parse(record.receivedAt) < Date.parse(best!.receivedAt))) best = record;
+  }
+  return best;
+}
+
 /**
  * "New record" on Results: `attemptId` is strictly faster than every earlier
  * timed graded attempt of the same item ("earlier" by `received_at`, then

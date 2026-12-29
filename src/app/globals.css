@@ -1052,6 +1052,133 @@
 }
 /* ---- end Dashboard ---- */
 
+/* ---- Pages (9.5; DESIGN.md › Penyegaran UI › Page patterns) ----
+ * `pg-*` shared by the pages (`components/pages`): header card, search,
+ * filter chips, empty box. `mt-*` Materi, `rc-*` Records, `tp-*` Tips.
+ */
+@layer components {
+  .pg { display: flex; min-width: 0; flex-direction: column; gap: 20px; }
+  .pg-head { container-type: inline-size; position: relative; overflow: hidden; padding: 24px; border: 1px solid var(--border); border-radius: 24px; background: radial-gradient(ellipse 60% 140% at 100% 0%, var(--glow-soft), transparent 60%), var(--card); }
+  .pg-head::after { content: ""; position: absolute; inset: 0; background: linear-gradient(var(--border) 1px, transparent 1px) 0 0 / 30px 30px, linear-gradient(90deg, var(--border) 1px, transparent 1px) 0 0 / 30px 30px; opacity: 0.3; -webkit-mask: linear-gradient(90deg, transparent 35%, #000); mask: linear-gradient(90deg, transparent 35%, #000); pointer-events: none; }
+  .pg-head > * { position: relative; z-index: 1; }
+  .pg-head > .pg-art { position: absolute; top: 50%; right: 28px; display: flex; align-items: flex-end; gap: 10px; translate: 0 -50%; }
+  @container (max-width: 760px) { .pg-art { visibility: hidden; } }
+  .pg-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 16px; }
+  .pg-search { display: flex; flex: 1; align-items: center; gap: 8px; min-width: 220px; max-width: 380px; height: 44px; padding: 0 12px; border: 1px solid var(--input-border); border-radius: 12px; background: var(--card); }
+  .pg-search:focus-within { outline: 2px solid var(--ring); outline-offset: 2px; }
+  .pg-search input { flex: 1; min-width: 0; height: 100%; background: transparent; outline: none; }
+  .pg-search input::placeholder { color: var(--muted-foreground); opacity: 1; }
+  .pg-pill { padding: 4px 10px; border-radius: 999px; background: var(--muted); color: var(--muted-foreground); font-size: 12px; font-weight: 700; line-height: 1.4; white-space: nowrap; }
+  /* The padding keeps the chips' focus ring and touch area inside the box that scrolls. */
+  .pg-chips { display: flex; flex-wrap: wrap; gap: 8px 6px; min-width: 0; margin: -6px; padding: 6px; }
+  .pg-chip { position: relative; display: inline-flex; flex: none; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border: 1px solid var(--border); border-radius: 999px; background: var(--card); color: var(--muted-foreground); font-size: 13px; font-weight: 700; white-space: nowrap; cursor: pointer; transition: transform 0.2s var(--ease-bouncy), background 0.2s, color 0.2s; }
+  .pg-chip:hover { color: var(--foreground); transform: translateY(-1px); }
+  .pg-chip[aria-pressed="true"] { border-color: var(--foreground); background: var(--foreground); color: var(--background); }
+  .pg-chip-n { font: 700 11px var(--font-mono); }
+  .pg-link { position: relative; font-weight: 700; color: var(--primary); text-underline-offset: 4px; cursor: pointer; }
+  .pg-link:hover { text-decoration: underline; }
+  .pg-empty { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 32px; border: 1.5px dashed var(--input-border); border-radius: 20px; color: var(--muted-foreground); text-align: center; overflow-wrap: anywhere; }
+  /* Touch: at least 44 px high to the finger, whatever the control's own height. */
+  @media (pointer: coarse) {
+    .pg-tap { position: relative; }
+    .pg-tap::after { content: ""; position: absolute; inset: calc((100% - 44px) / 2) -3px; }
+    .rc-again::after { inset: -5px; }
+  }
+  /* Materi. */
+  .mt-up { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 16px; align-items: center; min-height: 99px; padding: 16px 18px; border: 1px solid var(--glow); border-radius: 18px; background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 70%, var(--card)), var(--card)); transition: transform 0.25s var(--ease-bouncy); }
+  a.mt-up:hover { transform: translateY(-2px); }
+  .mt-up-wait { border-color: transparent; background: var(--muted); }
+  .mt-read { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px; border: 1px solid var(--input-border); border-radius: 10px; background: var(--card); font-size: 13px; font-weight: 700; }
+  .mt-up:hover .mt-read { background: var(--muted); }
+  .mt-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: start; }
+  .mt-card { overflow: hidden; }
+  .mt-head { display: flex; align-items: center; gap: 14px; padding: 16px 18px; border-bottom: 1px solid var(--border); }
+  .mt-head:has([data-hex="active"]) { background: radial-gradient(ellipse 80% 160% at 0% 0%, var(--glow-soft), transparent 70%); }
+  .mt-fns { display: flex; flex-wrap: wrap; gap: 4px; }
+  .mt-fns code { padding: 1px 6px; border-radius: 5px; background: var(--muted); color: var(--muted-foreground); font: 600 11px/1.45 var(--font-mono); }
+  .mt-topic { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 10px; align-items: center; min-height: 44px; padding: 8px 10px; border-radius: 12px; transition: background 0.2s, transform 0.25s var(--ease-bouncy); }
+  .mt-topic:hover { background: var(--muted); transform: translateX(3px); }
+  .mt-topic:focus-visible { outline-offset: -2px; }
+  .mt-no { display: grid; width: 28px; height: 28px; place-items: center; border-radius: 8px; background: var(--muted); color: var(--muted-foreground); font: 700 12px var(--font-mono); }
+  .mt-topic:hover .mt-no { background: var(--primary); color: var(--primary-foreground); }
+  .mt-card mark { border-radius: 3px; background: var(--warning-soft); color: var(--foreground); }
+  /* Records: the hero is always dark, so the dark tokens apply to everything on it. */
+  .rc-hero { --muted-foreground: color-mix(in srgb, var(--records-foreground) 78%, transparent); position: relative; overflow: hidden; padding: 24px; border-radius: 24px; background: linear-gradient(160deg, var(--records-surface), var(--records-surface-end)); color: var(--records-foreground); color-scheme: dark; }
+  .rc-trophy { position: absolute; top: 20px; right: 24px; width: 56px; height: 56px; stroke-width: 1.4; color: var(--records-accent); opacity: 0.9; }
+  .rc-intro { margin-top: 6px; color: color-mix(in srgb, var(--records-foreground) 85%, transparent); }
+  .rc-stats { display: grid; grid-template-columns: minmax(0, 1.2fr); grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 16px; margin-top: 20px; }
+  .rc-cell { display: flex; min-width: 0; flex-direction: column; justify-content: flex-end; gap: 2px; padding: 14px 16px; border: 1px dashed color-mix(in srgb, var(--records-accent) 45%, transparent); border-radius: 16px; background: rgba(255, 255, 255, 0.03); }
+  .rc-cell > span { font-size: 12px; color: var(--muted-foreground); }
+  .rc-cell > b { font: 800 26px/1.1 var(--font-mono); font-variant-numeric: tabular-nums; }
+  .rc-cell > .rc-big { font-size: 64px; font-weight: 850; line-height: 1; letter-spacing: -0.05em; }
+  .rc-cell > .rc-big[data-long] { font-size: 44px; }
+  .rc-cell i { font-style: normal; color: var(--records-accent); }
+  /* Stays in view below the header bar: it is the reason of every locked button under it. */
+  .rc-lock { position: sticky; top: calc(var(--header-height) + 8px); z-index: 10; padding: 12px 16px; border: 1px solid var(--border); border-radius: 14px; background: var(--muted); font-weight: 600; }
+  .rc-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start; }
+  .rc-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 0 10px; align-items: center; padding: 8px 10px; border-radius: 12px; }
+  .rc-row[data-test] { background: color-mix(in srgb, var(--accent) 50%, transparent); }
+  .rc-row:hover { background: var(--muted); }
+  .rc-time { font: 800 18px var(--font-mono); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+  .rc-row[data-best] .rc-time { color: var(--primary); }
+  .rc-again { position: relative; width: 34px; height: 34px; scroll-margin-top: 80px; }
+  /* Tips & Tricks. */
+  .tp-feat { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 18px; align-items: center; padding: 18px 20px; border: 1px solid var(--border); border-radius: 20px; background: radial-gradient(ellipse 50% 140% at 0% 50%, var(--warning-soft), transparent 70%), var(--card); }
+  .tp-bulb { display: grid; width: 56px; height: 56px; place-items: center; border-radius: 16px; background: var(--warning-soft); color: var(--warning); }
+  .tp-key { position: relative; display: inline-flex; flex: none; align-items: center; gap: 3px; padding: 5px 8px; border: 1px solid var(--border); border-radius: 10px; background: var(--card); color: var(--muted-foreground); font-size: 12px; white-space: nowrap; cursor: pointer; transition: transform 0.2s var(--ease-bouncy), border-color 0.2s; }
+  .tp-key:hover { border-color: var(--glow); transform: translateY(-2px); }
+  .tp-key[aria-pressed="true"] { border-color: var(--primary); box-shadow: 0 0 0 3px var(--glow-soft); color: var(--foreground); }
+  .tp-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .tp-card { position: relative; display: flex; height: 100%; flex-direction: column; gap: 8px; padding: 16px; transition: transform 0.25s var(--ease-bouncy), border-color 0.2s; }
+  .tp-card:hover { border-color: var(--glow); transform: translateY(-3px); }
+  .tp-card::before { content: ""; position: absolute; top: 0; right: 16px; left: 16px; height: 3px; border-radius: 0 0 3px 3px; background: linear-gradient(90deg, var(--primary), var(--chart-3)); opacity: 0.75; }
+  .tp-body { font-size: 13.5px; overflow-wrap: anywhere; }
+  .tp-body:not([data-open]) { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 4; }
+  .tp-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; padding-top: 6px; }
+  .tp-more { display: inline-flex; align-self: center; align-items: center; gap: 8px; height: 44px; padding: 0 18px; border: 1px solid var(--input-border); border-radius: 12px; background: var(--card); font-weight: 700; cursor: pointer; }
+  .tp-more:hover { background: var(--muted); }
+  /* Narrow desktop: beside the sidebar three columns are too tight. */
+  @media (max-width: 1199px) {
+    .rc-grid,
+    .tp-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 1023px) {
+    .mt-grid { grid-template-columns: minmax(0, 1fr); }
+  }
+  /* A phone cannot start: no Practice again (`StartControl`), so no reason for its lock either. */
+  @media (pointer: coarse) and (max-width: 1023px) {
+    .rc-lock { display: none; }
+  }
+  @media (max-width: 639px) {
+    .pg-head { padding: 18px; border-radius: 20px; }
+    .pg-search { flex-basis: 100%; max-width: none; }
+    /* 16 px: iOS zooms the page into a smaller field. */
+    .pg-search input { font-size: 16px; }
+    .pg-chips { flex-wrap: nowrap; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+    .pg-chips::-webkit-scrollbar { display: none; }
+    /* The height of a two-line title with a three-line note at 360 px: the list stays put when the strip arrives. */
+    .mt-up { grid-template-columns: minmax(0, 1fr) auto; min-height: 140px; padding: 14px; }
+    .rc-hero { padding: 18px; border-radius: 20px; }
+    .rc-trophy { display: none; }
+    .rc-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: row; }
+    .rc-cell:first-child,
+    .rc-cell:nth-child(2):last-child { grid-column: 1 / -1; }
+    .rc-cell > .rc-big { font-size: 48px; }
+    .rc-grid,
+    .tp-grid { grid-template-columns: minmax(0, 1fr); }
+    .tp-feat { grid-template-columns: minmax(0, 1fr); }
+    .tp-bulb { display: none; }
+  }
+}
+/* Hex sizes: outside the layer, like `.hx` itself. */
+.pg-art .hx { --s: 58px; --d: 8px; }
+.pg-art .hx:nth-child(2) { --s: 76px; --d: 10px; }
+.mt-up .hx { --s: 52px; --d: 7px; }
+@media (max-width: 639px) {
+  .mt-up .hx { display: none; }
+}
+/* ---- end Pages ---- */
+
 /*
  * Reduced motion (AD-12): off when the OS asks, or when the Settings switch
  * writes `data-motion="reduce"` on <html>. The switch only adds reduction.

@@ -1,16 +1,13 @@
-import { ArrowUpRight, Check, Construction, Lock } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import type { CSSProperties } from "react";
-import { HexNode, type HexState } from "@/components/levels/hex-node";
 import { STATE_LABEL } from "@/components/levels/level-node";
+import { LevelMiniHex } from "@/components/levels/mini-hex";
 import { FINAL_EXAM } from "@/content/levels";
-import { curriculumSummary, finalExamState, type LevelProgress, type LevelState } from "@/core/progress";
+import { curriculumSummary, finalExamState, type LevelProgress } from "@/core/progress";
 import { PRACTICE_COUNT } from "../levels/level-panel";
 import { loadProgress } from "../progress";
 import { SectionFailed } from "./section-failed";
-
-const HEX: Record<LevelState, HexState> = { passed: "passed", active: "active", locked: "locked", under_construction: "uc" };
-const ICON = "size-[13px] stroke-3";
 
 function rowState(level: LevelProgress): { caption: string; name: string } {
   if (level.state === "passed") return { caption: "Test ✓", name: "passed" };
@@ -27,12 +24,7 @@ function LevelRow({ level }: { level: LevelProgress }) {
   return (
     <li>
       <Link href="/levels" data-state={level.state} aria-current={level.state === "active" ? "step" : undefined} aria-label={`Level ${level.number} ${level.name}: ${name}`} className="db-lvl">
-        <HexNode state={HEX[level.state]} size="mini">
-          {passed && <Check className={ICON} />}
-          {level.state === "locked" && <Lock className={ICON} />}
-          {level.state === "under_construction" && <Construction className={ICON} />}
-          {level.state === "active" && <span className="hx-num">{level.number}</span>}
-        </HexNode>
+        <LevelMiniHex level={level} />
         <span className="flex min-w-0 flex-col gap-1.5">
           <span className="db-lvl-name">
             <span>

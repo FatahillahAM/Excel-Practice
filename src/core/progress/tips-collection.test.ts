@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildResult, PRACTICE_85, RESULT_TIPS, V1_NO_TIPS } from "@/core/grading/__fixtures__/results";
 import type { Result, Tip } from "@/core/grading/result";
-import { dailyTips, filterTips, tipLevels, tipsCollection, type CollectedTip, type TipSourceRow } from "./tips-collection";
+import { dailyTips, filterTips, tipGroups, tipsCollection, tipShortcuts, type CollectedTip, type TipSourceRow } from "./tips-collection";
 
 const tip = (id: string, title = `Judul ${id}`, extra: Partial<Tip> = {}): Tip => ({ id, title, body: `Isi ${id}.`, shortcuts: [], ...extra });
 
@@ -61,7 +61,7 @@ describe("tipsCollection", () => {
   });
 });
 
-describe("filterTips / tipLevels", () => {
+describe("filterTips / tipGroups / tipShortcuts", () => {
   const tips: CollectedTip[] = [
     { tip: RESULT_TIPS[0], itemId: "L01-P1", levelNumber: 1 },
     { tip: tip("sum", "Jumlahkan dengan SUM"), itemId: "L02-P1", levelNumber: 2 },
@@ -71,19 +71,19 @@ describe("filterTips / tipLevels", () => {
 
   it("search ignores the Excel-term backticks (5.5)", () => {
     const marked: CollectedTip[] = [{ tip: tip("x", "`XLOOKUP` sekaligus"), itemId: "L04-P1", levelNumber: 4 }, ...tips];
-    expect(ids(filterTips(marked, { level: "all", query: "xlookup sekaligus" }))).toEqual(["x"]);
+    expect(ids(filterTips(marked, { level: "all", shortcut: null, query: "xlookup sekaligus" }))).toEqual(["x"]);
   });
 
   it("filters by level; 'all' keeps every card", () => {
-    expect(ids(filterTips(tips, { level: 1, query: "" }))).toEqual(["l01-isi-rumus-sekaligus", "l01-kunci-sel-f4"]);
-    expect(filterTips(tips, { level: "all", query: "" })).toHaveLength(4);
+    expect(ids(filterTips(tips, { level: 1, shortcut: null, query: "" }))).toEqual(["l01-isi-rumus-sekaligus", "l01-kunci-sel-f4"]);
+    expect(filterTips(tips, { level: "all", shortcut: null, query: "" })).toHaveLength(4);
   });
 
   it("searches shortcut, title and body, case-insensitive and trimmed", () => {
-    expect(ids(filterTips(tips, { level: "all", query: "ctrl+d" }))).toEqual(["l01-isi-rumus-sekaligus"]);
-    expect(ids(filterTips(tips, { level: "all", query: "sum" }))).toEqual(["sum"]);
-    expect(ids(filterTips(tips, { level: "all", query: "  KUNCI " }))).toEqual(["l01-kunci-sel-f4"]);
-    expect(ids(filterTips(tips, { level: "all", query: "$a$1" }))).toEqual(["l01-kunci-sel-f4"]);
+    expect(ids(filterTips(tips, { level: "all", shortcut: null, query: "ctrl+d" }))).toEqual(["l01-isi-rumus-sekaligus"]);
+    expect(ids(filterTips(tips, { level: "all", shortcut: null, query: "sum" }))).toEqual(["sum"]);
+    expect(ids(filterTips(tips, { level: "all", shortcut: null, query: "  KUNCI " }))).toEqual(["l01-kunci-sel-f4"]);
+    expect(ids(filterTips(tips, { level: "all", shortcut: null, query: "$a$1" }))).toEqual(["l01-kunci-sel-f4"]);
   });
 
   it("collapses inner whitespace and ignores diacritics", () => {
@@ -91,20 +91,44 @@ describe("filterTips / tipLevels", () => {
       { tip: tip("salin", "Salin cepat", { body: "Tekan Ctrl C lalu Ctrl V." }), itemId: "L01-P1", levelNumber: 1 },
       { tip: tip("kafe", "Daftar café"), itemId: "L01-P1", levelNumber: 1 },
     ];
-    expect(ids(filterTips(more, { level: "all", query: "ctrl  c" }))).toEqual(["salin"]);
-    expect(ids(filterTips(more, { level: "all", query: "CAFE" }))).toEqual(["kafe"]);
-    expect(ids(filterTips(more, { level: "all", query: "café" }))).toEqual(["kafe"]);
+    expect(ids(filterTips(more, { level: "all", shortcut: null, query: "ctrl  c" }))).toEqual(["salin"]);
+    expect(ids(filterTips(more, { level: "all", shortcut: null, query: "CAFE" }))).toEqual(["kafe"]);
+    expect(ids(filterTips(more, { level: "all", shortcut: null, query: "café" }))).toEqual(["kafe"]);
   });
 
   it("combines level and search (AND)", () => {
-    expect(filterTips(tips, { level: 1, query: "sum" })).toEqual([]);
-    expect(filterTips(tips, { level: 1, query: "xyz" })).toEqual([]);
-    expect(ids(filterTips(tips, { level: 2, query: "SUM" }))).toEqual(["sum"]);
+    expect(filterTips(tips, { level: 1, shortcut: null, query: "sum" })).toEqual([]);
+    expect(filterTips(tips, { level: 1, shortcut: null, query: "xyz" })).toEqual([]);
+    expect(ids(filterTips(tips, { level: 2, shortcut: null, query: "SUM" }))).toEqual(["sum"]);
   });
 
-  it("lists the levels that have cards, ascending", () => {
-    expect(tipLevels(tips)).toEqual([1, 2]);
-    expect(tipLevels([])).toEqual([]);
+  it("filters by one exact shortcut, together with level and search", () => {
+    const more: CollectedTip[] = [
+      { tip: tip("a", "Salin", { shortcuts: ["Ctrl+C", "Ctrl+V"] }), itemId: "L01-P1", levelNumber: 1 },
+      { tip: tip("b", "Salin nilai", { shortcuts: ["Ctrl+Shift+C"] }), itemId: "L01-P1", levelNumber: 1 },
+      { tip: tip("c", "Tempel", { shortcuts: ["Ctrl+C"] }), itemId: "L02-P1", levelNumber: 2 },
+    ];
+    expect(ids(filterTips(more, { level: "all", shortcut: "Ctrl+C", query: "" }))).toEqual(["a", "c"]);
+    expect(ids(filterTips(more, { level: 1, shortcut: "Ctrl+C", query: "" }))).toEqual(["a"]);
+    expect(ids(filterTips(more, { level: "all", shortcut: "Ctrl+C", query: "tempel" }))).toEqual(["c"]);
+    expect(filterTips(more, { level: 2, shortcut: "Ctrl+V", query: "" })).toEqual([]);
+  });
+
+  it("counts the cards per level, ascending, the Ujian Akhir last; no group for an unknown item", () => {
+    const exam: CollectedTip = { tip: tip("ua"), itemId: "UA", levelNumber: null };
+    expect(tipGroups([exam, ...tips])).toEqual([
+      { group: 1, count: 2 },
+      { group: 2, count: 1 },
+      { group: "final", count: 1 },
+    ]);
+    expect(ids(filterTips([exam, ...tips], { level: "final", shortcut: null, query: "" }))).toEqual(["ua"]);
+    expect(tipGroups([])).toEqual([]);
+  });
+
+  it("lists each shortcut once, the most used first, then by name", () => {
+    const keys = (id: string, ...shortcuts: string[]): CollectedTip => ({ tip: tip(id, id, { shortcuts }), itemId: "L01-P1", levelNumber: 1 });
+    expect(tipShortcuts([keys("a", "F9"), keys("b", "Ctrl+T", "F4"), keys("c", "F4"), keys("d", "Ctrl+A")])).toEqual(["F4", "Ctrl+A", "Ctrl+T", "F9"]);
+    expect(tipShortcuts([keys("a")])).toEqual([]);
   });
 });
 
