@@ -1,7 +1,7 @@
 ---
 title: "Hapus akun dan halaman Privasi"
 ticket: 2
-status: built
+status: done
 ---
 
 # Hapus akun dan halaman Privasi (11.2)
