@@ -1,0 +1,33 @@
+# Breakdown epic-akun-untuk-umum, urutan build. id tidak pernah dipakai ulang.
+[[entry]]
+id = 1
+type = "story"
+title = "Daftar, masuk, dan lupa password"
+description = "Halaman Masuk, Daftar, kode verifikasi, dan Lupa password dengan email + password dan Google; Turnstile; ALLOWED_EMAIL tidak lagi menyaring login; batas percobaan baru per hari."
+verify = "Tes unit dan komponen, semua alur dibuka lewat next start di 360 px dan desktop dalam dua bahasa; teks disetujui user."
+covers = ["R1", "R2", "R3", "R4", "R5", "R6", "R8"]
+after = []
+hitl = true
+risk = "high"
+
+[[entry]]
+id = 2
+type = "story"
+title = "Hapus akun dan halaman Privasi"
+description = "Hapus akun di Pengaturan dengan konfirmasi (data dan file ikut terhapus) dan halaman Privasi yang bisa dibuka tanpa login."
+verify = "Tes bahwa hanya akun sendiri yang terhapus beserta filenya; teks disetujui user."
+covers = ["R7", "R8"]
+after = [1]
+hitl = true
+risk = "high"
+
+[[entry]]
+id = 3
+type = "story"
+title = "Buka pendaftaran dan uji Production"
+description = "User mengisi SMTP Gmail, template email, Turnstile, dan status Google In production, lalu hook dimatikan; uji dengan dua akun baru."
+verify = "Lima Done when epic terbukti di Production, log bersih, data El Zavier tidak berubah."
+covers = ["R1", "R2", "R3", "R4", "R7"]
+after = [2]
+hitl = true
+risk = "medium"
