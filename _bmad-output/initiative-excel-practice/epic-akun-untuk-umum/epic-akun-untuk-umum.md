@@ -49,3 +49,4 @@ Bukan: papan peringkat, berbagi progres, peran admin, pembayaran, login media so
 - Assumption: verifikasi memakai kode 6 angka, bukan tautan, supaya email boleh dibuka di perangkat lain dan pemindai tautan tidak menghabiskan kodenya.
 - Assumption: CAPTCHA memakai Cloudflare Turnstile (gratis, biasanya tanpa teka-teki); batas percobaan baru 40 per akun per hari.
 - Urutan buka: kode masuk Production dulu; pendaftaran baru terbuka saat hook Before User Created dimatikan di Supabase.
+- Decision: 11.1 selesai — login Google user berhasil di Production, pendaftaran tetap tertutup, data tetap 87 percobaan, log bersih (user, 2026-12-30). Email dan Turnstile sungguhan diuji di 11.3.

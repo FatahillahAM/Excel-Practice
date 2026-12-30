@@ -1,7 +1,7 @@
 ---
 title: "Daftar, masuk, dan lupa password"
 ticket: 1
-status: built
+status: done
 ---
 
 # Daftar, masuk, dan lupa password (11.1)
