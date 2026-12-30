@@ -1,4 +1,4 @@
-import { isAllowedEmail, userDisplayName, type AuthStatus } from "./auth-rules";
+import { userDisplayName, type AuthStatus } from "./auth-rules";
 import { ensureProfile } from "./profiles";
 import { createClient } from "./server";
 
@@ -32,10 +32,9 @@ export async function startGoogleSignIn(callbackUrl: string): Promise<string | n
 }
 
 /**
- * Exchanges the OAuth code for a session, re-checks the account against
- * `ALLOWED_EMAIL` (the Before User Created hook is the first gate) and creates
- * the profile on first sign-in. Any account that is not allowlisted is
- * signed out again, so it keeps no session.
+ * Exchanges the OAuth code for a session and creates the profile on first
+ * sign-in. Who may have an account is Supabase Auth's decision (the Before
+ * User Created hook closes sign-up), not this function's.
  */
 export async function completeGoogleSignIn(code: string, timeZone: string | null): Promise<AuthStatus> {
   const supabase = await createClient();
@@ -44,26 +43,21 @@ export async function completeGoogleSignIn(code: string, timeZone: string | null
     console.error(JSON.stringify({ event: "auth.exchange_failed", code: error?.code ?? "no_user" }));
     return "error";
   }
+  return (await finishSignIn(supabase, data.user.id, timeZone)) ? "success" : "error";
+}
 
-  const allowed = process.env.ALLOWED_EMAIL;
-  if (!isAllowedEmail(data.user.email, allowed)) {
-    await supabase.auth.signOut({ scope: "local" });
-    // A missing setting rejects everyone; log it apart from a stranger's account.
-    const event = allowed?.trim() ? "auth.not_allowed" : "auth.allowed_email_unset";
-    console.warn(JSON.stringify({ event }));
-    return "not_allowed";
-  }
-
-  const profile = await ensureProfile(supabase, data.user.id, timeZone);
+/** The last step of every sign-in: the profile exists, or waits for a zone. `false`: it could not be written and the session is ended again. */
+export async function finishSignIn(supabase: ServerClient, userId: string, timeZone: string | null): Promise<boolean> {
+  const profile = await ensureProfile(supabase, userId, timeZone);
   if (profile === "failed") {
     await supabase.auth.signOut({ scope: "local" });
     console.error(JSON.stringify({ event: "auth.profile_failed" }));
-    return "error";
+    return false;
   }
   if (profile === "skipped" && timeZone === null) {
     console.warn(JSON.stringify({ event: "auth.profile_skipped_invalid_tz" }));
   }
-  return "success";
+  return true;
 }
 
 /** Ends this device's session (other devices keep theirs). */
@@ -105,5 +99,5 @@ export async function getUserName(): Promise<string> {
   const claims = await verifiedClaims(await createClient());
   if (!claims) return "";
   const email = typeof claims.email === "string" ? claims.email : null;
-  return userDisplayName({ email, googleName: claims.user_metadata?.full_name ?? claims.user_metadata?.name }, process.env.ALLOWED_EMAIL);
+  return userDisplayName({ email, fullName: claims.user_metadata?.full_name ?? claims.user_metadata?.name }, process.env.ALLOWED_EMAIL);
 }

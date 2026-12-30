@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => ({
   findOpenAttempt: vi.fn(),
   closeExpiredAttempt: vi.fn(),
   listProgressAttempts: vi.fn(),
+  nthLatestStart: vi.fn(),
   uploadGeneratedFile: vi.fn(),
   generateExamWorkbook: vi.fn(),
   writeSnapshot: vi.fn(),
@@ -38,6 +39,7 @@ vi.mock("@/adapters/supabase/attempts", () => ({
   findOpenAttempt: mocks.findOpenAttempt,
   closeExpiredAttempt: mocks.closeExpiredAttempt,
   listProgressAttempts: mocks.listProgressAttempts,
+  nthLatestStart: mocks.nthLatestStart,
   uploadGeneratedFile: mocks.uploadGeneratedFile,
   writeSnapshot: mocks.writeSnapshot,
 }));
@@ -102,6 +104,7 @@ beforeEach(() => {
   mocks.closeExpiredAttempt.mockResolvedValue({ ok: true, value: false });
   mocks.uploadGeneratedFile.mockResolvedValue(true);
   mocks.listProgressAttempts.mockResolvedValue({ ok: true, value: [] });
+  mocks.nthLatestStart.mockResolvedValue({ ok: true, value: null });
   mocks.writeSnapshot.mockResolvedValue(true);
   mocks.createServiceClient.mockReturnValue(SERVICE);
   mocks.randomInt.mockImplementation((max: number) => mocks.realRandomInt!(max));
@@ -495,5 +498,36 @@ describe("startAttempt", () => {
     expect(mocks.generateExamWorkbook.mock.calls[1][0]).toMatchObject({ deadlineUtc: deadline });
     const bytes = mocks.uploadGeneratedFile.mock.calls[0][2] as Uint8Array;
     expect((await readWorkbook(bytes)).properties.WHE_DeadlineUtc).toBe("2026-12-08T11:00:00.000Z");
+  });
+});
+
+describe("the daily limit (11.1)", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  /** 00:30 on 30 December in Jakarta. */
+  const now = new Date("2026-12-29T17:30:00Z");
+
+  it.each([
+    ["today, just after midnight in the user's zone", "2026-12-29T17:05:00Z", true],
+    ["yesterday there, though the same UTC day", "2026-12-29T16:55:00Z", false],
+  ])("the 40th latest start was %s", async (_name, value, refused) => {
+    vi.useFakeTimers({ now, toFake: ["Date"] });
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    mocks.nthLatestStart.mockResolvedValue({ ok: true, value });
+    const state = await start();
+    expect(mocks.nthLatestStart).toHaveBeenCalledWith(SUPABASE, "user-1", 40);
+    if (refused) {
+      expect(state).toEqual({ status: "error", error: "dailyLimit" });
+      expect(mocks.createAttempt).not.toHaveBeenCalled();
+      expect(en.start.errors.dailyLimit).toContain("40");
+    } else expect(state).toHaveProperty("redirected");
+  });
+
+  it("an unreadable count refuses the Start", async () => {
+    mocks.nthLatestStart.mockResolvedValue({ ok: false });
+    expect(await start()).toEqual({ status: "error", error: "startFailed" });
+    expect(mocks.createAttempt).not.toHaveBeenCalled();
   });
 });

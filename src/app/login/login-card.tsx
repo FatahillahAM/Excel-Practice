@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode, type SubmitEvent } from "react";
 import { useSearchParams } from "next/navigation";
+import { Eye, EyeOff } from "lucide-react";
 import { useMessages } from "#messages";
 import {
   AUTH_MESSAGE_TYPE,
@@ -12,7 +13,11 @@ import {
   safeNext,
   type AuthMessage,
 } from "@/adapters/supabase/auth-rules";
+import { cn } from "@/lib/utils";
 import type { LoginError } from "@/messages";
+import { submitLogin, type LoginRequest } from "./actions";
+import { CODE_LENGTH, MAX_NAME, checkCode, checkEmail, checkName, checkPassword, cleanEmail, cleanName, type LoginFields } from "./login-fields";
+import { useTurnstile } from "./use-turnstile";
 
 const POPUP_NAME = "whe-google-sign-in";
 const POPUP_WIDTH = 500;
@@ -25,17 +30,22 @@ function isAuthMessage(data: unknown): data is AuthMessage {
   return message.type === AUTH_MESSAGE_TYPE && typeof message.status === "string";
 }
 
+const deviceZone = () => {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone ?? "";
+  } catch {
+    // The server leaves the profile for a later sign-in when no zone arrives.
+    return "";
+  }
+};
+
 /**
- * Login Card (EXPERIENCE.md › Component Patterns, State Patterns › Login):
- * one "Sign in with Google" button that opens the Google popup; the popup's
- * `/auth/callback` reports back with a same-origin `postMessage`. Every
- * failure lands in the one inline slot under the button.
+ * Google's part of the card (EXPERIENCE.md › State Patterns › Login): the
+ * click opens the Google popup, whose `/auth/callback` reports back with a
+ * same-origin `postMessage`.
  */
-export function LoginCard() {
-  const params = useSearchParams();
-  const next = safeNext(params.get("next"));
+function useGoogleSignIn(next: string, setError: (error: LoginError | null) => void) {
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState<LoginError | null>(() => loginErrorFromParam(params.get("error")));
   const popupRef = useRef<Window | null>(null);
   const pollRef = useRef<number | null>(null);
   const settledRef = useRef(false);
@@ -46,14 +56,6 @@ export function LoginCard() {
       pollRef.current = null;
     }
   }
-
-  // The `?error=` reason is shown once: drop it from the URL so a reload or retry does not bring it back.
-  useEffect(() => {
-    const url = new URL(window.location.href);
-    if (!url.searchParams.has("error")) return;
-    url.searchParams.delete("error");
-    window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
-  }, []);
 
   useEffect(() => {
     function onMessage(event: MessageEvent) {
@@ -70,7 +72,7 @@ export function LoginCard() {
           return;
         case "not_allowed":
           setPending(false);
-          setError("notAllowed");
+          setError("closed");
           return;
         case "cancelled":
           setPending(false);
@@ -85,21 +87,15 @@ export function LoginCard() {
       window.removeEventListener("message", onMessage);
       stopPolling();
     };
-  }, []);
+  }, [setError]);
 
-  function signIn(event: React.MouseEvent | React.KeyboardEvent) {
+  function signIn(event: MouseEvent | KeyboardEvent) {
     // The link is the no-JS fallback (tab flow); with JS the popup takes over.
     event.preventDefault();
     if (pending) return;
     setError(null);
 
-    let timeZone = "";
-    try {
-      timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone ?? "";
-    } catch {
-      // The server leaves the profile for a later sign-in when no zone arrives.
-    }
-    const url = googleSignInPath(next, timeZone);
+    const url = googleSignInPath(next, deviceZone());
     const left = Math.round(window.screenX + (window.outerWidth - POPUP_WIDTH) / 2);
     const top = Math.round(window.screenY + (window.outerHeight - POPUP_HEIGHT) / 2);
 
@@ -130,61 +126,393 @@ export function LoginCard() {
     }, POPUP_POLL_MS);
   }
 
-  return <SignInBlock href={googleSignInPath(next)} pending={pending} error={error} onSignIn={signIn} />;
+  return { href: googleSignInPath(next), pending, onSignIn: signIn };
 }
 
+type Step = "signIn" | "signUp" | "confirm" | "requestReset" | "reset";
+type Field = keyof LoginFields;
+
+/** The field an error is about: marked, described by the message, and focused. */
+const FIELD_OF: Partial<Record<LoginError, Field>> = {
+  name: "name",
+  email: "email",
+  credentials: "password",
+  passwordShort: "password",
+  passwordLong: "password",
+  code: "code",
+  codeLength: "code",
+};
+/** Supabase sends one mail per address a minute. */
+const RESEND_SECONDS = 60;
+const EMPTY: LoginFields = { name: "", email: "", password: "", code: "" };
+
 /**
- * The control and its inline error slot; also the static fallback before
- * hydration. It is a link to `/auth/google` (tab flow without JS) that the
- * click handler turns into the popup.
+ * Login Card (CAP-17, 11.1; DESIGN.md › Login Card): sign in, sign up,
+ * the code from the mail, and a forgotten password, one step at a time in the
+ * same card; Google beside the first two. Every failure lands in the one
+ * inline slot above the button.
  */
-export function SignInBlock({
-  href = googleSignInPath(DEFAULT_NEXT),
-  pending = false,
-  error = null,
-  onSignIn,
-}: {
-  href?: string;
-  pending?: boolean;
-  error?: LoginError | null;
-  onSignIn?: (event: React.MouseEvent | React.KeyboardEvent) => void;
-}) {
+export function LoginCard() {
   const t = useMessages();
-  const className =
-    "flex h-11 w-full items-center justify-center gap-2.5 rounded-md border-b-4 border-primary-edge bg-primary px-4 text-sm font-bold text-primary-foreground transition-[box-shadow,transform,border-width] duration-150 hover:shadow-[0_0_0_4px_var(--glow-soft)] active:translate-y-0.5 active:border-b-2 disabled:cursor-not-allowed disabled:border-b-0 disabled:bg-muted disabled:text-muted-foreground disabled:shadow-none sm:w-64";
+  const text = t.login;
+  const params = useSearchParams();
+  const next = safeNext(params.get("next"));
+  const [step, setStep] = useState<Step>("signIn");
+  const [fields, setFields] = useState(EMPTY);
+  const [error, setError] = useState<LoginError | null>(() => loginErrorFromParam(params.get("error")));
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [wait, setWait] = useState(0);
+  const form = useRef<HTMLFormElement>(null);
+  const google = useGoogleSignIn(next, setError);
+  const { container, takeToken } = useTurnstile(t.locale.slice(0, 2));
+
+  // The `?error=` reason is shown once: drop it from the URL so a reload or retry does not bring it back.
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has("error")) return;
+    url.searchParams.delete("error");
+    window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
+  }, []);
+
+  useEffect(() => {
+    if (wait === 0) return;
+    const timer = window.setTimeout(() => setWait(wait - 1), 1000);
+    return () => window.clearTimeout(timer);
+  }, [wait]);
+
+  const focus = (field: Field) => form.current?.querySelector<HTMLInputElement>(`[name="${field}"]`)?.focus();
+
+  function fail(reason: LoginError) {
+    setError(reason);
+    const field = FIELD_OF[reason];
+    if (field) focus(field);
+  }
+
+  function go(to: Step) {
+    setStep(to);
+    setError(null);
+    setNote("");
+    setFields((now) => ({ ...now, code: "", ...(to === "signIn" || to === "reset" ? { password: "" } : {}) }));
+  }
+
+  // A new step starts at its first field (not on arrival: that would open a phone's keyboard).
+  const shown = useRef(step);
+  useEffect(() => {
+    if (shown.current === step) return;
+    shown.current = step;
+    form.current?.querySelector("input")?.focus();
+  }, [step]);
+
+  async function send(kind: LoginRequest["kind"]) {
+    if (busy || google.pending) return;
+    setError(null);
+    setNote("");
+    const values = { ...fields, email: cleanEmail(fields.email), name: cleanName(fields.name) };
+    const wrong =
+      (kind === "signUp" ? checkName(values.name) : null) ??
+      checkEmail(values.email) ??
+      (kind === "confirm" || kind === "reset" ? checkCode(values.code) : null) ??
+      (kind === "signUp" || kind === "reset" ? checkPassword(values.password) : null) ??
+      (kind === "signIn" && values.password === "" ? "credentials" : null);
+    if (wrong) return fail(wrong);
+
+    setBusy(true);
+    try {
+      const needsToken = kind !== "confirm" && kind !== "reset";
+      const result = await submitLogin({ kind, fields: values, captchaToken: needsToken ? await takeToken() : "", timeZone: deviceZone() });
+      if (result.status === "ok") {
+        // Full navigation so the server renders with the new session cookie; stay busy meanwhile.
+        window.location.assign(next);
+        return;
+      }
+      setBusy(false);
+      if (result.status === "error") return fail(result.error);
+      if (kind === "resend") setNote(text.confirm.resent);
+      else if (step === "reset") setNote(text.confirm.resent);
+      else if (kind === "requestReset") go("reset");
+      else {
+        // The password stays: the code step sets it (`confirmSignUp`).
+        setStep("confirm");
+        setFields((now) => ({ ...now, code: "" }));
+      }
+      // After a sign-in that found an unconfirmed address no mail was sent yet.
+      setWait(kind === "signIn" ? 0 : RESEND_SECONDS);
+    } catch {
+      setBusy(false);
+      setError("network");
+    }
+  }
+
+  function submit(event: SubmitEvent) {
+    event.preventDefault();
+    void send(step);
+  }
+
+  const input = (name: Field, label: string, props: { type?: string; autoComplete: string; hint?: string; code?: boolean; maxLength?: number }) => (
+    <TextField
+      name={name}
+      label={label}
+      value={fields[name]}
+      onChange={(value) => setFields((now) => ({ ...now, [name]: props.code ? value.replace(/\D/g, "").slice(0, CODE_LENGTH) : value }))}
+      invalid={error !== null && FIELD_OF[error] === name}
+      showLabel={text.showPassword}
+      {...props}
+    />
+  );
+  const email = cleanEmail(fields.email);
+
+  const steps: Record<Step, { title: string | null; body: string; fields: ReactNode; submit: string }> = {
+    signIn: {
+      title: null,
+      body: text.intro,
+      fields: (
+        <>
+          {input("email", text.email, { type: "email", autoComplete: "username" })}
+          {input("password", text.password, { type: "password", autoComplete: "current-password" })}
+          <TextButton className="-mt-1 self-end" onClick={() => go("requestReset")}>
+            {text.forgot}
+          </TextButton>
+        </>
+      ),
+      submit: text.submit,
+    },
+    signUp: {
+      title: text.signUp.title,
+      body: "",
+      fields: (
+        <>
+          {input("name", text.name, { autoComplete: "name", maxLength: MAX_NAME })}
+          {input("email", text.email, { type: "email", autoComplete: "username" })}
+          {input("password", text.password, { type: "password", autoComplete: "new-password", hint: text.signUp.passwordHint })}
+        </>
+      ),
+      submit: text.signUp.submit,
+    },
+    confirm: {
+      title: text.confirm.title,
+      body: text.confirm.body(email),
+      fields: input("code", text.confirm.code, { autoComplete: "one-time-code", code: true }),
+      submit: text.confirm.submit,
+    },
+    requestReset: {
+      title: text.reset.title,
+      body: text.reset.body,
+      fields: input("email", text.email, { type: "email", autoComplete: "username" }),
+      submit: text.reset.submit,
+    },
+    reset: {
+      title: text.reset.title,
+      body: text.reset.codeBody(email),
+      fields: (
+        <>
+          {input("code", text.confirm.code, { autoComplete: "one-time-code", code: true })}
+          {input("password", text.reset.newPassword, { type: "password", autoComplete: "new-password", hint: text.signUp.passwordHint })}
+        </>
+      ),
+      submit: text.reset.save,
+    },
+  };
+  const now = steps[step];
+  const entry = step === "signIn" || step === "signUp";
+
   return (
-    <div className="flex flex-col items-center gap-3">
-      {pending ? (
-        <button type="button" disabled aria-busy="true" className={className}>
-          <span
-            aria-hidden="true"
-            className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent"
-          />
-          <span>{t.login.connecting}</span>
+    <div className="flex w-full flex-col gap-5">
+      <div className="space-y-2 text-center">
+        {now.title !== null && <h2 className="text-xl font-extrabold tracking-[-0.02em]">{now.title}</h2>}
+        {now.body !== "" && <p className="text-sm text-muted-foreground wrap-anywhere">{now.body}</p>}
+      </div>
+
+      <form ref={form} noValidate onSubmit={submit} className="flex flex-col gap-4">
+        {now.fields}
+        <div ref={container} className="empty:hidden" />
+        <p id="login-error" role="alert" className="text-center text-sm text-destructive empty:hidden">
+          {error ? text.errors[error] : ""}
+        </p>
+        <p role="status" className="text-center text-sm text-muted-foreground empty:hidden">
+          {note}
+        </p>
+        <button type="submit" disabled={busy || google.pending} aria-busy={busy || undefined} className={PRIMARY}>
+          {busy && <Spinner />}
+          {busy ? text.working : now.submit}
         </button>
-      ) : (
-        <a
-          href={href}
-          role="button"
-          onClick={onSignIn}
-          onKeyDown={(event) => {
-            // Links activate on Enter natively; Space must work too (button role).
-            if (event.key === " " && onSignIn) onSignIn(event);
-          }}
-          className={className}
-        >
-          <GoogleMark />
-          <span>{t.login.google}</span>
-        </a>
+      </form>
+
+      {(step === "confirm" || step === "reset") && (
+        <TextButton className="self-center" disabled={busy || wait > 0} onClick={() => void send(step === "confirm" ? "resend" : "requestReset")}>
+          {wait > 0 ? text.confirm.resendIn(wait) : text.confirm.resend}
+        </TextButton>
       )}
-      <p role="alert" className="min-h-5 max-w-sm text-center text-sm text-destructive">
-        {error ? t.login.errors[error] : ""}
-      </p>
+
+      {entry ? (
+        <>
+          <div className="flex items-center gap-3 text-xs text-muted-foreground">
+            <span className="h-px flex-1 bg-border" />
+            {text.or}
+            <span className="h-px flex-1 bg-border" />
+          </div>
+          <GoogleButton {...google} disabled={busy} label={step === "signUp" ? text.signUp.google : text.google} />
+          <p className="flex flex-wrap items-center justify-center gap-x-1.5 text-sm text-muted-foreground">
+            {step === "signIn" ? text.noAccount : text.haveAccount}
+            <TextButton onClick={() => go(step === "signIn" ? "signUp" : "signIn")}>{step === "signIn" ? text.signUp.submit : text.submit}</TextButton>
+          </p>
+        </>
+      ) : (
+        <TextButton className="self-center" disabled={busy} onClick={() => go("signIn")}>
+          {text.reset.back}
+        </TextButton>
+      )}
     </div>
   );
 }
 
-/** Google "G" mark on a white disc so its colors hold on the green button. */
+const BUTTON =
+  "flex h-11 w-full items-center justify-center gap-2.5 rounded-md px-4 text-sm font-bold transition-[box-shadow,transform,border-width,background-color] duration-150 disabled:cursor-not-allowed disabled:text-muted-foreground";
+const PRIMARY = `${BUTTON} border-b-4 border-primary-edge bg-primary text-primary-foreground hover:shadow-[0_0_0_4px_var(--glow-soft)] active:translate-y-0.5 active:border-b-2 disabled:border-b-0 disabled:bg-muted disabled:shadow-none`;
+const SECONDARY = `${BUTTON} border border-input bg-card hover:bg-accent disabled:bg-muted`;
+
+const Spinner = () => <span aria-hidden="true" className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />;
+
+function TextButton({ className, ...props }: { className?: string; disabled?: boolean; onClick: () => void; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      className={cn(
+        "pg-tap relative cursor-pointer text-sm font-bold text-primary underline-offset-4 hover:underline disabled:cursor-not-allowed disabled:text-muted-foreground disabled:no-underline",
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
+function TextField({
+  name,
+  label,
+  value,
+  onChange,
+  invalid,
+  showLabel,
+  type = "text",
+  autoComplete,
+  hint,
+  code = false,
+  maxLength,
+}: {
+  name: Field;
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  invalid: boolean;
+  /** The name of the eye button of a password. */
+  showLabel: string;
+  type?: string;
+  autoComplete: string;
+  hint?: string;
+  code?: boolean;
+  maxLength?: number;
+}) {
+  const [visible, setVisible] = useState(false);
+  const password = type === "password";
+  const id = `login-${name}`;
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={id} className="text-sm font-bold">
+        {label}
+      </label>
+      <div className="relative">
+        <input
+          id={id}
+          name={name}
+          type={password && visible ? "text" : type}
+          autoComplete={autoComplete}
+          autoCapitalize={name === "name" ? "words" : "none"}
+          spellCheck={false}
+          inputMode={code ? "numeric" : undefined}
+          maxLength={maxLength}
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          aria-invalid={invalid || undefined}
+          aria-describedby={[hint && `${id}-hint`, invalid && "login-error"].filter(Boolean).join(" ") || undefined}
+          className={cn(
+            "h-11 w-full rounded-md border border-input bg-card px-3.5 text-base aria-invalid:border-destructive",
+            password && "pr-12",
+            code && "text-center font-mono text-xl tracking-[0.35em]",
+          )}
+        />
+        {password && (
+          <button
+            type="button"
+            aria-label={showLabel}
+            aria-pressed={visible}
+            onClick={() => setVisible(!visible)}
+            className="absolute inset-y-0 right-0 grid w-11 cursor-pointer place-items-center rounded-md text-muted-foreground hover:text-foreground"
+          >
+            {visible ? <EyeOff aria-hidden="true" className="size-4" /> : <Eye aria-hidden="true" className="size-4" />}
+          </button>
+        )}
+      </div>
+      {hint && (
+        <p id={`${id}-hint`} className="text-xs text-muted-foreground">
+          {hint}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Before hydration and without JS: Google only, as a link to `/auth/google` (tab flow). */
+export function LoginFallback() {
+  const t = useMessages();
+  return (
+    <div className="flex w-full flex-col gap-5">
+      <p className="text-center text-sm text-muted-foreground">{t.login.intro}</p>
+      <GoogleButton href={googleSignInPath(DEFAULT_NEXT)} label={t.login.google} />
+    </div>
+  );
+}
+
+/** A link to `/auth/google` that the click handler turns into the popup. */
+function GoogleButton({
+  href,
+  label,
+  pending = false,
+  disabled = false,
+  onSignIn,
+}: {
+  href: string;
+  label: string;
+  pending?: boolean;
+  disabled?: boolean;
+  onSignIn?: (event: MouseEvent | KeyboardEvent) => void;
+}) {
+  const t = useMessages();
+  if (pending || disabled) {
+    return (
+      <button type="button" disabled aria-busy={pending || undefined} className={SECONDARY}>
+        {pending ? <Spinner /> : <GoogleMark />}
+        {pending ? t.login.connecting : label}
+      </button>
+    );
+  }
+  return (
+    <a
+      href={href}
+      role="button"
+      onClick={onSignIn}
+      onKeyDown={(event) => {
+        // Links activate on Enter natively; Space must work too (button role).
+        if (event.key === " " && onSignIn) onSignIn(event);
+      }}
+      className={SECONDARY}
+    >
+      <GoogleMark />
+      {label}
+    </a>
+  );
+}
+
+/** Google "G" mark on a white disc so its colors hold on the dark theme too. */
 function GoogleMark() {
   return (
     <span aria-hidden="true" className="grid size-5 place-items-center rounded-full bg-white">

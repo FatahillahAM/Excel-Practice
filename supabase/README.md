@@ -43,17 +43,13 @@ DATABASE_URL=postgres://postgres:postgres@localhost:5432/postgres npm run test:d
 
 The stub is not a full Supabase: it creates only the API roles (`anon`, `authenticated`, `service_role` with `bypassrls`, `supabase_auth_admin`), `auth.users`, `auth.uid()` (from `request.jwt.claims` ->> `sub`), `storage.buckets`/`storage.objects` with `storage.foldername`, and Supabase's default privileges on `public`. There is no PostgREST, Auth or Storage server, so the tests run SQL as PostgREST would (`set local role` + claims per transaction), not through `supabase-js`. A migration that needs more of Supabase needs the stub extended.
 
-## Auth (Google)
+## Auth (email and Google)
 
-Only allowlisted Google accounts get a session (CAP-17, AD-9). Two gates, both required:
+Anyone Supabase Auth accepts may have an account (epic 11): with an email address, a password and a 6-digit code from the mail, or with Google. Rows are owner-only through RLS, so each account has its own progress and streak.
 
-1. **Before User Created hook** `public.hook_before_user_created` (migration `20261029000003`) rejects every new user whose email is not in `private.auth_allowlist`. The table ships empty; the allowed emails are inserted directly on each project (MCP `execute_sql` or the SQL editor), never in the repo:
-
-   ```sql
-   insert into private.auth_allowlist (email) values (lower('<allowed email>'));
-   ```
-
-2. **`ALLOWED_EMAIL`** (Vercel env for Production, Preview and Development; `.env.local` for local dev) is re-checked in `/auth/callback`; any other account is signed out again. Several addresses are separated by commas; the first is the owner's (shown as El Zavier), the others go by their Google name.
+- **Opening and closing sign-up.** The hook `public.hook_before_user_created` (migration `20261029000003`) rejects every new user whose email is not in `private.auth_allowlist`; the Login page then says sign-up is closed. While the hook is on under Authentication → Hooks, sign-up is closed; turning it off opens it to everyone. Existing accounts are not affected either way.
+- **`ALLOWED_EMAIL`** (Vercel env; `.env.local` for local dev) no longer decides who signs in. It only names the owner's address, whose account is shown as El Zavier.
+- **`NEXT_PUBLIC_TURNSTILE_SITE_KEY`**: the Cloudflare Turnstile site key. Unset, the forms send no captcha token, which works only while captcha protection is off in Supabase. It is read at build time: redeploy after setting it.
 
 The app's flow: `/login` opens `/auth/google` in a popup → Google → Supabase (`/auth/v1/callback`) → `/auth/callback` exchanges the code (PKCE, `@supabase/ssr` cookies), creates `profiles` (with the browser's time zone) on first sign-in, reports to the Login page and closes. `POST /auth/signout` is Log out.
 
@@ -71,25 +67,29 @@ The app's flow: `/login` opens `/auth/google` in a popup → Google → Supabase
 **Supabase dashboard**, on `dev` and on `prod`:
 
 1. Authentication → Sign In / Providers → **Google**: enabled, client ID and secret from above.
-2. Authentication → Sign In / Providers → **Allow new users to sign up**: on (the hook is the gate; with sign-up off even the allowed account cannot be created). Email/password and other providers stay off.
+2. Authentication → Sign In / Providers → **Allow new users to sign up**: on (the hook is the gate). Email: see below; other providers stay off.
 3. Authentication → URL Configuration:
    - `prod`: Site URL `https://excel-practice-omega.vercel.app`; Redirect URLs `https://excel-practice-omega.vercel.app/auth/callback**`.
    - `dev`: Site URL `http://localhost:3000`; Redirect URLs `http://localhost:3000/auth/callback**` and `https://excel-practice-*-fatahillahams-projects.vercel.app/auth/callback**` (Preview).
 4. Authentication → Hooks → **Before User Created** → Postgres function `public.hook_before_user_created`.
 5. Sessions: leave *Time-box user sessions* and *Inactivity timeout* unset, so the refresh token keeps the session for ~30 days and longer per device.
 
-### Letting someone else in
+### Before opening sign-up to everyone (once, on `prod`)
 
-Addresses never go in the repo. For each new account, in this order:
+Secrets go only into the Supabase dashboard, never in the repo or a chat.
 
-1. Supabase `prod` → SQL Editor: `insert into private.auth_allowlist (email) values ('their-address@gmail.com');` (lower case).
-2. Vercel → Settings → Environment Variables → `ALLOWED_EMAIL` (Production): add the address after the owner's, separated by a comma, then redeploy.
-3. Google Cloud → OAuth consent screen (Audience): while the app is in *Testing*, add the address as a test user.
+1. Authentication → Emails → SMTP: the sending account. Without custom SMTP, Supabase mails only the project's own team.
+2. Authentication → Emails → Templates: *Confirm signup* and *Reset password* show the code `{{ .Token }}` and no link.
+3. Authentication → Sign In / Providers → **Email**: enabled, **Confirm email on**, OTP length **6**, minimum password length 8. With *Confirm email* off the app refuses the session (`auth.confirm_email_is_off` in the logs).
+4. Turnstile: set `NEXT_PUBLIC_TURNSTILE_SITE_KEY` on Vercel (Production) and redeploy first, then enable Authentication → Attack Protection → captcha with the secret key.
+5. Authentication → Rate Limits: the app calls Auth from its server, so all visitors share the per-IP limits; raise sign-in and verification limits accordingly.
+6. Google Cloud → OAuth consent screen (Audience): *In production*.
+7. Last: Authentication → Hooks → turn off **Before User Created**.
 
-To take access away: remove it in all three places and redeploy. That stops new sign-ins; to end a session that is still open, delete the user under Supabase → Authentication → Users, which also deletes their progress.
+To remove one account, delete the user under Authentication → Users; their rows go with it.
 
 ### Checking it
 
-- The allowed account signs in from Login and `public.profiles` gets one row with its time zone.
-- Another Google account sees "Akun ini nggak terdaftar…" and `auth.users` gets no row for it.
+- An account signs in from Login and `public.profiles` gets one row with its time zone.
+- While the hook is on, a new address or Google account sees "Pendaftaran akun baru sedang ditutup…" and `auth.users` gets no row for it.
 - After Log out, `/` redirects to `/login`; `POST /api/submissions/macro` still answers without a session.
