@@ -11,6 +11,7 @@ vi.mock("../progress", () => ({ loadProfileZone: mocks.zone, loadStreak: mocks.s
 vi.mock("@/components/shell/settings-preferences", () => ({ ThemeCards: () => null, LangCards: () => null, MotionSettings: () => null }));
 
 import { LogoutProvider } from "@/components/shell/logout";
+import { UserNameProvider } from "@/components/shell/user-name";
 import { en } from "@/messages/en";
 import SettingsPage from "./page";
 
@@ -22,9 +23,11 @@ async function show({ zone = ZONE as unknown, streak = { count: 12, freezesLeft:
   mocks.streak.mockResolvedValue(streak);
   mocks.summary.mockResolvedValue(summary);
   const { prelude } = await prerender(
-    <LogoutProvider>
-      <SettingsPage />
-    </LogoutProvider>,
+    <UserNameProvider name="El Zavier">
+      <LogoutProvider>
+        <SettingsPage />
+      </LogoutProvider>
+    </UserNameProvider>,
   );
   document.body.innerHTML = await new Response(prelude).text();
 }

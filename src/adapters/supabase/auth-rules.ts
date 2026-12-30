@@ -53,12 +53,30 @@ export function safeNext(raw: string | null | undefined): string {
   return `${url.pathname}${url.search}${url.hash}`;
 }
 
-/** Case-insensitive, whitespace-trimmed equality; an empty or missing allowlist allows nobody. */
+/** `ALLOWED_EMAIL`: addresses separated by commas (spaces and new lines also work), the owner's first. */
+function allowedEmails(allowed: string | null | undefined): string[] {
+  return (allowed ?? "").toLowerCase().split(/[\s,;]+/).filter(Boolean);
+}
+
+/** Case-insensitive, whitespace-trimmed equality with one of the addresses; an empty or missing allowlist allows nobody. */
 export function isAllowedEmail(email: string | null | undefined, allowed: string | null | undefined): boolean {
   const candidate = email?.trim().toLowerCase();
-  const expected = allowed?.trim().toLowerCase();
-  if (!candidate || !expected) return false;
-  return candidate === expected;
+  return !!candidate && allowedEmails(allowed).includes(candidate);
+}
+
+const OWNER_NAME = "El Zavier";
+const MAX_NAME = 40;
+
+/**
+ * The name the app shows: the owner (the first allowed address) is always El
+ * Zavier; anyone else goes by their Google account's name, or by the part of
+ * the address before the @ when there is none.
+ */
+export function userDisplayName(user: { email: string | null; googleName: unknown }, allowed: string | null | undefined): string {
+  const email = user.email?.trim().toLowerCase();
+  if (email && email === allowedEmails(allowed)[0]) return OWNER_NAME;
+  const name = typeof user.googleName === "string" ? user.googleName.trim().replace(/\s+/g, " ") : "";
+  return [...(name || email?.split("@")[0] || "")].slice(0, MAX_NAME).join("");
 }
 
 /**

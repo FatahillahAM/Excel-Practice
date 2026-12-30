@@ -25,7 +25,7 @@ vi.mock("./server", () => ({
 
 vi.mock("./profiles", () => ({ ensureProfile: mocks.ensureProfile }));
 
-import { completeGoogleSignIn, getSessionUser } from "./auth";
+import { completeGoogleSignIn, getSessionUser, getUserName } from "./auth";
 
 function signedInAs(email: string) {
   mocks.exchangeCodeForSession.mockResolvedValue({ data: { user: { id: "user-1", email } }, error: null });
@@ -111,5 +111,21 @@ describe("getSessionUser", () => {
   it("is null when the claims do not verify", async () => {
     mocks.getClaims.mockResolvedValue({ data: null, error: { code: "bad_jwt" } });
     expect(await getSessionUser()).toBeNull();
+  });
+});
+
+describe("getUserName", () => {
+  const claims = (value: object | null) => mocks.getClaims.mockResolvedValue({ data: value && { claims: value }, error: null });
+
+  it("the owner's name, a friend's Google name, nothing without a session", async () => {
+    vi.stubEnv("ALLOWED_EMAIL", `${ALLOWED}, ${STRANGER}`);
+    claims({ sub: "user-1", email: ALLOWED, user_metadata: { full_name: "Other Name" } });
+    expect(await getUserName()).toBe("El Zavier");
+    claims({ sub: "user-2", email: STRANGER, user_metadata: { full_name: "Siti Aminah" } });
+    expect(await getUserName()).toBe("Siti Aminah");
+    claims({ sub: "user-2", email: STRANGER });
+    expect(await getUserName()).toBe("someone.else");
+    claims(null);
+    expect(await getUserName()).toBe("");
   });
 });

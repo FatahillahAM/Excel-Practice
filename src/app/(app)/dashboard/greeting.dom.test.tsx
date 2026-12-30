@@ -4,6 +4,7 @@ import { act, render, screen } from "@testing-library/react";
 import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { UserNameProvider } from "@/components/shell/user-name";
 import { LangProvider } from "@/messages/client";
 import { en } from "@/messages/en";
 import { id } from "@/messages/id";
@@ -40,11 +41,11 @@ describe("greeting and clock", () => {
 
   it("the profile's zone, not the device's: greeting, time, date, zone; in both languages", () => {
     const all = (
-      <>
+      <UserNameProvider name="El Zavier">
         <Greeting zone={JAKARTA} serverNow={NOW} />
         <ClockCard zone={JAKARTA} serverNow={NOW} zoneLabel="WIB · Jakarta" />
         <StatusLine line={{ kind: "keep", days: 12 }} zone={JAKARTA} serverNow={NOW} />
-      </>
+      </UserNameProvider>
     );
     const { unmount } = render(all);
     expect(screen.getByText("Good evening, El Zavier")).toBeTruthy();

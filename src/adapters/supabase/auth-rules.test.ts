@@ -12,6 +12,7 @@ import {
   loginRedirectPath,
   normalizeTimeZone,
   safeNext,
+  userDisplayName,
 } from "./auth-rules";
 
 describe("safeNext", () => {
@@ -75,6 +76,30 @@ describe("isAllowedEmail", () => {
     expect(isAllowedEmail("someone@gmail.com", "   ")).toBe(false);
     expect(isAllowedEmail(undefined, "someone@gmail.com")).toBe(false);
     expect(isAllowedEmail("", "")).toBe(false);
+  });
+});
+
+describe("several allowed accounts", () => {
+  const list = "Owner@Gmail.com, friend@gmail.com;third@gmail.com\n fourth@gmail.com,";
+
+  it.each(["owner@gmail.com", "Friend@gmail.com", "third@gmail.com", "fourth@gmail.com"])("lets %s in", (email) => {
+    expect(isAllowedEmail(email, list)).toBe(true);
+  });
+
+  it.each(["other@gmail.com", "friend@gmail.co", "owner@gmail.com, friend@gmail.com", ",", " "])("rejects %j", (email) => {
+    expect(isAllowedEmail(email, list)).toBe(false);
+  });
+
+  it("names the owner El Zavier and anyone else by their Google name", () => {
+    expect(userDisplayName({ email: "OWNER@gmail.com", googleName: "Someone" }, list)).toBe("El Zavier");
+    expect(userDisplayName({ email: "friend@gmail.com", googleName: "  Siti   Aminah " }, list)).toBe("Siti Aminah");
+    expect(userDisplayName({ email: "friend@gmail.com", googleName: "x".repeat(90) }, list)).toHaveLength(40);
+  });
+
+  it("falls back to the part before the @, and to nothing without an address", () => {
+    expect(userDisplayName({ email: "friend@gmail.com", googleName: undefined }, list)).toBe("friend");
+    expect(userDisplayName({ email: "friend@gmail.com", googleName: { evil: 1 } }, list)).toBe("friend");
+    expect(userDisplayName({ email: null, googleName: null }, undefined)).toBe("");
   });
 });
 

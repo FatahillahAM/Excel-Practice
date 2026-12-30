@@ -11,8 +11,8 @@ import { describe, expect, it } from "vitest";
 
 const src = fileURLToPath(new URL("..", import.meta.url));
 
-/** The same in both languages: the brand, the user's name, "Level" and its short form. */
-const SAME = /\b(?:WORKING HARD|with EXCEL|El Zavier|EZ|Level|L)\b/g;
+/** The same in both languages: the brand, "Level" and its short form. */
+const SAME = /\b(?:WORKING HARD|with EXCEL|Level|L)\b/g;
 const SHOWN = new Set(["aria-label", "aria-roledescription", "alt", "closeLabel", "intro", "label", "message", "placeholder", "text", "title"]);
 
 /** The words an expression can render: its string literals, through `?:`, `&&`, `??` and templates; not a call's arguments. */

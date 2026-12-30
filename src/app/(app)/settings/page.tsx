@@ -10,6 +10,7 @@ import { LogoutButton } from "@/components/shell/logout";
 import { surfaceTitle } from "@/components/shell/nav-items";
 import { PageTitle } from "@/components/shell/page-title";
 import { LangCards, MotionSettings, ThemeCards } from "@/components/shell/settings-preferences";
+import { SignedInAs, UserInitials, UserName } from "@/components/shell/user-name";
 import { FREEZES_PER_WEEK } from "@/core/progress";
 import { loadCurriculumSummary, loadProfileZone, loadStreak } from "../progress";
 
@@ -29,11 +30,13 @@ export default function SettingsPage() {
       <header className="pg-head">
         <div className="flex flex-wrap items-center gap-[18px]">
           <span aria-hidden="true" className="avatar-tile size-[72px] rounded-[20px] text-[26px] font-[850] shadow-[0_14px_30px_-12px_var(--glow-strong)]">
-            EZ
+            <UserInitials />
           </span>
           <div className="min-w-0 flex-1">
             <p className="font-mono text-[11px] leading-[1.2] font-bold tracking-[0.1em] text-muted-foreground uppercase">{t.nav.settings}</p>
-            <PageTitle className="text-[28px]">El Zavier</PageTitle>
+            <PageTitle className="text-[28px] wrap-anywhere">
+              <UserName />
+            </PageTitle>
             <div data-slot="profile-chips" className="mt-2 flex min-h-[25px] flex-wrap gap-1.5">
               <span className="st-pill">
                 <UserRound aria-hidden="true" />
@@ -66,7 +69,9 @@ export default function SettingsPage() {
           <SettingsCard id="account" title={t.settings.account} intro={t.settings.accountIntro} icon={UserRound} wide>
             <div className="se-row">
               <div className="min-w-0">
-                <p className="font-bold">{t.settings.signedInAs}</p>
+                <p className="font-bold wrap-anywhere">
+                  <SignedInAs />
+                </p>
                 <p className="se-cap">{t.common.google}</p>
               </div>
               <Link href="/setup-guide" className="inline-flex shrink-0 items-center gap-1 py-2 font-bold text-primary underline-offset-4 hover:underline">

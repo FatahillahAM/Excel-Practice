@@ -3,12 +3,11 @@
 import { Globe, Moon, Sun } from "lucide-react";
 import { useSyncExternalStore } from "react";
 import { useMessages } from "#messages";
+import { useUserName } from "@/components/shell/user-name";
 import { localTime } from "@/core/progress/streak";
 import type { DashboardLine } from "./dashboard-view";
 
 const MINUTE = 60_000;
-/** The user is always shown as El Zavier (as the avatar menu). */
-const NAME = "El Zavier";
 
 /** Every whole minute, and at once when the tab comes back (a hidden tab's timers are throttled). */
 function subscribeMinute(onChange: () => void): () => void {
@@ -60,14 +59,15 @@ export interface ClockProps {
 /** "Selamat malam, El Zavier", by the hour in the streak's zone (DESIGN.md › Greeting row); a sun from 4 to 18, else a moon. */
 export function Greeting({ zone, serverNow }: ClockProps) {
   const t = useMessages();
+  const name = useUserName();
   const now = useMinute(serverNow);
   if (now === null) return <p className="db-greet" />;
   const { hour } = localTime(new Date(now), usableZone(zone));
   const Icon = hour >= 4 && hour < 18 ? Sun : Moon;
   return (
     <p className="db-greet">
-      <Icon aria-hidden="true" className="size-4 text-warning" />
-      {t.dashboard.greeting(hour)}, {NAME}
+      <Icon aria-hidden="true" className="size-4 shrink-0 text-warning" />
+      <span className="min-w-0 wrap-anywhere">{[t.dashboard.greeting(hour), name].filter(Boolean).join(", ")}</span>
     </p>
   );
 }

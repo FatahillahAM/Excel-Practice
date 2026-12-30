@@ -53,7 +53,7 @@ Only one Google account gets a session (CAP-17, AD-9). Two gates, both required:
    insert into private.auth_allowlist (email) values (lower('<allowed email>'));
    ```
 
-2. **`ALLOWED_EMAIL`** (Vercel env for Production, Preview and Development; `.env.local` for local dev) is re-checked in `/auth/callback`; any other account is signed out again.
+2. **`ALLOWED_EMAIL`** (Vercel env for Production, Preview and Development; `.env.local` for local dev) is re-checked in `/auth/callback`; any other account is signed out again. Several addresses are separated by commas; the first is the owner's (shown as El Zavier), the others go by their Google name.
 
 The app's flow: `/login` opens `/auth/google` in a popup → Google → Supabase (`/auth/v1/callback`) → `/auth/callback` exchanges the code (PKCE, `@supabase/ssr` cookies), creates `profiles` (with the browser's time zone) on first sign-in, reports to the Login page and closes. `POST /auth/signout` is Log out.
 
@@ -77,6 +77,16 @@ The app's flow: `/login` opens `/auth/google` in a popup → Google → Supabase
    - `dev`: Site URL `http://localhost:3000`; Redirect URLs `http://localhost:3000/auth/callback**` and `https://excel-practice-*-fatahillahams-projects.vercel.app/auth/callback**` (Preview).
 4. Authentication → Hooks → **Before User Created** → Postgres function `public.hook_before_user_created`.
 5. Sessions: leave *Time-box user sessions* and *Inactivity timeout* unset, so the refresh token keeps the session for ~30 days and longer per device.
+
+### Letting someone else in
+
+Addresses never go in the repo. For each new account, in this order:
+
+1. Supabase `prod` → SQL Editor: `insert into private.auth_allowlist (email) values ('their-address@gmail.com');` (lower case).
+2. Vercel → Settings → Environment Variables → `ALLOWED_EMAIL` (Production): add the address after the owner's, separated by a comma, then redeploy.
+3. Google Cloud → OAuth consent screen (Audience): while the app is in *Testing*, add the address as a test user.
+
+To take access away: remove it in all three places and redeploy. That stops new sign-ins; to end a session that is still open, delete the user under Supabase → Authentication → Users, which also deletes their progress.
 
 ### Checking it
 
