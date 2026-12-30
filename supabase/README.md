@@ -48,7 +48,8 @@ The stub is not a full Supabase: it creates only the API roles (`anon`, `authent
 Anyone Supabase Auth accepts may have an account (epic 11): with an email address, a password and a 6-digit code from the mail, or with Google. Rows are owner-only through RLS, so each account has its own progress and streak.
 
 - **Opening and closing sign-up.** The hook `public.hook_before_user_created` (migration `20261029000003`) rejects every new user whose email is not in `private.auth_allowlist`; the Login page then says sign-up is closed. While the hook is on under Authentication → Hooks, sign-up is closed; turning it off opens it to everyone. Existing accounts are not affected either way.
-- **`ALLOWED_EMAIL`** (Vercel env; `.env.local` for local dev) no longer decides who signs in. It only names the owner's address, whose account is shown as El Zavier.
+- **`ALLOWED_EMAIL`** (Vercel env; `.env.local` for local dev) no longer decides who signs in. It names the owner's address, whose account is shown as El Zavier and cannot be deleted in the app. Without it no account can be deleted there.
+- **`CONTACT_EMAIL`** (Vercel env): the address on the Privacy page. Unset, that section is left out. Redeploy after changing it.
 - **`NEXT_PUBLIC_TURNSTILE_SITE_KEY`**: the Cloudflare Turnstile site key. Unset, the forms send no captcha token, which works only while captcha protection is off in Supabase. It is read at build time: redeploy after setting it.
 
 The app's flow: `/login` opens `/auth/google` in a popup → Google → Supabase (`/auth/v1/callback`) → `/auth/callback` exchanges the code (PKCE, `@supabase/ssr` cookies), creates `profiles` (with the browser's time zone) on first sign-in, reports to the Login page and closes. `POST /auth/signout` is Log out.
@@ -86,7 +87,7 @@ Secrets go only into the Supabase dashboard, never in the repo or a chat.
 6. Google Cloud → OAuth consent screen (Audience): *In production*.
 7. Last: Authentication → Hooks → turn off **Before User Created**.
 
-To remove one account, delete the user under Authentication → Users; their rows go with it.
+An account is deleted in the app under Settings → Delete account, files included. Deleting the user under Authentication → Users removes their rows but leaves their files in `attempt-files`.
 
 ### Checking it
 

@@ -2,16 +2,19 @@
 
 import { createContext, useContext, type ReactNode } from "react";
 import { useMessages } from "#messages";
+import type { Account } from "@/adapters/supabase/auth";
 
-const UserNameContext = createContext("");
+const AccountContext = createContext<Account>({ name: "", method: "email", owner: false });
 
-/** The signed-in user's name (`userDisplayName`), from the app shell's layout. */
-export function UserNameProvider({ name, children }: { name: string; children: ReactNode }) {
-  return <UserNameContext value={name}>{children}</UserNameContext>;
+/** The signed-in account (`getAccount`), from the app shell's layout. */
+export function AccountProvider({ account, children }: { account: Account; children: ReactNode }) {
+  return <AccountContext value={account}>{children}</AccountContext>;
 }
 
+export const useAccount = () => useContext(AccountContext);
+
 /** Empty when the session has no name to show. */
-export const useUserName = () => useContext(UserNameContext);
+export const useUserName = () => useAccount().name;
 
 /** "EZ" for El Zavier: the first letters of the first two words. */
 export function initials(name: string): string {
@@ -24,3 +27,9 @@ export const UserName = () => <>{useUserName()}</>;
 export const UserInitials = () => <>{initials(useUserName())}</>;
 
 export const SignedInAs = () => <>{useMessages().settings.signedInAs(useUserName())}</>;
+
+/** "Google account" or "Email account". */
+export function AccountMethod() {
+  const t = useMessages();
+  return <>{useAccount().method === "google" ? t.common.google : t.common.emailAccount}</>;
+}

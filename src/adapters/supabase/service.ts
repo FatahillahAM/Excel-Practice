@@ -7,7 +7,8 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
  * session has created the row, (epic 3) in grading, and, each only after
  * the session read proved the attempt is the user's, in Try again, the U4
  * restart, the exam screen's hint Server Action and the exam page's read of
- * hint state (`hints.ts`).
+ * hint state (`hints.ts`), and in Delete account, after the Auth server
+ * confirmed the session (`delete-account.ts`).
  * `SUPABASE_SECRET_KEY` is a server-only env var (no `NEXT_PUBLIC_`), so it
  * never reaches a browser bundle. `null` when the env is not set: callers carry
  * on without writing.

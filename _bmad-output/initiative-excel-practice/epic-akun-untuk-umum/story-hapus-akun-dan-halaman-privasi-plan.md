@@ -1,22 +1,22 @@
 ---
 title: "Hapus akun dan halaman Privasi"
 ticket: 2
-status: draft
+status: in-progress
 ---
 
 # Hapus akun dan halaman Privasi (11.2)
 
-Rencana dan teks menunggu persetujuan user.
+Rencana dan teks disetujui user 2026-12-30 ("Setuju, build 11.2").
 
 ## Keputusan user (2026-12-30)
 
 - Akun pemilik dilindungi: tombol tidak tampil, server juga menolak.
-- Kontak di halaman Privasi: Gmail khusus aplikasi, dari env `NEXT_PUBLIC_CONTACT_EMAIL` (diisi user di Vercel; kosong = bagian kontak tidak tampil).
+- Kontak di halaman Privasi: Gmail khusus aplikasi, dari env `CONTACT_EMAIL` (diisi user di Vercel; kosong = bagian kontak tidak tampil).
 
 ## Yang dibangun
 
 1. **Hapus akun** di kartu Akun (Pengaturan), di bawah Keluar. Dialog meminta mengetik HAPUS (Inggris: DELETE).
-   - Server Action memakai id dari sesi, tidak pernah dari form; service client dipakai sesudah pemeriksaan itu. Urutan: file di `attempt-files` milik percobaan akun itu, lalu `auth.admin.deleteUser`, lalu file disapu sekali lagi untuk kiriman yang sedang dinilai.
+   - `POST /api/account/delete` memakai id dari sesi yang dicek ke server Auth, tidak pernah dari form; service client dipakai sesudah pemeriksaan itu. Urutan: file di `attempt-files` milik percobaan akun itu, lalu `auth.admin.deleteUser`, lalu file disapu sekali lagi untuk kiriman yang sedang dinilai.
    - Baris profiles, attempts, hint_reveals, dan freezes ikut terhapus lewat foreign key cascade (dicek di Production 2026-12-30). Tanpa migrasi.
    - Gagal menghapus file = akun tidak dihapus, user bisa mencoba lagi.
 2. **Halaman Privasi** `/privacy`, bisa dibuka tanpa login; tautan di Login dan Pengaturan.

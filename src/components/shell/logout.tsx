@@ -13,7 +13,7 @@ import {
   alertDialogButton,
 } from "@/components/ui/alert-dialog";
 import { cn } from "@/lib/utils";
-import { UserInitials, UserName } from "./user-name";
+import { AccountMethod, UserInitials, UserName } from "./user-name";
 
 type OpenLogout = (returnFocusTo: HTMLElement | null) => void;
 
@@ -80,7 +80,7 @@ export function LogoutProvider({ children }: { children: ReactNode }) {
               <UserInitials />
             </span>
             <p className="min-w-0 text-[13px] leading-[1.35] font-bold wrap-anywhere">
-              <UserName /> <span className="block text-xs font-medium text-muted-foreground">{t.common.google}</span>
+              <UserName /> <span className="block text-xs font-medium text-muted-foreground"><AccountMethod /></span>
             </p>
           </div>
           <form action="/auth/signout" method="post" className="mt-5" onSubmit={() => setPending(true)}>

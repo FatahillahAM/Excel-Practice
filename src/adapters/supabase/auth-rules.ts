@@ -56,15 +56,20 @@ export function safeNext(raw: string | null | undefined): string {
 const OWNER_NAME = "El Zavier";
 const MAX_NAME = 40;
 
+/** Whether an address is the owner's (`ALLOWED_EMAIL`, named so since only that account could sign in; the first of a list). */
+export function isOwner(email: string | null | undefined, ownerEmail: string | null | undefined): boolean {
+  const address = email?.trim().toLowerCase();
+  return !!address && address === ownerEmail?.split(",")[0].trim().toLowerCase();
+}
+
 /**
- * The name the app shows: the owner (`ALLOWED_EMAIL`, named so since only that
- * account could sign in) is always El Zavier; anyone else goes by the name
+ * The name the app shows: the owner (`isOwner`) is always El Zavier; anyone else goes by the name
  * they signed up with or their Google account's, or by the part of the
  * address before the @ when there is none.
  */
 export function userDisplayName(user: { email: string | null; fullName: unknown }, ownerEmail: string | null | undefined): string {
   const email = user.email?.trim().toLowerCase();
-  if (email && email === ownerEmail?.split(",")[0].trim().toLowerCase()) return OWNER_NAME;
+  if (isOwner(email, ownerEmail)) return OWNER_NAME;
   const name = typeof user.fullName === "string" ? user.fullName.trim().replace(/\s+/g, " ") : "";
   return [...(name || email?.split("@")[0] || "")].slice(0, MAX_NAME).join("");
 }
@@ -182,7 +187,7 @@ function isAuthPath(pathname: string): boolean {
 const STATIC_FILE = /^\/[^/]+\.(?:ico|svg|png|jpg|jpeg|gif|webp|avif|css|js|map|txt|xml|webmanifest|woff2?)$/i;
 
 /**
- * Paths reachable without a session: Login, `/auth/*`, the macro endpoint
+ * Paths reachable without a session: Login, `/auth/*`, Privacy, the macro endpoint
  * (token-authenticated, AD-6), `/health` and static assets. Everything else
  * needs a session.
  */
@@ -190,7 +195,7 @@ export function isPublicPath(pathname: string): boolean {
   const path = pathname.length > 1 && pathname.endsWith("/") ? pathname.slice(0, -1) : pathname;
   if (isAuthPath(path)) return true;
   if (path === "/api/submissions/macro") return true;
-  if (path === "/health") return true;
+  if (path === "/health" || path === "/privacy") return true;
   if (path.startsWith("/_next/")) return true;
   if (path === "/favicon.ico") return true;
   // A file at the top of `public/` (no page route has an extension).

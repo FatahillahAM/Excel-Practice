@@ -143,3 +143,10 @@ it("a native submit (before hydration) never puts the password in the address", 
   const { container } = render(<LoginCard />);
   expect(container.querySelector("form")!.method).toBe("post");
 });
+
+it("says once that the account was deleted", () => {
+  mocks.params = new URLSearchParams("deleted=1");
+  render(<LoginCard />);
+  expect(screen.getByRole("status").textContent).toBe(t.accountDeleted);
+  expect(alert()).toBe("");
+});

@@ -1,4 +1,4 @@
-import { userDisplayName, type AuthStatus } from "./auth-rules";
+import { isOwner, userDisplayName, type AuthStatus } from "./auth-rules";
 import { ensureProfile } from "./profiles";
 import { createClient } from "./server";
 
@@ -94,10 +94,25 @@ export async function getSessionUser(): Promise<SessionUser | null> {
   return userFromClaims(await createClient());
 }
 
-/** The name to show for the signed-in user (`userDisplayName`); empty without a session. Display only: a user can change their own metadata. */
-export async function getUserName(): Promise<string> {
+export interface Account {
+  /** `userDisplayName`; empty without a session. */
+  name: string;
+  /** How the account signs in; Google once it is linked. */
+  method: "google" | "email";
+  /** The owner's account cannot be deleted. */
+  owner: boolean;
+}
+
+/** The signed-in account for the app shell. Display only: a user can change their own metadata. */
+export async function getAccount(): Promise<Account> {
   const claims = await verifiedClaims(await createClient());
-  if (!claims) return "";
+  if (!claims) return { name: "", method: "email", owner: false };
   const email = typeof claims.email === "string" ? claims.email : null;
-  return userDisplayName({ email, fullName: claims.user_metadata?.full_name ?? claims.user_metadata?.name }, process.env.ALLOWED_EMAIL);
+  const ownerEmail = process.env.ALLOWED_EMAIL;
+  const { provider, providers } = claims.app_metadata ?? {};
+  return {
+    name: userDisplayName({ email, fullName: claims.user_metadata?.full_name ?? claims.user_metadata?.name }, ownerEmail),
+    method: provider === "google" || providers?.includes("google") ? "google" : "email",
+    owner: isOwner(email, ownerEmail),
+  };
 }

@@ -34,6 +34,7 @@ export const id = {
     backToDashboard: "Kembali ke Beranda",
     shortcuts: "Pintasan",
     google: "Akun Google",
+    emailAccount: "Akun email",
     today: "Hari ini",
     yesterday: "Kemarin",
     /** Whole minutes: "5j 20m", "40m". */
@@ -81,6 +82,7 @@ export const id = {
     title: "Masuk",
     intro: "Masuk untuk lanjut latihan.",
     google: "Masuk dengan Google",
+    accountDeleted: "Akunmu sudah dihapus.",
     connecting: "Menghubungkan…",
     or: "atau",
     submit: "Masuk",
@@ -166,6 +168,52 @@ export const id = {
     body: "Kamu akan keluar dari perangkat ini. Progres, hari beruntun, dan rekor tetap aman di akunmu.",
     cancel: "Batal",
     pending: "Sedang keluar…",
+  },
+
+  /** Settings' Delete account and its dialog (11.2). */
+  deleteAccount: {
+    action: "Hapus akun",
+    note: "Progres, riwayat, dan file latihanmu ikut terhapus.",
+    title: "Hapus akun ini?",
+    body: "Semua progres, hari beruntun, rekor, riwayat, dan file latihan akan dihapus permanen. Ini tidak bisa dibatalkan.",
+    /** Typed to confirm, in capitals; `typeWord` names it. */
+    word: "HAPUS",
+    typeWord: "Ketik HAPUS untuk melanjutkan",
+    confirm: "Hapus permanen",
+    pending: "Menghapus…",
+    failed: "Akun belum terhapus. Coba lagi, ya.",
+  },
+
+  /** The public Privacy page (11.2). Keep it true: change it with what the app stores and which services it uses. */
+  privacy: {
+    title: "Privasi",
+    back: "Kembali",
+    since: "Berlaku sejak 30 Desember 2026.",
+    sections: [
+      {
+        title: "Data yang disimpan",
+        body: [
+          "Nama dan email.",
+          "Password, dalam bentuk teracak yang tidak bisa kami baca (hanya akun email).",
+          "Zona waktu.",
+          "Jawaban, nilai, waktu, dan hint tiap percobaan, serta file Excel yang kamu kirim.",
+        ],
+      },
+      { title: "Untuk apa", body: "Hanya untuk masuk ke akunmu, menilai latihan, dan menampilkan progresmu. Tidak ada iklan, tidak ada pelacak, dan datamu tidak dijual." },
+      { title: "Siapa yang bisa melihat", body: "Pengguna lain tidak bisa melihat datamu. Pengelola aplikasi bisa mengakses database untuk memperbaiki masalah." },
+      {
+        title: "Layanan yang dipakai",
+        body: [
+          "Supabase: akun, database, dan file.",
+          "Vercel: server web.",
+          "Google: masuk dengan Google dan pengiriman email kode.",
+          "Cloudflare: pemeriksaan anti-bot di halaman login.",
+        ],
+      },
+      { title: "Cookie", body: "Dipakai supaya kamu tetap masuk dan untuk menyimpan pilihan tema dan bahasa." },
+      { title: "Menghapus data", body: "Buka Pengaturan › Hapus akun. Akun dan semua datanya langsung dihapus permanen." },
+    ] as { title: string; body: string | string[] }[],
+    contact: { title: "Kontak", body: "Ada pertanyaan soal data? Tulis ke" },
   },
 
   /** The Dashboard (9.4): the line under the title and the cards. */
