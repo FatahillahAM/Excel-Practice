@@ -1,12 +1,12 @@
 ---
 title: "Daftar, masuk, dan lupa password"
 ticket: 1
-status: in-progress
+status: built
 ---
 
 # Daftar, masuk, dan lupa password (11.1)
 
-Rencana dan teks utama disetujui user 2026-12-30 ("Setuju, build 11.1").
+Rencana dan teks utama disetujui user 2026-12-30 ("Setuju, build 11.1"). Semua teks lain dan versi Inggris disetujui sesudah melihat tangkapan layar ("Setuju, buka PR 11.1").
 
 ## Yang dibangun
 
