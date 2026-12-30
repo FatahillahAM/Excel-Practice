@@ -49,31 +49,12 @@ afterEach(() => {
 });
 
 describe("completeGoogleSignIn", () => {
-  it("lets the ALLOWED_EMAIL account in and creates its profile", async () => {
+  it("lets any account Supabase accepts in and creates its profile", async () => {
     vi.stubEnv("ALLOWED_EMAIL", ALLOWED);
-    signedInAs(ALLOWED.toUpperCase());
+    signedInAs(STRANGER);
     expect(await completeGoogleSignIn("code", "Asia/Jakarta")).toBe("success");
     expect(mocks.ensureProfile).toHaveBeenCalledWith(expect.anything(), "user-1", "Asia/Jakarta");
     expect(mocks.signOut).not.toHaveBeenCalled();
-  });
-
-  it("signs any other account out again and leaves profiles untouched", async () => {
-    vi.stubEnv("ALLOWED_EMAIL", ALLOWED);
-    signedInAs(STRANGER);
-    expect(await completeGoogleSignIn("code", "Asia/Jakarta")).toBe("not_allowed");
-    expect(mocks.signOut).toHaveBeenCalledWith({ scope: "local" });
-    expect(mocks.ensureProfile).not.toHaveBeenCalled();
-    expect(mocks.from).not.toHaveBeenCalled();
-    expect(console.warn).toHaveBeenCalledWith(expect.stringContaining('"auth.not_allowed"'));
-  });
-
-  it.each([[""], ["   "]])("rejects everyone when ALLOWED_EMAIL is unset (%j) and logs it apart", async (value) => {
-    vi.stubEnv("ALLOWED_EMAIL", value);
-    signedInAs(ALLOWED);
-    expect(await completeGoogleSignIn("code", "Asia/Jakarta")).toBe("not_allowed");
-    expect(mocks.signOut).toHaveBeenCalledWith({ scope: "local" });
-    expect(mocks.ensureProfile).not.toHaveBeenCalled();
-    expect(console.warn).toHaveBeenCalledWith(expect.stringContaining('"auth.allowed_email_unset"'));
   });
 
   it("signs out and reports an error when the profile cannot be written", async () => {
@@ -117,8 +98,8 @@ describe("getSessionUser", () => {
 describe("getUserName", () => {
   const claims = (value: object | null) => mocks.getClaims.mockResolvedValue({ data: value && { claims: value }, error: null });
 
-  it("the owner's name, a friend's Google name, nothing without a session", async () => {
-    vi.stubEnv("ALLOWED_EMAIL", `${ALLOWED}, ${STRANGER}`);
+  it("the owner's name, anyone else's own name, nothing without a session", async () => {
+    vi.stubEnv("ALLOWED_EMAIL", ALLOWED);
     claims({ sub: "user-1", email: ALLOWED, user_metadata: { full_name: "Other Name" } });
     expect(await getUserName()).toBe("El Zavier");
     claims({ sub: "user-2", email: STRANGER, user_metadata: { full_name: "Siti Aminah" } });

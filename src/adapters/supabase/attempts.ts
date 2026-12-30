@@ -243,6 +243,21 @@ export async function findOpenAttemptId(supabase: SupabaseClient, userId: string
   return read.ok ? { ok: true, value: read.value?.id ?? null } : read;
 }
 
+/** When the user's `n`th latest attempt started, whatever became of it (the daily limit of Start, 11.1); `null` with fewer. */
+export async function nthLatestStart(supabase: SupabaseClient, userId: string, n: number): Promise<Read<string | null>> {
+  const { data, error } = await supabase
+    .from(TABLE)
+    .select("started_at")
+    .eq("user_id", userId)
+    .order("started_at", { ascending: false })
+    .range(n - 1, n - 1);
+  if (error) {
+    logError("attempt.nth_start_failed", error.code);
+    return { ok: false };
+  }
+  return { ok: true, value: (data as { started_at: string }[])[0]?.started_at ?? null };
+}
+
 /** One attempt through the user's session (RLS: owner only); `null` when it does not exist or is not theirs. */
 export async function readAttempt(supabase: SupabaseClient, attemptId: string): Promise<Read<Attempt | null>> {
   if (!isAttemptId(attemptId)) return { ok: true, value: null };

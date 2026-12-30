@@ -8,6 +8,7 @@ import {
   deleteOpenAttempt,
   findOpenAttempt,
   listProgressAttempts,
+  nthLatestStart,
   uploadGeneratedFile,
   writeSnapshot,
 } from "@/adapters/supabase/attempts";
@@ -28,6 +29,7 @@ import {
   type Scenario,
 } from "@/core/content/level-module";
 import { closeIfExpired } from "@/app/api/attempts/lazy-close";
+import { localDate } from "@/core/progress/streak";
 import { canStart, canStartFinalExam, levelProgress, toGradedAttempts, type StartRefusal } from "@/core/progress";
 import { findItem, levels } from "@/content/levels";
 import { FINAL_EXAM, finalExam } from "@/content/final-exam";
@@ -42,6 +44,9 @@ export type StartState =
   | { status: "refused"; reason: StartRefusal; toGo?: number };
 
 const LEVELS_PATH = "/levels";
+
+/** New attempts per account per day, in the user's zone (11.1): sign-up is open to anyone and every attempt stores files. The texts name it (`start.errors.dailyLimit`). */
+const DAILY_STARTS = 40;
 
 /**
  * Start (CAP-2): session → profile → item → progress gate (CAP-9, `canStart`
@@ -79,10 +84,11 @@ async function start(formData: FormData): Promise<StartState | { redirectTo: str
 
   const supabase = await createClient();
   const profile = await requireProfile(supabase, user.id, formData.get("timeZone"));
-  if (profile !== "ok") return { status: "error", error: profile };
+  if ("error" in profile) return { status: "error", error: profile.error };
+  const { zone } = profile;
 
   const rawItemId = formData.get("itemId");
-  if (rawItemId === FINAL_EXAM.itemId) return startFinalExam(supabase, user.id);
+  if (rawItemId === FINAL_EXAM.itemId) return startFinalExam(supabase, user.id, zone);
   const found = typeof rawItemId === "string" ? findItem(rawItemId) : null;
   if (!found) {
     // Unknown items go through the gate's answer too (an id of a level without content is Under Construction).
@@ -103,7 +109,7 @@ async function start(formData: FormData): Promise<StartState | { redirectTo: str
     console.error(JSON.stringify({ event: "attempt.start_refused", itemId: item.id, reason: gate.reason }));
     return gate.toGo === undefined ? { status: "refused", reason: gate.reason } : { status: "refused", reason: gate.reason, toGo: gate.toGo };
   }
-  return begin(supabase, user.id, {
+  return begin(supabase, user.id, zone, {
     itemId: item.id,
     contentVersion: level.contentVersion,
     hintQuota: level.hintQuota,
@@ -133,7 +139,7 @@ interface Startable {
  * its data sheets added to the file and `WHE_DeadlineUtc` from the
  * database's `deadline_at`.
  */
-async function startFinalExam(supabase: Supabase, userId: string): Promise<StartState | { redirectTo: string }> {
+async function startFinalExam(supabase: Supabase, userId: string, zone: string): Promise<StartState | { redirectTo: string }> {
   const read = await listProgressAttempts(supabase, userId);
   if (!read.ok) return { status: "error", error: "startFailed" };
   const gate = canStartFinalExam(levelProgress(toGradedAttempts(read.value), levels), FINAL_EXAM.underConstruction);
@@ -141,7 +147,7 @@ async function startFinalExam(supabase: Supabase, userId: string): Promise<Start
     console.error(JSON.stringify({ event: "attempt.start_refused", itemId: FINAL_EXAM.itemId, reason: gate.reason }));
     return { status: "refused", reason: gate.reason };
   }
-  return begin(supabase, userId, {
+  return begin(supabase, userId, zone, {
     itemId: finalExam.item.id,
     contentVersion: finalExam.contentVersion,
     hintQuota: finalExam.hintQuota,
@@ -154,8 +160,14 @@ async function startFinalExam(supabase: Supabase, userId: string): Promise<Start
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
 
-/** Seed and scenario → generate → snapshot → token → workbook → row → snapshot write → upload (see `startAttempt`). */
-async function begin(supabase: Supabase, userId: string, item: Startable): Promise<StartState | { redirectTo: string }> {
+/** Daily limit → seed and scenario → generate → snapshot → token → workbook → row → snapshot write → upload (see `startAttempt`). */
+async function begin(supabase: Supabase, userId: string, zone: string, item: Startable): Promise<StartState | { redirectTo: string }> {
+  const oldest = await nthLatestStart(supabase, userId, DAILY_STARTS);
+  if (!oldest.ok) return { status: "error", error: "startFailed" };
+  if (oldest.value !== null && localDate(oldest.value, zone) === localDate(new Date(), zone)) {
+    console.warn(JSON.stringify({ event: "attempt.start_daily_limit" }));
+    return { status: "error", error: "dailyLimit" };
+  }
   if (item.scenarios.length === 0) {
     console.error(JSON.stringify({ event: "attempt.start_no_scenarios", itemId: item.itemId }));
     return { status: "error", error: "startFailed" };
@@ -318,16 +330,16 @@ async function requireProfile(
   supabase: Supabase,
   userId: string,
   rawTimeZone: FormDataEntryValue | null,
-): Promise<"ok" | StartError> {
+): Promise<{ zone: string } | { error: StartError }> {
   const read = await readTimeZone(supabase, userId);
-  if (!read.ok) return "startFailed";
-  if (read.timeZone !== null) return "ok";
+  if (!read.ok) return { error: "startFailed" };
+  if (read.timeZone !== null) return { zone: read.timeZone };
   const zone = normalizeTimeZone(typeof rawTimeZone === "string" ? rawTimeZone : null);
   const ensured = await ensureProfile(supabase, userId, zone);
-  if (ensured === "created" || ensured === "exists") return "ok";
-  if (ensured === "skipped") return "profileMissing";
+  if (zone !== null && (ensured === "created" || ensured === "exists")) return { zone };
+  if (ensured !== "failed") return { error: "profileMissing" };
   console.error(JSON.stringify({ event: "attempt.start_profile_failed" }));
-  return "startFailed";
+  return { error: "startFailed" };
 }
 
 /**

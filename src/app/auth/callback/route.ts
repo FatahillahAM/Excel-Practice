@@ -11,8 +11,7 @@ import { getLang, getMessages } from "@/messages/server";
 
 /**
  * `GET /auth/callback`: Google → Supabase → here, inside the Login popup.
- * Exchanges the code, re-checks `ALLOWED_EMAIL`, creates the profile on
- * first sign-in, then tells the opener the result and closes (or, opened as
+ * Exchanges the code, creates the profile on first sign-in, then tells the opener the result and closes (or, opened as
  * a normal tab, navigates on itself).
  */
 export async function GET(request: NextRequest): Promise<Response> {

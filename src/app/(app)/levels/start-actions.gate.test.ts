@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   createAttempt: vi.fn(),
   listProgressAttempts: vi.fn(),
+  nthLatestStart: vi.fn(async () => ({ ok: true, value: null })),
   generateExamWorkbook: vi.fn(),
   writeSnapshot: vi.fn(),
   registry: null as null | import("@/core/content/level-module").LevelModule[],
@@ -32,6 +33,7 @@ vi.mock("@/adapters/supabase/attempts", () => ({
   deleteOpenAttempt: async () => true,
   findOpenAttempt: async () => ({ ok: true, value: null }),
   listProgressAttempts: mocks.listProgressAttempts,
+  nthLatestStart: mocks.nthLatestStart,
   uploadGeneratedFile: async () => true,
   writeSnapshot: mocks.writeSnapshot,
 }));

@@ -4,7 +4,6 @@ import {
   callbackPageHtml,
   classifyOAuthError,
   googleSignInPath,
-  isAllowedEmail,
   isApiPath,
   isPublicPath,
   jsonForScript,
@@ -59,47 +58,21 @@ describe("safeNext", () => {
   });
 });
 
-describe("isAllowedEmail", () => {
-  it("matches case-insensitively and ignores surrounding whitespace", () => {
-    expect(isAllowedEmail("Someone@Gmail.com", "someone@gmail.com")).toBe(true);
-    expect(isAllowedEmail("someone@gmail.com", "  SOMEONE@gmail.com \n")).toBe(true);
-  });
+describe("userDisplayName", () => {
+  const OWNER = " Owner@Example.test ";
 
-  it("rejects any other email", () => {
-    expect(isAllowedEmail("other@gmail.com", "someone@gmail.com")).toBe(false);
-    expect(isAllowedEmail("someone@gmail.com.evil", "someone@gmail.com")).toBe(false);
-  });
-
-  it("allows nobody when either side is missing or empty", () => {
-    expect(isAllowedEmail("someone@gmail.com", undefined)).toBe(false);
-    expect(isAllowedEmail("someone@gmail.com", "")).toBe(false);
-    expect(isAllowedEmail("someone@gmail.com", "   ")).toBe(false);
-    expect(isAllowedEmail(undefined, "someone@gmail.com")).toBe(false);
-    expect(isAllowedEmail("", "")).toBe(false);
-  });
-});
-
-describe("several allowed accounts", () => {
-  const list = "Owner@Gmail.com, friend@gmail.com;third@gmail.com\n fourth@gmail.com,";
-
-  it.each(["owner@gmail.com", "Friend@gmail.com", "third@gmail.com", "fourth@gmail.com"])("lets %s in", (email) => {
-    expect(isAllowedEmail(email, list)).toBe(true);
-  });
-
-  it.each(["other@gmail.com", "friend@gmail.co", "owner@gmail.com, friend@gmail.com", ",", " "])("rejects %j", (email) => {
-    expect(isAllowedEmail(email, list)).toBe(false);
-  });
-
-  it("names the owner El Zavier and anyone else by their Google name", () => {
-    expect(userDisplayName({ email: "OWNER@gmail.com", googleName: "Someone" }, list)).toBe("El Zavier");
-    expect(userDisplayName({ email: "friend@gmail.com", googleName: "  Siti   Aminah " }, list)).toBe("Siti Aminah");
-    expect(userDisplayName({ email: "friend@gmail.com", googleName: "x".repeat(90) }, list)).toHaveLength(40);
+  it("names the owner El Zavier and anyone else by their own name", () => {
+    expect(userDisplayName({ email: "OWNER@example.test", fullName: "Someone" }, OWNER)).toBe("El Zavier");
+    expect(userDisplayName({ email: "owner@example.test", fullName: "Someone" }, `${OWNER}, friend@example.test`)).toBe("El Zavier");
+    expect(userDisplayName({ email: "friend@example.test", fullName: "  Siti   Aminah " }, OWNER)).toBe("Siti Aminah");
+    expect(userDisplayName({ email: "friend@example.test", fullName: "x".repeat(90) }, OWNER)).toHaveLength(40);
   });
 
   it("falls back to the part before the @, and to nothing without an address", () => {
-    expect(userDisplayName({ email: "friend@gmail.com", googleName: undefined }, list)).toBe("friend");
-    expect(userDisplayName({ email: "friend@gmail.com", googleName: { evil: 1 } }, list)).toBe("friend");
-    expect(userDisplayName({ email: null, googleName: null }, undefined)).toBe("");
+    expect(userDisplayName({ email: "friend@example.test", fullName: undefined }, OWNER)).toBe("friend");
+    expect(userDisplayName({ email: "friend@example.test", fullName: { evil: 1 } }, OWNER)).toBe("friend");
+    expect(userDisplayName({ email: null, fullName: null }, undefined)).toBe("");
+    expect(userDisplayName({ email: "", fullName: null }, "")).toBe("");
   });
 });
 
@@ -181,7 +154,7 @@ describe("callback result mapping", () => {
 
   it.each([
     ["success", null],
-    ["not_allowed", "notAllowed"],
+    ["not_allowed", "closed"],
     ["error", "network"],
     ["cancelled", null],
   ] as const)("round-trips %s through the fallback URL to the Login error %s", (status, expected) => {

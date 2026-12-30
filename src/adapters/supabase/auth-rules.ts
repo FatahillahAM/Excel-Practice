@@ -18,7 +18,7 @@ export const UNAUTHENTICATED = "UNAUTHENTICATED";
 
 /**
  * Marker in the message the `hook_before_user_created` hook returns when it
- * rejects an email (migration 20261029000003). Supabase Auth passes the hook's
+ * rejects an email (migration 20261029000003): sign-up is closed. Supabase Auth passes the hook's
  * message on as `error_description` in the OAuth redirect.
  */
 export const NOT_ALLOWLISTED_MARKER = "not_allowlisted";
@@ -53,29 +53,19 @@ export function safeNext(raw: string | null | undefined): string {
   return `${url.pathname}${url.search}${url.hash}`;
 }
 
-/** `ALLOWED_EMAIL`: addresses separated by commas (spaces and new lines also work), the owner's first. */
-function allowedEmails(allowed: string | null | undefined): string[] {
-  return (allowed ?? "").toLowerCase().split(/[\s,;]+/).filter(Boolean);
-}
-
-/** Case-insensitive, whitespace-trimmed equality with one of the addresses; an empty or missing allowlist allows nobody. */
-export function isAllowedEmail(email: string | null | undefined, allowed: string | null | undefined): boolean {
-  const candidate = email?.trim().toLowerCase();
-  return !!candidate && allowedEmails(allowed).includes(candidate);
-}
-
 const OWNER_NAME = "El Zavier";
 const MAX_NAME = 40;
 
 /**
- * The name the app shows: the owner (the first allowed address) is always El
- * Zavier; anyone else goes by their Google account's name, or by the part of
- * the address before the @ when there is none.
+ * The name the app shows: the owner (`ALLOWED_EMAIL`, named so since only that
+ * account could sign in) is always El Zavier; anyone else goes by the name
+ * they signed up with or their Google account's, or by the part of the
+ * address before the @ when there is none.
  */
-export function userDisplayName(user: { email: string | null; googleName: unknown }, allowed: string | null | undefined): string {
+export function userDisplayName(user: { email: string | null; fullName: unknown }, ownerEmail: string | null | undefined): string {
   const email = user.email?.trim().toLowerCase();
-  if (email && email === allowedEmails(allowed)[0]) return OWNER_NAME;
-  const name = typeof user.googleName === "string" ? user.googleName.trim().replace(/\s+/g, " ") : "";
+  if (email && email === ownerEmail?.split(",")[0].trim().toLowerCase()) return OWNER_NAME;
+  const name = typeof user.fullName === "string" ? user.fullName.trim().replace(/\s+/g, " ") : "";
   return [...(name || email?.split("@")[0] || "")].slice(0, MAX_NAME).join("");
 }
 
@@ -124,7 +114,7 @@ export function googleSignInPath(next: string, timeZone?: string): string {
 
 /** Login's inline error for the `?error=` value `callbackFallbackUrl` sets; `null` for none. */
 export function loginErrorFromParam(value: string | null | undefined): LoginError | null {
-  if (value === "not_allowed") return "notAllowed";
+  if (value === "not_allowed") return "closed";
   if (value === "error") return "network";
   return null;
 }
