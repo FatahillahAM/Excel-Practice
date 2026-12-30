@@ -1,12 +1,12 @@
 ---
 title: "Hapus akun dan halaman Privasi"
 ticket: 2
-status: in-progress
+status: built
 ---
 
 # Hapus akun dan halaman Privasi (11.2)
 
-Rencana dan teks disetujui user 2026-12-30 ("Setuju, build 11.2").
+Rencana dan teks disetujui user 2026-12-30 ("Setuju, build 11.2"). Teks Inggris dan tautan "Kembali" disetujui sesudah melihat tangkapan layar ("Setuju, buka PR 11.2").
 
 ## Keputusan user (2026-12-30)
 
