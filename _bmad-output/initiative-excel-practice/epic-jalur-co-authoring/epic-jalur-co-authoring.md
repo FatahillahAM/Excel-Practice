@@ -52,3 +52,4 @@ Jalur sampingan co-authoring. Bukan: penilaian otomatis co-authoring (non-goal s
 - Decision: berlatih bisa sendiri (Excel 2021 biasa di laptop + Excel web dengan akun Microsoft kedua); selesai ditandai dengan centang yang tersimpan di akun (satu tabel baru); file .xlsx latihan diunduh dari web (user, 2026-12-29).
 - Assumption: Tips co-authoring tampil di halaman Co-authoring saja, karena koleksi Tips & Trik dikumpulkan dari hasil percobaan; aplikasi tidak menyambung ke OneDrive dan tidak meminta login Microsoft.
 - Source conflict: CAP-15 / Excel 2021 — "What's new in Excel 2021 for Windows" menyebut co-authoring tersedia (tidak di LTSC), sedangkan halaman cara co-authoring Microsoft meminta Microsoft 365; dibuktikan di 8.1.
+- Decision: epic 8 ditunda sebelum 8.1 dimulai; breakdown di atas belum disetujui dan ditinjau lagi bila user membutuhkan co-authoring. Node di Level Map tetap Under Construction (user, 2026-12-29).

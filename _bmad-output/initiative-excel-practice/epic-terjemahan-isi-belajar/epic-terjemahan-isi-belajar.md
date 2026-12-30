@@ -36,4 +36,5 @@ Terjemahan saja. Bukan: konten baru, perubahan aturan penilaian, atau bahasa ket
 ## Notes
 
 - Decision: dikerjakan setelah epic 8 (co-authoring); diperiksa user per level (user, 2026-12-29).
+- Decision: epic 8 ditunda, jadi epic ini tidak lagi menunggunya (user, 2026-12-29).
 - Untuk inception: isi file Excel (sheet Instructions, kotak pesan macro yang masih menyebut "Start" dan "History") dan percobaan lama yang teksnya tersimpan di snapshot belum diputuskan.
