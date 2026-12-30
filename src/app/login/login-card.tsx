@@ -323,7 +323,8 @@ export function LoginCard() {
         {now.body !== "" && <p className="text-sm text-muted-foreground wrap-anywhere">{now.body}</p>}
       </div>
 
-      <form ref={form} noValidate onSubmit={submit} className="flex flex-col gap-4">
+      {/* `post`: a submit before hydration must not put the password in the address (the default is GET). */}
+      <form ref={form} method="post" noValidate onSubmit={submit} className="flex flex-col gap-4">
         {now.fields}
         <div ref={container} className="empty:hidden" />
         <p id="login-error" role="alert" className="text-center text-sm text-destructive empty:hidden">

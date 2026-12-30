@@ -138,3 +138,8 @@ it("an action that never answers is a message, and the form works again", async 
   await waitFor(() => expect(alert()).toBe(t.errors.network));
   expect(screen.getByRole<HTMLButtonElement>("button", { name: t.submit }).disabled).toBe(false);
 });
+
+it("a native submit (before hydration) never puts the password in the address", () => {
+  const { container } = render(<LoginCard />);
+  expect(container.querySelector("form")!.method).toBe("post");
+});
