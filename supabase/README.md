@@ -45,9 +45,9 @@ The stub is not a full Supabase: it creates only the API roles (`anon`, `authent
 
 ## Auth (Google)
 
-Only one Google account gets a session (CAP-17, AD-9). Two gates, both required:
+Only allowlisted Google accounts get a session (CAP-17, AD-9). Two gates, both required:
 
-1. **Before User Created hook** `public.hook_before_user_created` (migration `20261029000003`) rejects every new user whose email is not in `private.auth_allowlist`. The table ships empty; the one allowed email is inserted directly on each project (MCP `execute_sql` or the SQL editor), never in the repo:
+1. **Before User Created hook** `public.hook_before_user_created` (migration `20261029000003`) rejects every new user whose email is not in `private.auth_allowlist`. The table ships empty; the allowed emails are inserted directly on each project (MCP `execute_sql` or the SQL editor), never in the repo:
 
    ```sql
    insert into private.auth_allowlist (email) values (lower('<allowed email>'));
