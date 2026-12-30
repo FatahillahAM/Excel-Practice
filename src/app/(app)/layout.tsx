@@ -1,10 +1,10 @@
 import { Suspense } from "react";
-import { getUserName } from "@/adapters/supabase/auth";
+import { getAccount } from "@/adapters/supabase/auth";
 import { AppSidebar } from "@/components/shell/app-sidebar";
 import { HeaderBar } from "@/components/shell/header-bar";
 import { LogoutProvider } from "@/components/shell/logout";
 import { PreferencesProvider } from "@/components/shell/preferences-provider";
-import { UserNameProvider } from "@/components/shell/user-name";
+import { AccountProvider } from "@/components/shell/user-name";
 import { readPreferences } from "@/lib/preferences-server";
 import { HeaderStreak, HeaderStreakSkeleton } from "./header-streak";
 import { loadCurriculumSummary } from "./progress";
@@ -17,10 +17,10 @@ import { loadCurriculumSummary } from "./progress";
  */
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   // The sidebar's "L{n}" and "{n} of 9 levels passed" (AD-7); `null` (hidden) when progress fails.
-  const [preferences, summary, userName] = await Promise.all([readPreferences(), loadCurriculumSummary(), getUserName()]);
+  const [preferences, summary, account] = await Promise.all([readPreferences(), loadCurriculumSummary(), getAccount()]);
   return (
     <PreferencesProvider initial={preferences}>
-      <UserNameProvider name={userName}>
+      <AccountProvider account={account}>
         <LogoutProvider>
           <div data-app-shell="" className="flex min-h-dvh">
             <AppSidebar summary={summary} />
@@ -39,7 +39,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             </div>
           </div>
         </LogoutProvider>
-      </UserNameProvider>
+      </AccountProvider>
     </PreferencesProvider>
   );
 }

@@ -160,18 +160,19 @@ export function LoginCard() {
   const [step, setStep] = useState<Step>("signIn");
   const [fields, setFields] = useState(EMPTY);
   const [error, setError] = useState<LoginError | null>(() => loginErrorFromParam(params.get("error")));
-  const [note, setNote] = useState("");
+  const [note, setNote] = useState(() => (params.get("deleted") === "1" ? text.accountDeleted : ""));
   const [busy, setBusy] = useState(false);
   const [wait, setWait] = useState(0);
   const form = useRef<HTMLFormElement>(null);
   const google = useGoogleSignIn(next, setError);
   const { container, takeToken } = useTurnstile(t.locale.slice(0, 2));
 
-  // The `?error=` reason is shown once: drop it from the URL so a reload or retry does not bring it back.
+  // The `?error=` reason and `?deleted=1` are shown once: drop them from the URL so a reload or retry does not bring them back.
   useEffect(() => {
     const url = new URL(window.location.href);
-    if (!url.searchParams.has("error")) return;
+    if (!url.searchParams.has("error") && !url.searchParams.has("deleted")) return;
     url.searchParams.delete("error");
+    url.searchParams.delete("deleted");
     window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
   }, []);
 
@@ -323,7 +324,8 @@ export function LoginCard() {
         {now.body !== "" && <p className="text-sm text-muted-foreground wrap-anywhere">{now.body}</p>}
       </div>
 
-      <form ref={form} noValidate onSubmit={submit} className="flex flex-col gap-4">
+      {/* `post`: a submit before hydration must not put the password in the address (the default is GET). */}
+      <form ref={form} method="post" noValidate onSubmit={submit} className="flex flex-col gap-4">
         {now.fields}
         <div ref={container} className="empty:hidden" />
         <p id="login-error" role="alert" className="text-center text-sm text-destructive empty:hidden">

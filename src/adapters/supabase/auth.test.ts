@@ -25,7 +25,7 @@ vi.mock("./server", () => ({
 
 vi.mock("./profiles", () => ({ ensureProfile: mocks.ensureProfile }));
 
-import { completeGoogleSignIn, getSessionUser, getUserName } from "./auth";
+import { completeGoogleSignIn, getSessionUser, getAccount } from "./auth";
 
 function signedInAs(email: string) {
   mocks.exchangeCodeForSession.mockResolvedValue({ data: { user: { id: "user-1", email } }, error: null });
@@ -95,18 +95,18 @@ describe("getSessionUser", () => {
   });
 });
 
-describe("getUserName", () => {
+describe("getAccount", () => {
   const claims = (value: object | null) => mocks.getClaims.mockResolvedValue({ data: value && { claims: value }, error: null });
 
-  it("the owner's name, anyone else's own name, nothing without a session", async () => {
+  it("the owner, anyone else by their own name, nothing without a session", async () => {
     vi.stubEnv("ALLOWED_EMAIL", ALLOWED);
-    claims({ sub: "user-1", email: ALLOWED, user_metadata: { full_name: "Other Name" } });
-    expect(await getUserName()).toBe("El Zavier");
-    claims({ sub: "user-2", email: STRANGER, user_metadata: { full_name: "Siti Aminah" } });
-    expect(await getUserName()).toBe("Siti Aminah");
-    claims({ sub: "user-2", email: STRANGER });
-    expect(await getUserName()).toBe("someone.else");
+    claims({ sub: "user-1", email: ALLOWED, user_metadata: { full_name: "Other Name" }, app_metadata: { provider: "google", providers: ["google"] } });
+    expect(await getAccount()).toEqual({ name: "El Zavier", method: "google", owner: true });
+    claims({ sub: "user-2", email: STRANGER, user_metadata: { full_name: "Siti Aminah" }, app_metadata: { provider: "email", providers: ["email"] } });
+    expect(await getAccount()).toEqual({ name: "Siti Aminah", method: "email", owner: false });
+    claims({ sub: "user-2", email: STRANGER, app_metadata: { provider: "email", providers: ["email", "google"] } });
+    expect(await getAccount()).toEqual({ name: "someone.else", method: "google", owner: false });
     claims(null);
-    expect(await getUserName()).toBe("");
+    expect(await getAccount()).toEqual({ name: "", method: "email", owner: false });
   });
 });

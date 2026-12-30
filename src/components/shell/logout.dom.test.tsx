@@ -14,12 +14,12 @@ import { AvatarMenu } from "./avatar-menu";
 import { LogoutButton, LogoutProvider } from "./logout";
 import { MobileDrawer } from "./mobile-drawer";
 import { SidebarContent } from "./sidebar-content";
-import { UserNameProvider } from "./user-name";
+import { AccountProvider } from "./user-name";
 
 const show = (ui: ReactElement) => render(
-    <UserNameProvider name="Siti Aminah">
+    <AccountProvider account={{ name: "Siti Aminah", method: "google", owner: false }}>
       <LogoutProvider>{ui}</LogoutProvider>
-    </UserNameProvider>,
+    </AccountProvider>,
   );
 const dialog = () => screen.findByRole("alertdialog", { name: "Log out?" });
 const gone = () => waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());

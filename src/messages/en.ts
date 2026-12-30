@@ -39,6 +39,7 @@ export const en: Messages = {
     backToDashboard: "Back to Dashboard",
     shortcuts: "Shortcuts",
     google: "Google account",
+    emailAccount: "Email account",
     today: "Today",
     yesterday: "Yesterday",
     duration,
@@ -81,6 +82,7 @@ export const en: Messages = {
     title: "Sign in",
     intro: "Sign in to continue your practice.",
     google: "Sign in with Google",
+    accountDeleted: "Your account has been deleted.",
     connecting: "Connecting…",
     or: "or",
     submit: "Sign in",
@@ -162,6 +164,49 @@ export const en: Messages = {
     body: "You'll be logged out of this device. Your progress, streak and records stay safe in your account.",
     cancel: "Cancel",
     pending: "Logging out…",
+  },
+
+  deleteAccount: {
+    action: "Delete account",
+    note: "Your progress, history and practice files are deleted too.",
+    title: "Delete this account?",
+    body: "All progress, streaks, records, history and practice files will be deleted permanently. This can't be undone.",
+    word: "DELETE",
+    typeWord: "Type DELETE to continue",
+    confirm: "Delete permanently",
+    pending: "Deleting…",
+    failed: "The account wasn't deleted. Please try again.",
+  },
+
+  privacy: {
+    title: "Privacy",
+    back: "Back",
+    since: "In effect since 30 December 2026.",
+    sections: [
+      {
+        title: "What is stored",
+        body: [
+          "Your name and email.",
+          "Your password, scrambled so that we can't read it (email accounts only).",
+          "Your time zone.",
+          "The answers, score, time and hints of every attempt, and the Excel files you submit.",
+        ],
+      },
+      { title: "What it is for", body: "Only to sign you in, grade your practice and show your progress. There are no ads and no trackers, and your data is not sold." },
+      { title: "Who can see it", body: "Other users can't see your data. The person who runs this app can access the database to fix problems." },
+      {
+        title: "Services used",
+        body: [
+          "Supabase: accounts, database and files.",
+          "Vercel: the web server.",
+          "Google: signing in with Google and sending the code emails.",
+          "Cloudflare: the anti-bot check on the sign-in page.",
+        ],
+      },
+      { title: "Cookies", body: "Used to keep you signed in and to remember your theme and language." },
+      { title: "Deleting your data", body: "Go to Settings › Delete account. The account and all its data are deleted permanently right away." },
+    ],
+    contact: { title: "Contact", body: "Questions about your data? Write to" },
   },
 
   dashboard: {

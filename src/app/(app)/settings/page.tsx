@@ -6,11 +6,12 @@ import { Fragment, Suspense, type ReactNode } from "react";
 import { useMessages } from "#messages";
 import { getMessages } from "@/messages/server";
 import { loginRedirectPath } from "@/adapters/supabase/auth-rules";
+import { DeleteAccount } from "@/components/shell/delete-account";
 import { LogoutButton } from "@/components/shell/logout";
 import { surfaceTitle } from "@/components/shell/nav-items";
 import { PageTitle } from "@/components/shell/page-title";
 import { LangCards, MotionSettings, ThemeCards } from "@/components/shell/settings-preferences";
-import { SignedInAs, UserInitials, UserName } from "@/components/shell/user-name";
+import { AccountMethod, SignedInAs, UserInitials, UserName } from "@/components/shell/user-name";
 import { FREEZES_PER_WEEK } from "@/core/progress";
 import { loadCurriculumSummary, loadProfileZone, loadStreak } from "../progress";
 
@@ -40,7 +41,7 @@ export default function SettingsPage() {
             <div data-slot="profile-chips" className="mt-2 flex min-h-[25px] flex-wrap gap-1.5">
               <span className="st-pill">
                 <UserRound aria-hidden="true" />
-                {t.common.google}
+                <AccountMethod />
               </span>
               <Suspense>
                 <ProgressChips />
@@ -67,17 +68,18 @@ export default function SettingsPage() {
             </Suspense>
           </SettingsCard>
           <SettingsCard id="account" title={t.settings.account} intro={t.settings.accountIntro} icon={UserRound} wide>
-            <div className="se-row">
-              <div className="min-w-0">
+            {/* On a phone the links go under the name. */}
+            <div className="se-row flex-wrap gap-y-1">
+              <div className="min-w-0 max-sm:w-full">
                 <p className="font-bold wrap-anywhere">
                   <SignedInAs />
                 </p>
-                <p className="se-cap">{t.common.google}</p>
+                <p className="se-cap"><AccountMethod /></p>
               </div>
-              <Link href="/setup-guide" className="inline-flex shrink-0 items-center gap-1 py-2 font-bold text-primary underline-offset-4 hover:underline">
-                {t.nav.setup}
-                <ArrowUpRight aria-hidden="true" className="size-3.5" />
-              </Link>
+              <div className="flex shrink-0 flex-wrap gap-x-5">
+                <AccountLink href="/setup-guide">{t.nav.setup}</AccountLink>
+                <AccountLink href="/privacy">{t.privacy.title}</AccountLink>
+              </div>
             </div>
             <div className="se-danger">
               <div>
@@ -86,10 +88,20 @@ export default function SettingsPage() {
               </div>
               <LogoutButton />
             </div>
+            <DeleteAccount />
           </SettingsCard>
         </div>
       </div>
     </div>
+  );
+}
+
+function AccountLink({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <Link href={href} className="inline-flex items-center gap-1 py-2 font-bold text-primary underline-offset-4 hover:underline">
+      {children}
+      <ArrowUpRight aria-hidden="true" className="size-3.5" />
+    </Link>
   );
 }
 

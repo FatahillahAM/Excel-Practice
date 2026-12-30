@@ -11,7 +11,7 @@ vi.mock("../progress", () => ({ loadProfileZone: mocks.zone, loadStreak: mocks.s
 vi.mock("@/components/shell/settings-preferences", () => ({ ThemeCards: () => null, LangCards: () => null, MotionSettings: () => null }));
 
 import { LogoutProvider } from "@/components/shell/logout";
-import { UserNameProvider } from "@/components/shell/user-name";
+import { AccountProvider } from "@/components/shell/user-name";
 import { en } from "@/messages/en";
 import SettingsPage from "./page";
 
@@ -23,11 +23,11 @@ async function show({ zone = ZONE as unknown, streak = { count: 12, freezesLeft:
   mocks.streak.mockResolvedValue(streak);
   mocks.summary.mockResolvedValue(summary);
   const { prelude } = await prerender(
-    <UserNameProvider name="El Zavier">
+    <AccountProvider account={{ name: "El Zavier", method: "google", owner: false }}>
       <LogoutProvider>
         <SettingsPage />
       </LogoutProvider>
-    </UserNameProvider>,
+    </AccountProvider>,
   );
   document.body.innerHTML = await new Response(prelude).text();
 }
@@ -52,7 +52,9 @@ it("the profile, the streak rows and the account, without an email", async () =>
   const account = within(card("Account"));
   expect(account.getByText("Signed in as El Zavier")).toBeTruthy();
   expect(account.getByRole("link", { name: "Setup Guide" }).getAttribute("href")).toBe("/setup-guide");
+  expect(account.getByRole("link", { name: "Privacy" }).getAttribute("href")).toBe("/privacy");
   expect(account.getByRole("button", { name: "Log out" })).toBeTruthy();
+  expect(account.getByRole("button", { name: "Delete account" })).toBeTruthy();
   expect(document.querySelector("form")).toBeNull();
   expect(screen.queryByRole("alert")).toBeNull();
 });
