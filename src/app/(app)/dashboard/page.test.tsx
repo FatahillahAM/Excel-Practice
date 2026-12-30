@@ -169,7 +169,7 @@ describe("Dashboard", () => {
     const html = await render();
     expect(html).toContain("--:--");
     expect(html).not.toContain("Jakarta");
-    expect(html).not.toContain("El Zavier");
+    expect(html).not.toMatch(/Good (?:morning|afternoon|evening)|Still up/);
   });
 
   it("every level passed: the open Final Exam with its counter in both cards, element ids unique", async () => {

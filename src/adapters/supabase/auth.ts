@@ -1,4 +1,4 @@
-import { isAllowedEmail, type AuthStatus } from "./auth-rules";
+import { isAllowedEmail, userDisplayName, type AuthStatus } from "./auth-rules";
 import { ensureProfile } from "./profiles";
 import { createClient } from "./server";
 
@@ -34,7 +34,7 @@ export async function startGoogleSignIn(callbackUrl: string): Promise<string | n
 /**
  * Exchanges the OAuth code for a session, re-checks the account against
  * `ALLOWED_EMAIL` (the Before User Created hook is the first gate) and creates
- * the profile on first sign-in. Any account other than the allowlisted one is
+ * the profile on first sign-in. Any account that is not allowlisted is
  * signed out again, so it keeps no session.
  */
 export async function completeGoogleSignIn(code: string, timeZone: string | null): Promise<AuthStatus> {
@@ -76,10 +76,16 @@ export type SessionUser = { id: string; email: string | null };
 
 type ServerClient = Awaited<ReturnType<typeof createClient>>;
 
-async function userFromClaims(supabase: ServerClient): Promise<SessionUser | null> {
+async function verifiedClaims(supabase: ServerClient) {
   const { data, error } = await supabase.auth.getClaims();
   const claims = data?.claims;
   if (error || !claims || typeof claims.sub !== "string" || claims.sub.length === 0) return null;
+  return claims;
+}
+
+async function userFromClaims(supabase: ServerClient): Promise<SessionUser | null> {
+  const claims = await verifiedClaims(supabase);
+  if (!claims) return null;
   // An empty claim is no address: treat it like a missing one.
   const email = typeof claims.email === "string" && claims.email.trim().length > 0 ? claims.email : null;
   return { id: claims.sub, email };
@@ -92,4 +98,12 @@ async function userFromClaims(supabase: ServerClient): Promise<SessionUser | nul
  */
 export async function getSessionUser(): Promise<SessionUser | null> {
   return userFromClaims(await createClient());
+}
+
+/** The name to show for the signed-in user (`userDisplayName`); empty without a session. Display only: a user can change their own metadata. */
+export async function getUserName(): Promise<string> {
+  const claims = await verifiedClaims(await createClient());
+  if (!claims) return "";
+  const email = typeof claims.email === "string" ? claims.email : null;
+  return userDisplayName({ email, googleName: claims.user_metadata?.full_name ?? claims.user_metadata?.name }, process.env.ALLOWED_EMAIL);
 }

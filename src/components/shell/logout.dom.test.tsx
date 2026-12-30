@@ -14,8 +14,13 @@ import { AvatarMenu } from "./avatar-menu";
 import { LogoutButton, LogoutProvider } from "./logout";
 import { MobileDrawer } from "./mobile-drawer";
 import { SidebarContent } from "./sidebar-content";
+import { UserNameProvider } from "./user-name";
 
-const show = (ui: ReactElement) => render(<LogoutProvider>{ui}</LogoutProvider>);
+const show = (ui: ReactElement) => render(
+    <UserNameProvider name="Siti Aminah">
+      <LogoutProvider>{ui}</LogoutProvider>
+    </UserNameProvider>,
+  );
 const dialog = () => screen.findByRole("alertdialog", { name: "Log out?" });
 const gone = () => waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
 const button = (name: string) => screen.getByRole("button", { name });
@@ -28,10 +33,10 @@ const PLACES: [string, ReactElement, (user: ReturnType<typeof userEvent.setup>) 
     "avatar menu",
     <AvatarMenu key="a" />,
     async (user) => {
-      await user.click(button("Account menu, El Zavier"));
+      await user.click(button("Account menu, Siti Aminah"));
       await user.click(await screen.findByRole("menuitem", { name: "Log out" }));
     },
-    () => button("Account menu, El Zavier"),
+    () => button("Account menu, Siti Aminah"),
   ],
   [
     "drawer",

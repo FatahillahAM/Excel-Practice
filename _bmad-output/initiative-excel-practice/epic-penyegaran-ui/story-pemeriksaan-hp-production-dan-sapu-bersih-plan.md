@@ -1,7 +1,7 @@
 ---
 title: "Pemeriksaan HP, Production, dan sapu bersih"
 ticket: 8
-status: built
+status: done
 ---
 
 ## Rencana 9.8 (2026-12-29)

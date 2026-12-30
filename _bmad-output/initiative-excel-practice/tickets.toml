@@ -68,3 +68,10 @@ slug = "epic-terjemahan-isi-belajar"
 title = "Terjemahan isi belajar"
 covers = []
 after = [{ epic = 9, needs = "pilihan bahasa di Settings dan kamus teks aplikasi" }]
+
+[[epic]]
+id = 11
+slug = "epic-akun-untuk-umum"
+title = "Akun untuk umum"
+covers = ["CAP-17"]
+after = [{ epic = 9, needs = "Pengaturan dan pilihan bahasa" }]

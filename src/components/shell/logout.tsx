@@ -13,6 +13,7 @@ import {
   alertDialogButton,
 } from "@/components/ui/alert-dialog";
 import { cn } from "@/lib/utils";
+import { UserInitials, UserName } from "./user-name";
 
 type OpenLogout = (returnFocusTo: HTMLElement | null) => void;
 
@@ -76,10 +77,10 @@ export function LogoutProvider({ children }: { children: ReactNode }) {
           <AlertDialogDescription>{t.logout.body}</AlertDialogDescription>
           <div className="mt-3.5 flex items-center gap-2.5 rounded-md bg-muted px-3 py-2.5">
             <span aria-hidden="true" className="avatar-tile size-8 rounded-[9px] text-xs">
-              EZ
+              <UserInitials />
             </span>
-            <p className="min-w-0 text-[13px] leading-[1.35] font-bold">
-              El Zavier <span className="block text-xs font-medium text-muted-foreground">{t.common.google}</span>
+            <p className="min-w-0 text-[13px] leading-[1.35] font-bold wrap-anywhere">
+              <UserName /> <span className="block text-xs font-medium text-muted-foreground">{t.common.google}</span>
             </p>
           </div>
           <form action="/auth/signout" method="post" className="mt-5" onSubmit={() => setPending(true)}>

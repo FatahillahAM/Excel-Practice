@@ -1,0 +1,45 @@
+# Breakdown epic-jalur-co-authoring, urutan build. id tidak pernah dipakai ulang.
+[[entry]]
+id = 1
+type = "spike"
+title = "Uji co-authoring di laptop user"
+description = "User mencoba satu file contoh .xlsx di OneDrive: Excel 2021 di laptop dan Excel web dengan akun Microsoft kedua. Dicatat apa yang benar-benar tampil: AutoSave, tanda editor lain, edit di sel yang sama, komentar dan catatan, Sheet View, Version History, dan nama menunya."
+verify = "Lembar hasil uji terisi per langkah dengan screenshot dari user; keputusan jalan / jalan dengan batas / pakai Excel web di dua sisi dicatat di epic."
+covers = ["R1", "R6"]
+after = []
+hitl = true
+risk = "medium"
+unknown = "Sumber Microsoft berbeda soal co-authoring di Excel 2021: halaman What's New menyebut bisa, halaman cara kerja meminta Microsoft 365."
+
+[[entry]]
+id = 2
+type = "story"
+title = "Isi latihan, Tips, dan file"
+description = "Empat latihan (simpan dan bagikan, edit bersamaan, komentar dan tampilan sendiri, pulihkan dan atasi masalah) dengan langkah untuk Editor A dan Editor B, daftar cek, dan file .xlsx tanpa macro yang dibuat dari kode; sekitar enam kartu Tips. Hanya memuat fitur yang terbukti di tiket 1."
+verify = "Tes skema isi dan file (terbuka utuh, tanpa macro); semua teks disetujui user; satu file dibuka user di Excel 2021."
+covers = ["R2", "R3", "R4", "R6"]
+after = [1]
+hitl = true
+risk = "medium"
+
+[[entry]]
+id = 3
+type = "story"
+title = "Halaman Co-authoring dan centang di akun"
+description = "Node Co-authoring terbuka dengan panel berisi daftar latihan; halaman latihan dengan unduhan file, langkah, dan daftar cek yang tersimpan di akun (satu tabel baru); kartu Tips di halaman yang sama. Teks aplikasi dua bahasa, nyaman di 360 px."
+verify = "Tes komponen, tes kontrak database (hanya pemilik yang bisa membaca dan menulis), tes bahwa progres, streak, rekor, dan History tidak berubah; semua halaman dibuka lewat next start."
+covers = ["R1", "R2", "R4", "R5", "R7"]
+after = [2]
+hitl = false
+risk = "medium"
+
+[[entry]]
+id = 4
+type = "story"
+title = "Pemeriksaan Production dan dokumen"
+description = "User mengerjakan satu latihan utuh di Production di laptop dan mengecek centangnya di HP; SPEC, kurikulum, DESIGN, dan EXPERIENCE disesuaikan (tidak ada lagi Under Construction)."
+verify = "Daftar cek Production terisi, angka streak, rekor, dan History sama sebelum dan sesudah, log Production bersih."
+covers = ["R1", "R2", "R3", "R4", "R5", "R6", "R7"]
+after = [3]
+hitl = true
+risk = "low"
