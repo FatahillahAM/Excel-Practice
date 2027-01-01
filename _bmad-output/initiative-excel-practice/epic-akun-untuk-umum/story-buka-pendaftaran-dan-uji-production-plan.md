@@ -1,7 +1,7 @@
 ---
 title: "Buka pendaftaran dan uji Production"
 ticket: 3
-status: in-progress
+status: done
 ---
 
 # Buka pendaftaran dan uji Production (11.3)
@@ -39,3 +39,17 @@ Satu template untuk dua bahasa: Indonesia dulu, Inggris di bawahnya. Tanpa tauta
 ## Kembali ke keadaan tertutup
 
 Hidupkan lagi hook Before User Created. Akun yang sudah ada tetap bisa masuk.
+
+## Hasil (2027-01-01)
+
+Semua uji lolos di Production, dicek di database dan log:
+
+- Daftar lewat email dengan kode, lalu satu file dikirim dan dinilai; lupa password; login dengan password.
+- Google dengan email yang sama bergabung ke akun yang sama; sesudah akun itu dihapus, Google membuat akun baru yang kosong.
+- Hapus akun: akun, percobaan, dan 2 file hilang, tanpa file yatim.
+- Dibaca sebagai tiap akun, RLS hanya memberi baris milik akun itu.
+- El Zavier: 87 percobaan, 77 dinilai, 168 file. Tanpa error di Vercel.
+
+Batas yang dipasang: 20 email per jam (Gmail sekitar 500 per hari); per 5 menit 300 token refresh, 60 verifikasi, 60 daftar/masuk. Google "In production", tanpa logo dan tanpa pengajuan verifikasi.
+
+Belum dipastikan: sakelar captcha di Supabase tidak terbaca dari sini; user diminta mengeceknya di dashboard.

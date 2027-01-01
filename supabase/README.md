@@ -83,9 +83,9 @@ Secrets go only into the Supabase dashboard, never in the repo or a chat.
 2. Authentication → Emails → Templates: *Confirm signup* and *Reset password* show the code `{{ .Token }}` and no link.
 3. Authentication → Sign In / Providers → **Email**: enabled, **Confirm email on**, OTP length **6**, minimum password length 8. With *Confirm email* off the app refuses the session (`auth.confirm_email_is_off` in the logs).
 4. Turnstile: set `NEXT_PUBLIC_TURNSTILE_SITE_KEY` on Vercel (Production) and redeploy first, then enable Authentication → Attack Protection → captcha with the secret key.
-5. Authentication → Rate Limits: the app calls Auth from its server, so all visitors share the per-IP limits; raise sign-in and verification limits accordingly.
+5. Authentication → Rate Limits: the app calls Auth from its server, so all visitors share the per-IP limits; raise sign-in and verification limits accordingly. On `prod`: 20 emails an hour (a Gmail account sends about 500 a day); per 5 minutes 300 token refreshes, 60 verifications, 60 sign-ups and sign-ins.
 6. Google Cloud → OAuth consent screen (Audience): *In production*.
-7. Last: Authentication → Hooks → turn off **Before User Created**.
+7. Last: Authentication → Hooks → turn off **Before User Created**. Turning it on again closes sign-up; existing accounts keep signing in.
 
 An account is deleted in the app under Settings → Delete account, files included. Deleting the user under Authentication → Users removes their rows but leaves their files in `attempt-files`.
 

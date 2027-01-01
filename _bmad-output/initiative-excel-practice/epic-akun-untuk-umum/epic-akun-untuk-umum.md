@@ -4,6 +4,7 @@ title: "Akun untuk umum"
 parent: initiative-excel-practice
 covers: [CAP-17]
 after: []
+status: done
 assignee: ""
 risk: high
 ---
@@ -51,3 +52,4 @@ Bukan: papan peringkat, berbagi progres, peran admin, pembayaran, login media so
 - Urutan buka: kode masuk Production dulu; pendaftaran baru terbuka saat hook Before User Created dimatikan di Supabase.
 - Decision: 11.1 selesai — login Google user berhasil di Production, pendaftaran tetap tertutup, data tetap 87 percobaan, log bersih (user, 2026-12-30). Email dan Turnstile sungguhan diuji di 11.3.
 - Decision: 11.2 selesai — halaman Privasi dan kartu Akun sesuai di Production, akun pemilik tanpa tombol hapus, log bersih (user, 2026-12-30). Hapus akun sungguhan diuji di 11.3.
+- Decision: 11.3 dan epic 11 selesai — pendaftaran terbuka untuk umum sejak 2027-01-01; kelima Done when terbukti di Production, data El Zavier tetap 87 percobaan dan 168 file (user, 2027-01-01).
