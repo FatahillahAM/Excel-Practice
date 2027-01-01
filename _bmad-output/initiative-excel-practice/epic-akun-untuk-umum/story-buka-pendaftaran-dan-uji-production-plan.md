@@ -52,4 +52,4 @@ Semua uji lolos di Production, dicek di database dan log:
 
 Batas yang dipasang: 20 email per jam (Gmail sekitar 500 per hari); per 5 menit 300 token refresh, 60 verifikasi, 60 daftar/masuk. Google "In production", tanpa logo dan tanpa pengajuan verifikasi.
 
-Belum dipastikan: sakelar captcha di Supabase tidak terbaca dari sini; user diminta mengeceknya di dashboard.
+Captcha protection menyala di Supabase (dicek user di dashboard, 2027-01-01). Log 24 jam sesudah uji bersih.
